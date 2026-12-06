@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<section class="container section">
+  <p class="crumbs"><a href="/listings">Properties</a> / <a href="/listings?city=<%= encodeURIComponent(listing.city) %>"><%= listing.city %></a></p>
+  <div class="listing-head">
+    <div>
+      <h1><%= listing.title %></h1>
+      <p class="muted"><%= listing.address ? listing.address + ', ' : '' %><%= listing.city %></p>
+    </div>
+    <div class="listing-price">
+      <div class="price big"><%= fmtPrice(listing) %></div>
+      <span class="badge badge-<%= listing.deal_type %> static">For <%= listing.deal_type %></span>
+      <% if (listing.status !== 'active') { %><span class="badge badge-status static"><%= cap(listing.status) %></span><% } %>
+    </div>
+  </div>
+
+  <div class="gallery">
+    <img id="gallery-main" src="<%= imageUrl(listing) %>" alt="<%= listing.title %>">
+    <% if (listing.images.length > 1) { %>
+      <div class="thumbs">
+        <% listing.images.forEach((img, i) => { %>
+          <button type="button" class="thumb <%= i === 0 ? 'active' : '' %>" data-src="/uploads/<%= img.filename %>"><img src="/uploads/<%= img.filename %>" alt="Photo <%= i + 1 %>" loading="lazy"></button>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="layout-detail">
+    <div>
+      <ul class="facts big">
+        <li><strong><%= listing.bedrooms %></strong> Bedrooms</li>
+        <li><strong><%= listing.bathrooms %></strong> Bathrooms</li>
+        <li><strong><%= fmtNum(listing.area_sqft) %></strong> Sq ft</li>
+        <li><strong><%= cap(listing.property_type) %></strong> Type</li>
+        <% if (listing.year_built) { %><li><strong><%= listing.year_built %></strong> Built</li><% } %>
+      </ul>
+      <h2>About this property</h2>
+      <div class="description"><% listing.description.split(/\n\s*\n/).forEach(p => { %><p><%= p %></p><% }) %></div>
+    </div>
+    <aside class="panel" id="inquiry">
+      <h3>Interested? Contact an agent</h3>
+      <%- include('partials/inquiry-form', { defaultMessage: `Hi, I'm interested in "${listing.title}". Please get in touch.` }) %>
+    </aside>
+  </div>
+
+  <% if (similar.length) { %>
+    <h2 class="mt">Similar properties</h2>
+    <div class="grid"><% similar.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
+  <% } %>
+</section>
+<%- include('partials/foot') %>

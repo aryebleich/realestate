@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= siteName %></title>
+  <meta name="description" content="<%= siteName %> — homes and apartments for sale and rent.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/"><span class="brand-mark">⌂</span> <%= siteName %></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav class="nav-links">
+      <a href="/listings?deal_type=sale" class="<%= path === '/listings' && query.deal_type === 'sale' ? 'active' : '' %>">Buy</a>
+      <a href="/listings?deal_type=rent" class="<%= path === '/listings' && query.deal_type === 'rent' ? 'active' : '' %>">Rent</a>
+      <a href="/listings" class="<%= path === '/listings' && !query.deal_type ? 'active' : '' %>">All properties</a>
+      <a href="/about" class="<%= path === '/about' ? 'active' : '' %>">About</a>
+      <a href="/contact" class="btn btn-small <%= path === '/contact' ? 'active' : '' %>">Contact</a>
+    </nav>
+  </div>
+</header>
+<main>

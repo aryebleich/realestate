@@ -1,0 +1,13 @@
+<form class="search" method="get" action="/listings">
+  <select name="deal_type" aria-label="Buy or rent">
+    <option value="">Buy or rent</option>
+    <option value="sale" <%= query.deal_type === 'sale' ? 'selected' : '' %>>Buy</option>
+    <option value="rent" <%= query.deal_type === 'rent' ? 'selected' : '' %>>Rent</option>
+  </select>
+  <input name="q" placeholder="City, address or keyword" value="<%= query.q || '' %>" aria-label="Search">
+  <select name="property_type" aria-label="Property type">
+    <option value="">Any type</option>
+    <% PROPERTY_TYPES.forEach(t => { %><option value="<%= t %>" <%= query.property_type === t ? 'selected' : '' %>><%= cap(t) %></option><% }) %>
+  </select>
+  <button class="btn" type="submit">Search</button>
+</form>

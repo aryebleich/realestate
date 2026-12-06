@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<section class="container section">
+  <h1>Admin</h1>
+  <%- include('nav') %>
+  <div class="stats">
+    <div class="panel"><strong><%= stats.listings %></strong><span class="muted">Total listings</span></div>
+    <div class="panel"><strong><%= stats.active %></strong><span class="muted">Active</span></div>
+    <div class="panel"><strong><%= stats.open_inquiries %></strong><span class="muted">Open inquiries</span></div>
+  </div>
+  <form method="get" action="/admin" class="inline-search">
+    <input name="q" placeholder="Search listings" value="<%= query.q || '' %>">
+    <button class="btn btn-small" type="submit">Search</button>
+  </form>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th></th><th>Title</th><th>City</th><th>Price</th><th>Status</th><th>Featured</th><th></th></tr></thead>
+    <tbody>
+    <% listings.forEach(l => { %>
+      <tr>
+        <td><img class="tiny" src="<%= imageUrl(l) %>" alt=""></td>
+        <td><a href="/listings/<%= l.id %>"><%= l.title %></a></td>
+        <td><%= l.city %></td>
+        <td><%= fmtPrice(l) %></td>
+        <td><span class="pill pill-<%= l.status %>"><%= l.status %></span></td>
+        <td><%= l.featured ? '★' : '' %></td>
+        <td class="actions">
+          <a href="/admin/listings/<%= l.id %>/edit">Edit</a>
+          <form method="post" action="/admin/listings/<%= l.id %>/delete" class="confirm" data-confirm="Delete this listing and its photos?">
+            <button class="link danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (!listings.length) { %><tr><td colspan="7" class="muted">No listings yet.</td></tr><% } %>
+    </tbody>
+  </table>
+  </div>
+  <% if (pages > 1) { %>
+    <nav class="pagination">
+      <% for (let p = 1; p <= pages; p++) { %>
+        <% if (p === page) { %><span class="current"><%= p %></span><% } else { %><a href="/admin?<%= new URLSearchParams({ ...query, page: p }) %>"><%= p %></a><% } %>
+      <% } %>
+    </nav>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

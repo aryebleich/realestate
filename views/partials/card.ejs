@@ -1,0 +1,18 @@
+<a class="card" href="/listings/<%= l.id %>">
+  <div class="card-img">
+    <img src="<%= imageUrl(l) %>" alt="<%= l.title %>" loading="lazy">
+    <span class="badge badge-<%= l.deal_type %>">For <%= l.deal_type %></span>
+    <% if (l.status !== 'active') { %><span class="badge badge-status"><%= cap(l.status) %></span><% } %>
+  </div>
+  <div class="card-body">
+    <div class="price"><%= fmtPrice(l) %></div>
+    <h3><%= l.title %></h3>
+    <p class="muted"><%= l.address ? l.address + ', ' : '' %><%= l.city %></p>
+    <ul class="facts">
+      <% if (l.bedrooms) { %><li><strong><%= l.bedrooms %></strong> bd</li><% } %>
+      <% if (l.bathrooms) { %><li><strong><%= l.bathrooms %></strong> ba</li><% } %>
+      <% if (l.area_sqft) { %><li><strong><%= fmtNum(l.area_sqft) %></strong> sqft</li><% } %>
+      <li><%= cap(l.property_type) %></li>
+    </ul>
+  </div>
+</a>

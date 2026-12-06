@@ -1,0 +1,107 @@
+# Putting the website online (Oracle Cloud Always Free)
+
+Everything on the server is automated. You only do the parts that need *you*:
+open the account, click "Create instance", and give GitHub three secrets.
+Total time: about 20 minutes.
+
+---
+
+## Step 1: Open the Oracle Cloud account (once)
+
+1. Go to <https://www.oracle.com/cloud/free/> → **Start for free**.
+2. Fill in country, name and email, then confirm the email.
+3. Choose a password and a **Cloud Account Name** (write it down, you need it to sign in).
+4. **Home Region:** pick the one closest to your visitors. It can't be changed later.
+5. Add a phone number and a credit card. The card is only for identity checks;
+   Always Free resources are never charged.
+6. Wait for the "account is ready" email, then sign in at <https://cloud.oracle.com>.
+
+## Step 2: Create the server
+
+1. Menu ☰ → **Compute → Instances → Create instance**.
+2. **Name:** `realestate-web`
+3. **Image and shape → Change image:** *Canonical Ubuntu 24.04*.
+   **Change shape:** *Ampere → VM.Standard.A1.Flex*, 2 OCPU / 12 GB is plenty
+   (free up to 4 OCPU / 24 GB). If it says *Out of capacity*, choose
+   *AMD → VM.Standard.E2.1.Micro* instead (also free).
+4. **Networking:** leave the defaults; make sure **Assign a public IPv4 address** is on.
+5. **Add SSH keys:** *Generate a key pair for me* → **Save private key**.
+   Keep this `.key` file, because you need it in Step 4.
+6. Click **Show advanced options → Management → Paste cloud-init script**, and
+   paste the *entire* contents of [`deploy/oracle-setup.sh`](deploy/oracle-setup.sh).
+7. Click **Create**. When it shows **Running**, copy the **Public IP address**.
+
+The server now installs everything by itself (about 5 minutes).
+
+## Step 3: Open the web ports in Oracle's firewall
+
+1. On the instance page click the **Subnet** link → **Security** (or **Security Lists**)
+   → **Default Security List for …** → **Add Ingress Rules**.
+2. Add a rule: Source CIDR `0.0.0.0/0`, IP Protocol `TCP`, Destination Port Range `80,443`.
+3. **Add Ingress Rules** to save.
+
+Check: open `http://YOUR_PUBLIC_IP` in a browser. Once setup has finished you'll see
+**"The server is ready ✔"**.
+
+## Step 4: Connect GitHub to the server
+
+In GitHub open this repository → **Settings → Secrets and variables → Actions**.
+
+On the **Secrets** tab click **New repository secret** three times:
+
+| Name | Value |
+|---|---|
+| `ORACLE_HOST` | The public IP, e.g. `140.238.12.34` |
+| `ORACLE_SSH_KEY` | Open the `.key` file from Step 2 in a text editor and paste **all** of it, including the `-----BEGIN` and `-----END` lines |
+| `ADMIN_PASSWORD` | A password you choose for the website's admin panel (letters and numbers) |
+
+Optional, on the **Variables** tab:
+
+| Name | Value |
+|---|---|
+| `DOMAIN` | Your domain, e.g. `myrealestate.com` (no `https://`, no `www.`). Enables free HTTPS. |
+| `SITE_NAME` | The name shown on the site, e.g. `Bleich Realty`. Default: *Keystone Realty* |
+
+## Step 5: Deploy
+
+Merge this code into the `main` branch. Every push to `main` deploys automatically.
+To deploy by hand: **Actions → Deploy to Oracle Cloud → Run workflow**.
+
+When the run is green, the website is live at `http://YOUR_PUBLIC_IP`.
+
+- **Admin panel:** `http://YOUR_PUBLIC_IP/admin`, user `admin`, password = your `ADMIN_PASSWORD`.
+  Add, edit and delete listings, upload photos, and read inquiries from visitors.
+- The site starts with 12 sample listings so it doesn't look empty. Delete them in the admin
+  panel; they won't come back.
+
+## Step 6 (optional): Your own domain with HTTPS
+
+1. Buy a domain (Cloudflare, Namecheap, Porkbun, …).
+2. In its DNS settings add two **A records**: `@` → your IP, and `www` → your IP.
+3. Add the `DOMAIN` variable (Step 4) and run the workflow again.
+   It sets up a free Let's Encrypt certificate that renews itself.
+
+Tip: so the IP never changes, reserve it: **Networking → IP management → Reserved public IPs**.
+
+---
+
+## Good to know
+
+- **Where data lives:** listings, inquiries and photos are in `/home/ubuntu/realestate-data`
+  on the server. A backup is made every night to `/home/ubuntu/backups` (last 7 days).
+- **Idle servers:** Oracle may reclaim a free server that sits almost unused for 7 days.
+  Upgrading the account to *Pay As You Go* (Billing → Upgrade) prevents this; Always Free
+  resources stay free, but anything you create beyond them is charged.
+- **Logs:** SSH in with
+  `ssh -i your-key.key ubuntu@YOUR_PUBLIC_IP`, then run `journalctl -u realestate -f`.
+  Setup log: `/var/log/realestate-setup.log`.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Browser can't reach `http://IP` at all | Step 3 wasn't done, or the instance has no public IP. |
+| Shows "The server is ready" but never the site | The deploy hasn't run. Check the secrets (Step 4) and the **Actions** tab. |
+| Action says "server was not set up" | The cloud-init script wasn't pasted in Step 2. Easiest: terminate the instance and create it again with the script. |
+| Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |
+| HTTPS warning in the Action log | The domain's DNS doesn't point to the server yet. Wait, then re-run. |

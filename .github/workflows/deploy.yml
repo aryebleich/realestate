@@ -1,0 +1,91 @@
+name: Deploy to Oracle Cloud
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      SITE_NAME: ${{ vars.SITE_NAME }}
+    steps:
+      - name: Check settings
+        id: check
+        run: |
+          missing=""
+          [ -z "$ORACLE_HOST" ] && missing="$missing ORACLE_HOST"
+          [ -z "$ORACLE_SSH_KEY" ] && missing="$missing ORACLE_SSH_KEY"
+          [ -z "$ADMIN_PASSWORD" ] && missing="$missing ADMIN_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::warning::Skipping deploy: add these repository secrets first:$missing (see DEPLOY.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$ORACLE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::ORACLE_HOST must be just the IP address, e.g. 140.238.12.34"; exit 1
+          fi
+          if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+            echo "::error::DOMAIN must look like example.com (no https://, no www.)"; exit 1
+          fi
+          if [ -n "$SITE_NAME" ] && ! [[ "$SITE_NAME" =~ ^[A-Za-z0-9\ \&.,-]+$ ]]; then
+            echo "::error::SITE_NAME may only contain letters, numbers, spaces and & . , -"; exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Set up SSH
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" | tr -d '\r' > ~/.ssh/oracle
+          chmod 600 ~/.ssh/oracle
+          ssh-keygen -y -f ~/.ssh/oracle >/dev/null || { echo "::error::ORACLE_SSH_KEY is not a valid private key. Paste the whole .key file, including the BEGIN and END lines."; exit 1; }
+          for i in 1 2 3 4 5; do ssh-keyscan -T 10 "$ORACLE_HOST" >> ~/.ssh/known_hosts 2>/dev/null && break; sleep 10; done
+          cat > ~/.ssh/config <<CFG
+          Host oracle
+            HostName $ORACLE_HOST
+            User ubuntu
+            IdentityFile ~/.ssh/oracle
+            ServerAliveInterval 30
+          CFG
+
+      - name: Copy website to server
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' --exclude 'node_modules/' --exclude 'data/' --exclude '.env' \
+            ./ oracle:realestate/
+
+      - name: Install and restart on server
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          printf '%s' "$ADMIN_PASSWORD" | ssh oracle \
+            "DOMAIN='$DOMAIN' SITE_NAME='$SITE_NAME' bash realestate/deploy/remote-deploy.sh"
+
+      - name: Check the site is online
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          url="http://$ORACLE_HOST/healthz"
+          if curl -fsS --max-time 15 "$url"; then
+            echo
+            echo "### ✅ Website is live" >> "$GITHUB_STEP_SUMMARY"
+            echo "- http://$ORACLE_HOST" >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$DOMAIN" ]; then echo "- https://$DOMAIN" >> "$GITHUB_STEP_SUMMARY"; fi
+            echo "- Admin: http://$ORACLE_HOST/admin (user: admin)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The app runs on the server but $url is unreachable from the internet. Open ports 80 and 443 in the Oracle Security List (DEPLOY.md, step 3)."
+            exit 1
+          fi

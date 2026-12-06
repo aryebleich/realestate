@@ -1,0 +1,61 @@
+<%- include('../partials/head') %>
+<section class="container section narrow">
+  <h1><%= listing.id ? 'Edit listing' : 'New listing' %></h1>
+  <%- include('nav') %>
+  <% if (typeof saved !== 'undefined' && saved) { %><div class="alert alert-success">Saved. <a href="/listings/<%= listing.id %>">View on site →</a></div><% } %>
+  <% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+
+  <form class="form panel" method="post" enctype="multipart/form-data" action="<%= listing.id ? '/admin/listings/' + listing.id : '/admin/listings' %>">
+    <label>Title <input name="title" required maxlength="200" value="<%= listing.title || '' %>"></label>
+    <div class="row3">
+      <label>Deal
+        <select name="deal_type">
+          <option value="sale" <%= listing.deal_type === 'sale' ? 'selected' : '' %>>For sale</option>
+          <option value="rent" <%= listing.deal_type === 'rent' ? 'selected' : '' %>>For rent</option>
+        </select>
+      </label>
+      <label>Type
+        <select name="property_type">
+          <% PROPERTY_TYPES.forEach(t => { %><option value="<%= t %>" <%= listing.property_type === t ? 'selected' : '' %>><%= cap(t) %></option><% }) %>
+        </select>
+      </label>
+      <label>Status
+        <select name="status">
+          <% ['active', 'pending', 'sold'].forEach(s => { %><option value="<%= s %>" <%= listing.status === s ? 'selected' : '' %>><%= cap(s) %></option><% }) %>
+        </select>
+      </label>
+    </div>
+    <div class="row3">
+      <label>Price (USD; monthly if rent) <input name="price" type="number" min="1" required value="<%= listing.price || '' %>"></label>
+      <label>City <input name="city" required maxlength="100" value="<%= listing.city || '' %>"></label>
+      <label>Address <input name="address" maxlength="300" value="<%= listing.address || '' %>"></label>
+    </div>
+    <div class="row4">
+      <label>Bedrooms <input name="bedrooms" type="number" min="0" value="<%= listing.bedrooms ?? '' %>"></label>
+      <label>Bathrooms <input name="bathrooms" type="number" min="0" step="0.5" value="<%= listing.bathrooms ?? '' %>"></label>
+      <label>Area (sqft) <input name="area_sqft" type="number" min="0" value="<%= listing.area_sqft ?? '' %>"></label>
+      <label>Year built <input name="year_built" type="number" min="1600" max="2100" value="<%= listing.year_built ?? '' %>"></label>
+    </div>
+    <label>Description <textarea name="description" rows="8"><%= listing.description || '' %></textarea></label>
+    <label class="check"><input type="checkbox" name="featured" value="1" <%= listing.featured ? 'checked' : '' %>> Feature on the home page</label>
+    <label>Add photos <span class="muted">(JPG, PNG, WebP; up to 10 MB each)</span>
+      <input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+    </label>
+    <button class="btn" type="submit">Save listing</button>
+  </form>
+
+  <% if (listing.images && listing.images.length) { %>
+    <h2 class="mt">Photos</h2>
+    <div class="photo-grid">
+      <% listing.images.forEach(img => { %>
+        <div class="photo">
+          <img src="/uploads/<%= img.filename %>" alt="">
+          <form method="post" action="/admin/images/<%= img.id %>/delete" class="confirm" data-confirm="Delete this photo?">
+            <button class="link danger" type="submit">Delete</button>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

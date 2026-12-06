@@ -1,0 +1,36 @@
+<%- include('partials/head') %>
+<section class="hero">
+  <div class="container">
+    <h1>Find the place you'll love to call home</h1>
+    <p class="lead">Browse homes, apartments and commercial spaces for sale and rent.</p>
+    <%- include('partials/search') %>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-head">
+    <h2>Featured properties</h2>
+    <a href="/listings">View all →</a>
+  </div>
+  <% if (featured.length) { %>
+    <div class="grid"><% featured.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
+  <% } else { %>
+    <p class="muted">No properties listed yet. Add your first one from the <a href="/admin">admin panel</a>.</p>
+  <% } %>
+</section>
+
+<% if (cities.length) { %>
+<section class="container section">
+  <h2>Explore by city</h2>
+  <div class="chips">
+    <% cities.forEach(c => { %><a class="chip" href="/listings?city=<%= encodeURIComponent(c) %>"><%= c %></a><% }) %>
+  </div>
+</section>
+<% } %>
+
+<section class="container section features">
+  <div><h3>Verified listings</h3><p class="muted">Every property is checked by our agents before it goes live.</p></div>
+  <div><h3>Local experts</h3><p class="muted">Our team knows the neighborhoods, schools and prices.</p></div>
+  <div><h3>Fast answers</h3><p class="muted">Send an inquiry and hear back from an agent within one business day.</p></div>
+</section>
+<%- include('partials/foot') %>

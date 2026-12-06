@@ -1,0 +1,15 @@
+<% if (sent) { %>
+  <div class="alert alert-success">Thank you! Your message was sent — we'll get back to you soon.</div>
+<% } %>
+<% if (errors.length) { %>
+  <div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div>
+<% } %>
+<form method="post" action="/inquiries" class="form">
+  <% if (typeof listing !== 'undefined' && listing) { %><input type="hidden" name="listing_id" value="<%= listing.id %>"><% } %>
+  <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <label>Name <input name="name" required maxlength="120" value="<%= form.name || '' %>"></label>
+  <label>Email <input name="email" type="email" required maxlength="200" value="<%= form.email || '' %>"></label>
+  <label>Phone <span class="muted">(optional)</span> <input name="phone" maxlength="40" value="<%= form.phone || '' %>"></label>
+  <label>Message <textarea name="message" rows="5" required maxlength="5000"><%= form.message || defaultMessage || '' %></textarea></label>
+  <button class="btn" type="submit">Send message</button>
+</form>

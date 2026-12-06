@@ -1,0 +1,69 @@
+<%- include('partials/head') %>
+<section class="container section">
+  <h1><%= query.deal_type === 'rent' ? 'Homes for rent' : query.deal_type === 'sale' ? 'Homes for sale' : 'All properties' %></h1>
+  <div class="layout-sidebar">
+    <aside>
+      <form class="filters form" method="get" action="/listings">
+        <label>Keyword <input name="q" value="<%= query.q || '' %>"></label>
+        <label>Buy or rent
+          <select name="deal_type">
+            <option value="">Any</option>
+            <option value="sale" <%= query.deal_type === 'sale' ? 'selected' : '' %>>Buy</option>
+            <option value="rent" <%= query.deal_type === 'rent' ? 'selected' : '' %>>Rent</option>
+          </select>
+        </label>
+        <label>Type
+          <select name="property_type">
+            <option value="">Any</option>
+            <% PROPERTY_TYPES.forEach(t => { %><option value="<%= t %>" <%= query.property_type === t ? 'selected' : '' %>><%= cap(t) %></option><% }) %>
+          </select>
+        </label>
+        <label>City
+          <select name="city">
+            <option value="">Any</option>
+            <% cities.forEach(c => { %><option <%= query.city === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+        </label>
+        <div class="row2">
+          <label>Min price <input name="min_price" type="number" min="0" step="1000" value="<%= query.min_price || '' %>"></label>
+          <label>Max price <input name="max_price" type="number" min="0" step="1000" value="<%= query.max_price || '' %>"></label>
+        </div>
+        <label>Bedrooms
+          <select name="bedrooms">
+            <option value="">Any</option>
+            <% [1,2,3,4,5].forEach(n => { %><option value="<%= n %>" <%= query.bedrooms == n ? 'selected' : '' %>><%= n %>+</option><% }) %>
+          </select>
+        </label>
+        <label>Sort by
+          <select name="sort">
+            <option value="newest">Newest</option>
+            <option value="price_asc" <%= query.sort === 'price_asc' ? 'selected' : '' %>>Price: low to high</option>
+            <option value="price_desc" <%= query.sort === 'price_desc' ? 'selected' : '' %>>Price: high to low</option>
+            <option value="area_desc" <%= query.sort === 'area_desc' ? 'selected' : '' %>>Largest</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Apply filters</button>
+        <a class="muted small" href="/listings">Clear all</a>
+      </form>
+    </aside>
+    <div>
+      <p class="muted"><%= total %> <%= total === 1 ? 'property' : 'properties' %> found</p>
+      <% if (listings.length) { %>
+        <div class="grid"><% listings.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
+      <% } else { %>
+        <div class="empty">No properties match your search. Try removing some filters.</div>
+      <% } %>
+      <% if (pages > 1) {
+           const link = (p) => '/listings?' + new URLSearchParams({ ...query, page: p }).toString(); %>
+        <nav class="pagination">
+          <% if (page > 1) { %><a href="<%= link(page - 1) %>">← Prev</a><% } %>
+          <% for (let p = 1; p <= pages; p++) { %>
+            <% if (p === page) { %><span class="current"><%= p %></span><% } else if (Math.abs(p - page) <= 2 || p === 1 || p === pages) { %><a href="<%= link(p) %>"><%= p %></a><% } else if (Math.abs(p - page) === 3) { %><span>…</span><% } %>
+          <% } %>
+          <% if (page < pages) { %><a href="<%= link(page + 1) %>">Next →</a><% } %>
+        </nav>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include('partials/foot') %>
