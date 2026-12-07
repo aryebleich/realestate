@@ -5,6 +5,7 @@
 const express = require('express');
 const R = require('../lib/resources');
 const store = require('../db');
+const mlsWorkspace = require('./mls-workspace');
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -16,7 +17,7 @@ const NAV = [
   ['Finance', ['payments', 'owners']],
 ];
 
-module.exports = function workspace({ requireUser }) {
+module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmails }) {
   const r = express.Router();
   r.use(requireUser, (req, res, next) => {
     req.ax = R.accessFor(req.user);
@@ -25,8 +26,14 @@ module.exports = function workspace({ requireUser }) {
       .filter(([, names]) => names.length);
     res.locals.R = R;
     res.locals.fmt = (field, value, row) => format(req.ax, field, value, row);
+    res.locals.mlsNav = {
+      staff: mlsWorkspace.isStaff(req.ax),
+      market: mlsWorkspace.canAnalyze(req.ax),
+    };
     next();
   });
+
+  if (mls) r.use('/mls', mlsWorkspace({ mls, publicBaseUrl, adminEmails }));
 
   const id = (v) => (/^\d{1,15}$/.test(v) ? Number(v) : null);
 

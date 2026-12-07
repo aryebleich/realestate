@@ -8,6 +8,14 @@
         <a class="app-side-link <%= path.startsWith('/app/' + n) ? 'active' : '' %>" href="/app/<%= n %>"><%= d.label %></a>
       <% }) %>
     <% }) %>
+    <% if (typeof mlsNav !== 'undefined' && (mlsNav.staff || mlsNav.market)) { %>
+      <div class="app-side-group">MLS</div>
+      <% if (mlsNav.staff) { %>
+        <a class="app-side-link <%= path === '/app/mls' ? 'active' : '' %>" href="/app/mls">Sync health</a>
+        <a class="app-side-link <%= path.startsWith('/app/mls/listings') ? 'active' : '' %>" href="/app/mls/listings">MLS listings</a>
+      <% } %>
+      <a class="app-side-link <%= path.startsWith('/app/mls/market') ? 'active' : '' %>" href="/app/mls/market">Market analytics</a>
+    <% } %>
     <div class="app-side-group">Roles</div>
     <div class="app-roles">
       <% if (ax.isAdmin) { %><span class="pill pill-pending">admin</span><% } %>

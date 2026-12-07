@@ -1,0 +1,18 @@
+{
+  "@odata.context": "https://api.mls.test/odata/$metadata#OpenHouse",
+  "value": [
+    {
+      "OpenHouseKey": "oh-1",
+      "ListingKey": "alpha",
+      "OpenHouseStartTime": "2099-01-10T18:00:00Z",
+      "OpenHouseEndTime": "2099-01-10T20:00:00Z",
+      "OpenHouseRemarks": "Refreshments"
+    },
+    {
+      "OpenHouseKey": "oh-old",
+      "ListingKey": "alpha",
+      "OpenHouseStartTime": "2020-01-10T18:00:00Z",
+      "OpenHouseEndTime": "2020-01-10T20:00:00Z"
+    }
+  ]
+}

@@ -36,6 +36,20 @@ jobs:
       SITE_NAME: ${{ vars.SITE_NAME }}
       ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
       DEFAULT_OWNER_EMAIL: ${{ vars.DEFAULT_OWNER_EMAIL }}
+      # MLS feed (docs/MLS.md). Credentials are secrets; the rest are variables.
+      MLS_CLIENT_ID: ${{ secrets.MLS_CLIENT_ID }}
+      MLS_CLIENT_SECRET: ${{ secrets.MLS_CLIENT_SECRET }}
+      MLS_ACCESS_TOKEN: ${{ secrets.MLS_ACCESS_TOKEN }}
+      MLS_WEBHOOK_SECRET: ${{ secrets.MLS_WEBHOOK_SECRET }}
+      MLS_PROVIDER: ${{ vars.MLS_PROVIDER }}
+      MLS_NAME: ${{ vars.MLS_NAME }}
+      MLS_BOARD: ${{ vars.MLS_BOARD }}
+      MLS_BASE_URL: ${{ vars.MLS_BASE_URL }}
+      MLS_DATASET: ${{ vars.MLS_DATASET }}
+      MLS_TOKEN_URL: ${{ vars.MLS_TOKEN_URL }}
+      MLS_SCOPE: ${{ vars.MLS_SCOPE }}
+      MLS_SYNC_MINUTES: ${{ vars.MLS_SYNC_MINUTES }}
+      MLS_FULL_SYNC_DAYS: ${{ vars.MLS_FULL_SYNC_DAYS }}
     steps:
       - name: Check settings
         id: check
@@ -119,7 +133,9 @@ jobs:
           if [ -n "$DOMAIN" ]; then BASE_URL="https://$DOMAIN"; COOKIE_SECURE=true
           else BASE_URL="http://$ORACLE_HOST"; COOKIE_SECURE=false; fi
           settings() {
-            for k in ADMIN_PASSWORD SITE_NAME GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS DEFAULT_OWNER_EMAIL; do
+            for k in ADMIN_PASSWORD SITE_NAME GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS DEFAULT_OWNER_EMAIL \
+                     MLS_PROVIDER MLS_NAME MLS_BOARD MLS_BASE_URL MLS_DATASET MLS_TOKEN_URL MLS_SCOPE \
+                     MLS_CLIENT_ID MLS_CLIENT_SECRET MLS_ACCESS_TOKEN MLS_WEBHOOK_SECRET MLS_SYNC_MINUTES MLS_FULL_SYNC_DAYS; do
               v="${!k}"
               case "$v" in *$'\n'*) echo "::error::$k must be a single line" >&2; exit 1;; esac
               [ -n "$v" ] && printf '%s=%s\n' "$k" "$v"
@@ -193,6 +209,7 @@ jobs:
           check "GET /healthz" 200 "$(status "$base/healthz")"
           check "GET /" 200 "$(status "$base/")"
           check "GET /roi" 200 "$(status "$base/roi")"
+          check "GET /mls" 200 "$(status "$base/mls")"
           check "GET /admin (signed out: sent to sign-in)" 303 "$(status "$base/admin")"
           # Admin password goes to curl on stdin, never on the command line.
           pw=${ADMIN_PASSWORD//\\/\\\\}; pw=${pw//\"/\\\"}

@@ -1,0 +1,28 @@
+<%- include('_open') %>
+<div class="app-head"><h1>MLS listings</h1><a class="btn btn-ghost" href="/app/mls">Sync health</a></div>
+<form class="inline-search" method="get">
+  <input name="q" placeholder="Address, ZIP or MLS #" value="<%= criteria.q %>" aria-label="Search">
+  <select name="status" aria-label="Status"><option value="">Any status</option><% statusOptions.forEach(s => { %><option value="<%= s %>" <%= criteria.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %></select>
+  <select name="city" aria-label="City"><option value="">Any city</option><% cities.forEach(c => { %><option <%= criteria.city.toLowerCase() === c.toLowerCase() ? 'selected' : '' %>><%= c %></option><% }) %></select>
+  <select name="sort" aria-label="Sort"><option value="updated" <%= criteria.sort === 'updated' ? 'selected' : '' %>>Recently updated</option><option value="newest" <%= criteria.sort === 'newest' ? 'selected' : '' %>>Newest</option><option value="price_desc" <%= criteria.sort === 'price_desc' ? 'selected' : '' %>>Price high–low</option><option value="price_asc" <%= criteria.sort === 'price_asc' ? 'selected' : '' %>>Price low–high</option></select>
+  <button class="btn btn-small" type="submit">Filter</button>
+</form>
+<p class="muted small"><%= total %> listings · staff view: every status, including listings not shown on the public site</p>
+<% if (rows.length) { %>
+<div class="table-wrap"><table class="table responsive">
+  <thead><tr><th>Listing</th><th>Status</th><th>Price</th><th>Beds/baths</th><th>Sqft</th><th>DOM</th><th>Office</th><th>Updated</th><th>Public</th></tr></thead>
+  <tbody><% rows.forEach(l => { %><tr>
+    <td data-label="Listing"><a href="/app/mls/listings/<%= l.id %>"><%= [l.address, l.city].filter(Boolean).join(', ') || l.listing_key %></a><div class="muted small">MLS #<%= l.listing_id || '—' %></div></td>
+    <td data-label="Status"><span class="pill mls-status-<%= l.status %>"><%= l.status_label %></span></td>
+    <td data-label="Price"><%= l.list_price_cents === null ? '—' : usd(l.list_price_cents / 100) %></td>
+    <td data-label="Beds/baths"><%= l.bedrooms ?? '—' %> / <%= l.bathrooms ?? '—' %></td>
+    <td data-label="Sqft"><%= l.living_area_sqft ? fmtNum(l.living_area_sqft) : '—' %></td>
+    <td data-label="DOM"><%= l.days_on_market ?? '—' %></td>
+    <td data-label="Office" class="small"><%= l.list_office_name || '—' %></td>
+    <td data-label="Updated" class="small"><%= fmtTs(l.modification_ts) %></td>
+    <td data-label="Public"><%= l.idx_display ? (l.address_display ? 'Yes' : 'Yes, no address') : 'No' %></td>
+  </tr><% }) %></tbody>
+</table></div>
+<% } else { %><div class="empty">No MLS listings match.</div><% } %>
+<% if (pages > 1) { %><nav class="pagination"><% for (let p = 1; p <= pages; p++) { %><% if (p === page) { %><span class="current"><%= p %></span><% } else { %><a href="?<%= queryString %>&page=<%= p %>"><%= p %></a><% } %><% } %></nav><% } %>
+<%- include('_close') %>

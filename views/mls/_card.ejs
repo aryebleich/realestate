@@ -1,0 +1,17 @@
+<% const photo = l.photos[0]; %>
+<a class="card mls-card" href="/mls/<%= l.id %>">
+  <div class="card-img">
+    <% if (photo) { %><img src="<%= photo.thumb_url %>" alt="<%= photo.caption || 'Listing photo' %>" loading="lazy"><% } else { %><img src="/placeholder/<%= l.id %>.svg" alt="" loading="lazy"><% } %>
+    <span class="badge mls-status mls-status-<%= l.status %>"><%= l.status_label %></span>
+  </div>
+  <div class="card-body">
+    <div class="price"><%= l.list_price_cents === null ? 'Price on request' : usd(l.list_price_cents / 100) %><%= l.property_type === 'rental' ? '/mo' : '' %></div>
+    <p class="muted"><%= l.address_withheld ? 'Address withheld by the seller' : [l.address, l.unit_number && ('#' + l.unit_number)].filter(Boolean).join(' ') %><%= l.city ? ', ' + l.city : '' %></p>
+    <ul class="facts">
+      <% if (l.bedrooms !== null) { %><li><strong><%= l.bedrooms %></strong> bd</li><% } %>
+      <% if (l.bathrooms !== null) { %><li><strong><%= l.bathrooms %></strong> ba</li><% } %>
+      <% if (l.living_area_sqft) { %><li><strong><%= fmtNum(l.living_area_sqft) %></strong> sqft</li><% } %>
+    </ul>
+    <p class="mls-attribution small"><%= l.attribution %></p>
+  </div>
+</a>

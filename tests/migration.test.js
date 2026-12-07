@@ -30,7 +30,7 @@ function legacyDatabase() {
 test('existing records are assigned to the default owner and nothing is lost', () => {
   const { db, dir } = legacyDatabase();
   const applied = migrate(db, { dataDir: dir, defaultOwnerEmail: 'Owner@Example.com' });
-  assert.deepEqual(applied, ['001_initial.sql', '002_multi_user.js', '003_foundation.js']);
+  assert.deepEqual(applied, ['001_initial.sql', '002_multi_user.js', '003_foundation.js', '004_mls.js']);
 
   const owner = db.prepare('SELECT * FROM users').get();
   assert.equal(owner.email, 'owner@example.com');
@@ -61,6 +61,6 @@ test('a brand-new database migrates without a backup', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'realestate-fresh-'));
   const db = new DatabaseSync(path.join(dir, 'realestate.db'));
   db.exec('PRAGMA foreign_keys = ON');
-  assert.equal(migrate(db, { dataDir: dir }).length, 3);
+  assert.equal(migrate(db, { dataDir: dir }).length, 4);
   assert.equal(fs.existsSync(path.join(dir, 'backups')), false);
 });

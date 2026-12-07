@@ -1,0 +1,82 @@
+<%- include('../partials/head') %>
+<section class="container section">
+  <h1>MLS listings</h1>
+  <div class="layout-sidebar">
+    <aside>
+      <form class="filters form" method="get" action="/mls">
+        <label>Address, city, ZIP or MLS # <input name="q" value="<%= criteria.q %>"></label>
+        <label>City
+          <select name="city">
+            <option value="">Any</option>
+            <% cities.forEach(c => { %><option <%= criteria.city.toLowerCase() === c.toLowerCase() ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+        </label>
+        <label>Type
+          <select name="property_type">
+            <option value="">Any</option>
+            <% [['residential','Residential'],['rental','For rent'],['multifamily','Multifamily'],['commercial','Commercial'],['land','Land']].forEach(([v, t]) => { %>
+              <option value="<%= v %>" <%= criteria.property_type === v ? 'selected' : '' %>><%= t %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="">Any available</option>
+            <% statusOptions.forEach(s => { %><option value="<%= s %>" <%= criteria.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %>
+          </select>
+        </label>
+        <div class="row2">
+          <label>Min price <input name="min_price" type="number" min="0" step="1000" value="<%= criteria.min_price ?? '' %>"></label>
+          <label>Max price <input name="max_price" type="number" min="0" step="1000" value="<%= criteria.max_price ?? '' %>"></label>
+        </div>
+        <div class="row2">
+          <label>Beds
+            <select name="beds"><option value="">Any</option><% [1,2,3,4,5].forEach(n => { %><option value="<%= n %>" <%= criteria.beds === n ? 'selected' : '' %>><%= n %>+</option><% }) %></select>
+          </label>
+          <label>Baths
+            <select name="baths"><option value="">Any</option><% [1,2,3,4].forEach(n => { %><option value="<%= n %>" <%= criteria.baths === n ? 'selected' : '' %>><%= n %>+</option><% }) %></select>
+          </label>
+        </div>
+        <label>Sort by
+          <select name="sort">
+            <option value="newest">Newest</option>
+            <option value="updated" <%= criteria.sort === 'updated' ? 'selected' : '' %>>Recently updated</option>
+            <option value="price_asc" <%= criteria.sort === 'price_asc' ? 'selected' : '' %>>Price: low to high</option>
+            <option value="price_desc" <%= criteria.sort === 'price_desc' ? 'selected' : '' %>>Price: high to low</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Search</button>
+        <a class="muted small" href="/mls">Clear all</a>
+      </form>
+    </aside>
+    <div>
+      <div class="results-bar">
+        <p class="muted"><%= total %> <%= total === 1 ? 'listing' : 'listings' %></p>
+        <% if (user) { %>
+          <form method="post" action="/mls/saved" class="save-search">
+            <input type="hidden" name="query" value="<%= queryString %>">
+            <input name="name" placeholder="Name this search" maxlength="100" aria-label="Search name">
+            <select name="alert" aria-label="Email alerts"><option value="daily">Daily email</option><option value="instant">Instant email</option><option value="none">No email</option></select>
+            <button class="btn btn-small btn-ghost" type="submit">Save search</button>
+          </form>
+        <% } else { %>
+          <a class="small" href="/login?next=<%= encodeURIComponent('/mls' + (queryString ? '?' + queryString : '')) %>">Sign in to save this search and get alerts</a>
+        <% } %>
+      </div>
+      <% if (listings.length) { %>
+        <div class="grid"><% listings.forEach(l => { %><%- include('_card', { l }) %><% }) %></div>
+      <% } else { %>
+        <p class="muted">No MLS listings match. Try widening your search.</p>
+      <% } %>
+      <% if (pages > 1) { %>
+        <nav class="pagination" aria-label="Pages">
+          <% for (let p = 1; p <= pages; p++) { %>
+            <% if (p === page) { %><span class="current"><%= p %></span><% } else { %><a href="/mls?<%= queryString %><%= queryString ? '&' : '' %>page=<%= p %>"><%= p %></a><% } %>
+          <% } %>
+        </nav>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include('_notices') %>
+<%- include('../partials/foot') %>

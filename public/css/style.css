@@ -402,3 +402,47 @@ a.kpi:hover { text-decoration: none; outline: 2px solid var(--brand-soft); }
   .feature-grid, .role-grid { grid-template-columns: 1fr; }
   .roi-form fieldset { grid-template-columns: 1fr 1fr; padding: .85rem; }
 }
+
+/* ---------- MLS ---------- */
+.mls-status { text-transform: none; letter-spacing: 0; }
+.mls-status-active, .mls-status-coming_soon { background: var(--brand); color: var(--on-brand, #fff); }
+.mls-status-pending, .mls-status-under_contract { background: #b45309; color: #fff; }
+.mls-status-sold { background: #1d4ed8; color: #fff; }
+.mls-status-withdrawn, .mls-status-expired, .mls-status-unknown { background: #6b7280; color: #fff; }
+.pill.mls-status-active, .pill.mls-status-coming_soon, .pill.mls-status-pending, .pill.mls-status-under_contract,
+.pill.mls-status-sold, .pill.mls-status-withdrawn, .pill.mls-status-expired, .pill.mls-status-unknown { border-color: transparent; }
+.mls-attribution { color: var(--muted); font-size: .8rem; margin: .5rem 0 0; }
+.mls-notices { border-top: 1px solid var(--line); padding: 1.25rem 0 2rem; }
+.mls-notices p { margin: 0 0 .5rem; }
+.mls-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.mls-head h1 { margin: .4rem 0 .2rem; }
+.lead-muted { color: var(--muted); margin: 0; font-size: 1.05rem; }
+.facts-large li { font-size: 1.05rem; }
+.mls-side { padding: 1.25rem; align-self: start; }
+.mls-side hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.25rem; margin: .5rem 0 1rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.prewrap { white-space: pre-line; }
+.health-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.health-stale { background: #fef3c7; color: #92400e; }
+.health-failing { background: var(--err-bg); color: var(--err-ink); }
+.health-off { background: var(--subtle, #f2f4f7); color: var(--muted); }
+.run-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.run-partial { background: #fef3c7; color: #92400e; }
+.run-failed { background: var(--err-bg); color: var(--err-ink); }
+.run-running { background: var(--brand-soft); color: var(--brand); }
+.mls-feed { margin-top: 1.25rem; }
+.mls-feed h3 { margin: 1rem 0 .5rem; }
+.danger-zone { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+.danger-zone summary { cursor: pointer; color: var(--err-ink); font-weight: 600; }
+.btn-danger { background: #b42318; color: #fff; }
+.btn-danger:hover { background: #912018; }
+.saved-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.saved-item { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: 1rem 1.25rem; }
+.save-search select { font: inherit; padding: .35rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+@media (max-width: 640px) {
+  .saved-item { grid-template-columns: 1fr; }
+  .kv { grid-template-columns: 1fr; gap: .1rem; }
+  .kv dd { margin-bottom: .5rem; }
+}

@@ -1,0 +1,118 @@
+{
+  "@odata.context": "https://api.mls.test/odata/$metadata#Property",
+  "value": [
+    {
+      "@odata.id": "https://api.mls.test/odata/Property('alpha')",
+      "ListingKey": "alpha",
+      "ListingId": "MLS1001",
+      "StandardStatus": "Active Under Contract",
+      "MlsStatus": "Active Under Contract",
+      "ModificationTimestamp": "2026-11-10T10:00:00.000Z",
+      "ListPrice": 435000,
+      "OriginalListPrice": 435000,
+      "PropertyType": "Residential",
+      "PropertySubType": "Single Family Residence",
+      "BedroomsTotal": 3,
+      "BathroomsTotalInteger": 2,
+      "LivingArea": 1800,
+      "LotSizeAcres": 0.25,
+      "YearBuilt": 2004,
+      "StreetNumber": "100",
+      "StreetName": "Alpha",
+      "StreetSuffix": "St",
+      "City": "Austin",
+      "StateOrProvince": "TX",
+      "PostalCode": "78701",
+      "Latitude": 30.27,
+      "Longitude": -97.74,
+      "PublicRemarks": "Bright home alpha.",
+      "ListAgentFirstName": "Ana",
+      "ListAgentLastName": "Lopez",
+      "ListOfficeName": "Lone Star Realty",
+      "ListingContractDate": "2026-10-01",
+      "InternetEntireListingDisplayYN": true,
+      "InternetAddressDisplayYN": true,
+      "PhotosChangeTimestamp": "2026-11-01T08:00:00.000Z",
+      "Media": [
+        {
+          "MediaKey": "alpha-m0",
+          "MediaURL": "https://photos.mls.test/alpha/0.jpg",
+          "Order": 0,
+          "MediaCategory": "Photo",
+          "ShortDescription": "Photo 1",
+          "MediaModificationTimestamp": "2026-11-01T08:00:00.000Z"
+        },
+        {
+          "MediaKey": "alpha-m1",
+          "MediaURL": "https://photos.mls.test/alpha/1.jpg",
+          "Order": 1,
+          "MediaCategory": "Photo",
+          "ShortDescription": "Photo 2",
+          "MediaModificationTimestamp": "2026-11-01T08:00:00.000Z"
+        }
+      ],
+      "DaysOnMarket": 29
+    },
+    {
+      "ListingKey": "bravo",
+      "StandardStatus": "Delete",
+      "ModificationTimestamp": "2026-11-10T11:00:00.000Z"
+    },
+    {
+      "@odata.id": "https://api.mls.test/odata/Property('mike')",
+      "ListingKey": "mike",
+      "ListingId": "MLS1013",
+      "StandardStatus": "Active",
+      "MlsStatus": "Active",
+      "ModificationTimestamp": "2026-11-10T12:00:00.000Z",
+      "ListPrice": 375000,
+      "OriginalListPrice": 375000,
+      "PropertyType": "Residential",
+      "PropertySubType": "Single Family Residence",
+      "BedroomsTotal": 3,
+      "BathroomsTotalInteger": 2,
+      "LivingArea": 1600,
+      "LotSizeAcres": 0.25,
+      "YearBuilt": 2004,
+      "StreetNumber": "100",
+      "StreetName": "Mike",
+      "StreetSuffix": "St",
+      "City": "Austin",
+      "StateOrProvince": "TX",
+      "PostalCode": "78701",
+      "Latitude": 30.27,
+      "Longitude": -97.74,
+      "PublicRemarks": "Bright home mike.",
+      "ListAgentFirstName": "Ana",
+      "ListAgentLastName": "Lopez",
+      "ListOfficeName": "Lone Star Realty",
+      "ListingContractDate": "2026-10-01",
+      "InternetEntireListingDisplayYN": true,
+      "InternetAddressDisplayYN": true,
+      "PhotosChangeTimestamp": "2026-11-01T08:00:00.000Z",
+      "Media": [
+        {
+          "MediaKey": "mike-m0",
+          "MediaURL": "https://photos.mls.test/mike/0.jpg",
+          "Order": 0,
+          "MediaCategory": "Photo",
+          "ShortDescription": "Photo 1",
+          "MediaModificationTimestamp": "2026-11-01T08:00:00.000Z"
+        },
+        {
+          "MediaKey": "mike-m1",
+          "MediaURL": "https://photos.mls.test/mike/1.jpg",
+          "Order": 1,
+          "MediaCategory": "Photo",
+          "ShortDescription": "Photo 2",
+          "MediaModificationTimestamp": "2026-11-01T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "ListingId": "BROKEN1",
+      "StandardStatus": "Active",
+      "ModificationTimestamp": "2026-11-10T12:30:00.000Z"
+    }
+  ]
+}

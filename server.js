@@ -13,6 +13,10 @@ const apiV1 = require('./routes/api-v1');
 const workspace = require('./routes/workspace');
 const R = require('./lib/resources');
 const { runWithContext } = require('./lib/audit');
+const { mlsSettings, loadBoard } = require('./lib/mls/config');
+const mlsStore = require('./lib/mls/store');
+const mlsSync = require('./lib/mls/sync');
+const mlsRoutes = require('./routes/mls');
 
 const csv = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -26,6 +30,7 @@ function configFromEnv(env = process.env) {
     adminPassword: env.ADMIN_PASSWORD || '',
     adminEmails: csv(env.ADMIN_EMAILS),
     defaultOwnerEmail: env.DEFAULT_OWNER_EMAIL || '',
+    mls: mlsSettings(env),
     google: {
       clientId: env.GOOGLE_CLIENT_ID || '',
       clientSecret: env.GOOGLE_CLIENT_SECRET || '',
@@ -42,6 +47,14 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   const google = googleClient || createGoogleClient(config.google);
   const auth = createAuth(config);
   store.claimDefaultOwner(config.defaultOwnerEmail);
+  const mls = config.mls || mlsSettings({});
+  try {
+    mlsStore.ensureFeeds(mls.feeds);
+  } catch (err) {
+    console.error(`[mls] feed configuration error: ${err.message}`);
+  }
+  // Boards that forbid caching photos are shown from the MLS's own image host.
+  const hotlinkPhotos = mls.feeds.some((f) => { try { return loadBoard(f.board).photos.cache === false; } catch { return false; } });
 
   const app = express();
   app.set('view engine', 'ejs');
@@ -52,6 +65,8 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   // ---------- template helpers ----------
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
   const num = new Intl.NumberFormat('en-US');
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const tsFmt = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
   Object.assign(app.locals, {
     siteName: config.siteName,
     PROPERTY_TYPES: store.PROPERTY_TYPES,
@@ -62,6 +77,13 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
     cap: (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : ''),
     imageUrl: (l) => (l.images && l.images.length ? `/uploads/${l.images[0].filename}` : `/placeholder/${l.id}.svg`),
     year: new Date().getFullYear(),
+    usd: (v) => usd.format(v),
+    fmtTs: (t) => {
+      const d = t ? new Date(/Z$|[+-]\d\d:\d\d$/.test(t) ? t : `${t.replace(' ', 'T')}Z`) : null;
+      return d && !Number.isNaN(d.getTime()) ? `${tsFmt.format(d)} UTC` : '—';
+    },
+    STATUS_LABELS: mlsStore.STATUS_LABELS,
+    mlsEnabled: mls.feeds.length > 0,
   });
 
   app.use((req, res, next) => {
@@ -70,7 +92,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       'X-Frame-Options': 'SAMEORIGIN',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Content-Security-Policy':
-        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self'",
+        `default-src 'self'; img-src 'self' data:${hotlinkPhotos ? ' https:' : ''}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self'`,
     });
     if (config.cookieSecure && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
     res.locals.path = req.path;
@@ -80,6 +102,8 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
 
   app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
   app.use('/uploads', express.static(store.UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
+  app.use('/mls-media', express.static(mlsStore.MEDIA_DIR, { maxAge: '7d', fallthrough: false }));
+  app.use(mlsRoutes.webhook({ mls, publicBaseUrl: config.publicBaseUrl }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(auth.sameOrigin);
   app.use(auth.loadUser);
@@ -285,8 +309,9 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
 
   // ---------- JSON API (always scoped to the signed-in user) ----------
   // Property-management platform: REST API and workspace.
-  app.use('/api/v1', apiV1({ requireUser: auth.requireUser }));
-  app.use('/app', workspace({ requireUser: auth.requireUser }));
+  app.use('/api/v1', apiV1({ requireUser: auth.requireUser, mls }));
+  app.use('/app', workspace({ requireUser: auth.requireUser, mls, publicBaseUrl: config.publicBaseUrl, adminEmails: config.adminEmails }));
+  app.use(mlsRoutes({ requireUser: auth.requireUser, mls, publicBaseUrl: config.publicBaseUrl }));
 
   const api = express.Router();
   api.use(auth.requireUser);
@@ -349,6 +374,7 @@ if (require.main === module) {
   const port = parseInt(process.env.PORT, 10) || 3000;
   const host = process.env.HOST || '127.0.0.1';
   const app = createApp(config);
+  mlsSync.startScheduler(config.mls, { publicBaseUrl: config.publicBaseUrl, adminEmails: config.adminEmails });
   app.listen(port, host, () => {
     console.log(`${config.siteName} listening on http://${host}:${port}`);
     console.log(app.locals.googleEnabled

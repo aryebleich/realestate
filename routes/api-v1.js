@@ -11,6 +11,7 @@
 //   GET    /api/v1/:resource/:id/audit    change history (audited resources; admins and managers)
 //   GET|POST /api/v1/leases/:id/residents,      DELETE /api/v1/leases/:id/residents/:residentId
 //   GET|POST /api/v1/properties/:id/owners,     DELETE /api/v1/properties/:id/owners/:ownerId
+//   /api/v1/mls/...                       MLS listings, market, comps, feeds, saved searches (routes/api-mls.js)
 //
 // Every request needs a signed-in session. Writes must be JSON (which browsers
 // cannot send cross-site without CORS, and CORS is not enabled). Records
@@ -18,8 +19,9 @@
 
 const express = require('express');
 const R = require('../lib/resources');
+const apiMls = require('./api-mls');
 
-module.exports = function apiV1({ requireUser }) {
+module.exports = function apiV1({ requireUser, mls }) {
   const api = express.Router();
   api.use(requireUser);
   api.use((req, res, next) => {
@@ -44,6 +46,9 @@ module.exports = function apiV1({ requireUser }) {
       overview: R.overview(req.ax),
     });
   });
+
+  // ----- MLS -----
+  api.use('/mls', apiMls({ mls }));
 
   // ----- join tables -----
   api.get('/leases/:id/residents', (req, res) => {

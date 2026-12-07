@@ -22,6 +22,7 @@
       <a href="/listings?deal_type=sale" class="<%= path === '/listings' && query.deal_type === 'sale' ? 'active' : '' %>">Buy</a>
       <a href="/listings?deal_type=rent" class="<%= path === '/listings' && query.deal_type === 'rent' ? 'active' : '' %>">Rent</a>
       <a href="/listings" class="<%= path === '/listings' && !query.deal_type ? 'active' : '' %>">All properties</a>
+      <% if (typeof mlsEnabled !== 'undefined' && mlsEnabled) { %><a href="/mls" class="<%= path.startsWith('/mls') ? 'active' : '' %>">MLS</a><% } %>
       <a href="/roi" class="<%= path === '/roi' ? 'active' : '' %>">ROI</a>
       <a href="/about" class="<%= path === '/about' ? 'active' : '' %>">About</a>
       <a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a>
@@ -33,6 +34,7 @@
             <a href="/app">Workspace</a>
             <a href="/dashboard">My listings</a>
             <a href="/saved">Saved</a>
+            <% if (typeof mlsEnabled !== 'undefined' && mlsEnabled) { %><a href="/mls/saved">MLS searches &amp; alerts</a><% } %>
             <a href="/settings">Settings</a>
             <% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
             <form method="post" action="/logout"><button class="btn btn-small btn-ghost" type="submit">Sign out</button></form>

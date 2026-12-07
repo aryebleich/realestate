@@ -10,6 +10,9 @@ A real estate listings site and property-management platform:
 - **Management workspace (`/app`):** properties, buildings, floor plans, units, owners, residents,
   leases, vendors, work orders and payments, scoped by role (see below).
 - **REST API (`/api/v1`):** the same records and the same rules as the workspace. See [docs/API.md](docs/API.md).
+- **MLS listings (`/mls`):** listings synced from your MLS through Bridge, Trestle, Spark or any
+  RESO Web API, shown with IDX attribution, saved searches with email alerts, a sync-health
+  dashboard (`/app/mls`) and market analytics with comps. See [docs/MLS.md](docs/MLS.md).
 - **ROI calculator (`/roi`):** cap rate, cash-on-cash, cash flow, DSCR, break-even occupancy and
   total return over a hold period. Works without JavaScript; updates live with it.
 - **Mobile and desktop:** responsive layouts (bottom tab bar and card tables on phones) and an
@@ -51,7 +54,7 @@ npm test
 ```
 
 They cover role and ownership scoping for every role (API, workspace pages and data layer),
-validation, the audit trail, the ROI math, user isolation (pages, API and data layer), Google ID-token verification and the
+validation, the audit trail, the ROI math, MLS sync against recorded feed responses, user isolation (pages, API and data layer), Google ID-token verification and the
 sign-in flow, and the multi-user migration. GitHub runs them before every deploy, and a
 failing test blocks the deploy.
 
@@ -68,6 +71,9 @@ npm run migrate
 `002_multi_user` creates the users table and gives every existing listing and inquiry to
 a default owner account (an admin). Set `DEFAULT_OWNER_EMAIL` to your Google email and you
 take over that account, with all the existing data, the first time you sign in.
+
+`004_mls` adds the MLS tables (feeds, listings, status history, photos, open houses, sync runs,
+access log, saved searches) and an email outbox. Additive only.
 
 `003_foundation` adds the property-management tables and the audit log. It only adds; no
 existing table or column changes.
@@ -95,6 +101,10 @@ routes/workspace.js    /app management workspace (pages generated from lib/resou
 routes/api-v1.js       /api/v1 REST API
 lib/resources.js       platform data model: fields, validation and the role/ownership policy
 lib/audit.js           audit-log triggers and hash-chain verification
+lib/mls/               MLS providers, field mapping, sync engine, alerts, analytics
+config/mls-boards/     per-board field mapping and display/photo/retention rules
+routes/mls*.js         public MLS pages, workspace MLS pages, MLS API
+scripts/mls-sync.js    npm run mls:sync
 public/js/roi.js       ROI math, shared by the browser, the server and the tests
 routes/manage.js       listing/inquiry management, shared by /dashboard (own data) and /admin (all data)
 db.js                  every query; private data always takes an owner argument

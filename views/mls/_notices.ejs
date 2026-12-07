@@ -1,0 +1,8 @@
+<% if (typeof mlsNotices !== 'undefined' && mlsNotices.length) { %>
+<section class="mls-notices container small muted" aria-label="MLS data notices">
+  <% mlsNotices.forEach(n => { %>
+    <p><strong><%= n.name %>.</strong> <%= n.disclaimer %>
+      <% if (n.last_success_at) { %>Data last updated <time datetime="<%= n.last_success_at %>"><%= fmtTs(n.last_success_at) %></time>.<% } %></p>
+  <% }) %>
+</section>
+<% } %>

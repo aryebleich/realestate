@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<section class="container section">
+  <h1>Saved MLS searches</h1>
+  <p class="muted">We check for new listings after every MLS update. Choose how you hear about them.</p>
+  <% if (!searches.length) { %>
+    <p class="muted">No saved searches yet. <a href="/mls">Search MLS listings</a> and press <em>Save search</em>.</p>
+  <% } else { %>
+    <ul class="saved-list">
+      <% searches.forEach(s => { %>
+        <li class="card saved-item">
+          <div>
+            <a href="/mls/saved/<%= s.id %>/open"><strong><%= s.name %></strong></a>
+            <% if (s.new_matches) { %><span class="pill pill-pending"><%= s.new_matches %> new</span><% } %>
+            <div class="muted small"><%= describe(s.criteria) %></div>
+          </div>
+          <form method="post" action="/mls/saved/<%= s.id %>" class="inline-form">
+            <select name="alert" aria-label="Email alerts for <%= s.name %>">
+              <% [['daily','Daily email'],['instant','Instant email'],['none','No email']].forEach(([v, t]) => { %><option value="<%= v %>" <%= s.alert === v ? 'selected' : '' %>><%= t %></option><% }) %>
+            </select>
+            <button class="btn btn-small btn-ghost" type="submit">Update</button>
+          </form>
+          <form method="post" action="/mls/saved/<%= s.id %>/delete"><button class="link danger small" type="submit">Delete</button></form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,50 @@
+<%- include('_open') %>
+<div class="app-head"><h1>Market analytics</h1><a class="btn btn-ghost" href="/roi">ROI calculator</a></div>
+<form class="inline-search" method="get">
+  <select name="city" aria-label="City"><option value="">All cities</option><% cities.forEach(c => { %><option <%= q.city.toLowerCase() === c.toLowerCase() ? 'selected' : '' %>><%= c %></option><% }) %></select>
+  <input name="postal_code" placeholder="ZIP" value="<%= q.postal_code %>" aria-label="ZIP code" size="7">
+  <select name="property_type" aria-label="Type"><% [['residential','Residential'],['rental','Rentals'],['multifamily','Multifamily'],['commercial','Commercial'],['land','Land']].forEach(([v, t]) => { %><option value="<%= v %>" <%= q.property_type === v ? 'selected' : '' %>><%= t %></option><% }) %></select>
+  <select name="months" aria-label="Window"><% [3, 6, 12, 24].forEach(n => { %><option value="<%= n %>" <%= Number(q.months) === n ? 'selected' : '' %>>Last <%= n %> months</option><% }) %></select>
+  <button class="btn btn-small" type="submit">Update</button>
+</form>
+<% const money = (v) => v === null ? '—' : usd(v); %>
+<div class="kpis">
+  <div class="kpi panel"><strong><%= money(m.median_sale_price) %></strong><span>Median sale price</span></div>
+  <div class="kpi panel"><strong><%= m.active_count %></strong><span>Active inventory</span></div>
+  <div class="kpi panel"><strong><%= m.months_of_supply ?? '—' %></strong><span>Months of supply</span></div>
+  <div class="kpi panel"><strong><%= m.median_days_on_market ?? '—' %></strong><span>Median days on market</span></div>
+  <div class="kpi panel"><strong><%= m.median_price_per_sqft === null ? '—' : '$' + m.median_price_per_sqft.toFixed(0) %></strong><span>Median $ / sqft</span></div>
+  <div class="kpi panel"><strong><%= m.sale_to_list_ratio === null ? '—' : (m.sale_to_list_ratio * 100).toFixed(1) + '%' %></strong><span>Sale-to-list</span></div>
+</div>
+<p class="muted small"><%= m.sold_count %> sales in the last <%= m.window_months %> months · <%= m.pending_count %> pending or under contract · median list price <%= money(m.median_list_price) %></p>
+
+<section class="panel">
+  <h2>Comparable sales and rents</h2>
+  <form class="inline-search" method="get">
+    <% ['city','postal_code','property_type','months'].forEach(k => { %><input type="hidden" name="<%= k %>" value="<%= q[k] %>"><% }) %>
+    <input name="beds" type="number" min="0" max="20" placeholder="Beds" value="<%= query.beds || '' %>" aria-label="Bedrooms">
+    <input name="sqft" type="number" min="0" placeholder="Sqft" value="<%= query.sqft || '' %>" aria-label="Square feet">
+    <button class="btn btn-small" type="submit">Find comps</button>
+  </form>
+  <% if (sale) { %>
+    <div class="kpis">
+      <div class="kpi panel"><strong><%= money(sale.estimate) %></strong><span>Estimated value (<%= sale.count %> sales)</span></div>
+      <div class="kpi panel"><strong><%= rent.estimate === null ? '—' : usd(rent.estimate) + '/mo' %></strong><span>Estimated rent (<%= rent.count %> rentals)</span></div>
+    </div>
+    <% if (sale.estimate && rent.estimate) { %>
+      <p><a class="btn btn-ghost" href="<%= '/roi?price=' + sale.estimate + '&rent=' + rent.estimate %>">Run ROI with these numbers →</a></p>
+    <% } %>
+    <% if (sale.comps.length) { %>
+    <div class="table-wrap"><table class="table responsive">
+      <thead><tr><th>Comp</th><th>Sold</th><th>Price</th><th>Beds/baths</th><th>Sqft</th><th>$/sqft</th><th>DOM</th></tr></thead>
+      <tbody><% sale.comps.forEach(c => { %><tr>
+        <td data-label="Comp"><a href="/app/mls/listings/<%= c.id %>"><%= c.address || ('MLS #' + c.listing_id) %></a></td>
+        <td data-label="Sold"><%= c.close_date || '—' %></td><td data-label="Price"><%= usd(c.price_cents / 100) %></td>
+        <td data-label="Beds/baths"><%= c.bedrooms ?? '—' %> / <%= c.bathrooms ?? '—' %></td><td data-label="Sqft"><%= c.living_area_sqft ? fmtNum(c.living_area_sqft) : '—' %></td>
+        <td data-label="$/sqft"><%= c.living_area_sqft ? '$' + Math.round(c.price_cents / 100 / c.living_area_sqft) : '—' %></td><td data-label="DOM"><%= c.days_on_market ?? '—' %></td>
+      </tr><% }) %></tbody>
+    </table></div>
+    <% } else { %><p class="muted">No comparable sales in the last 12 months.</p><% } %>
+  <% } %>
+</section>
+<%- include('_close') %>

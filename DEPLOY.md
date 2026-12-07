@@ -150,3 +150,11 @@ Tip: so the IP never changes, reserve it: **Networking → IP management → Res
 | Forgot the cloud-init script in Step 2 | No problem: the first deploy notices and runs the setup itself (adds ~5 minutes). |
 | Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |
 | HTTPS warning in the Action log | The domain's DNS doesn't point to the server yet. Wait, then re-run. |
+
+## MLS listings (optional)
+
+The MLS feed stays off until `MLS_PROVIDER` is set. Add the provider's credentials as
+repository **secrets** (`MLS_CLIENT_ID`, `MLS_CLIENT_SECRET` or `MLS_ACCESS_TOKEN`, and
+`MLS_WEBHOOK_SECRET`) and the rest as **variables** (`MLS_PROVIDER`, `MLS_NAME`, `MLS_BOARD`,
+`MLS_BASE_URL`, `MLS_DATASET`, `MLS_TOKEN_URL`, `MLS_SCOPE`, `MLS_SYNC_MINUTES`,
+`MLS_FULL_SYNC_DAYS`), then run the deploy again. Details: [docs/MLS.md](docs/MLS.md).

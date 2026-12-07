@@ -1,0 +1,65 @@
+<%- include('_open') %>
+<div class="app-head">
+  <h1>MLS sync health</h1>
+  <div class="quick"><a class="btn btn-ghost" href="/app/mls/listings">MLS listings</a> <a class="btn btn-ghost" href="/app/mls/market">Market analytics</a></div>
+</div>
+<% const notices = { 'sync-started': 'Sync started. Refresh in a minute to see the result.', 'sync-already-queued': 'A sync for this feed is already queued.', purged: 'All data from that feed was deleted.', 'purge-not-confirmed': 'Type the feed key exactly to confirm deleting its data.' }; %>
+<% if (notices[notice]) { %><div class="alert alert-success"><%= notices[notice] %></div><% } %>
+<% if (unconfigured) { %>
+  <div class="panel">
+    <h2>No MLS feed is configured</h2>
+    <p class="muted">Set <code>MLS_PROVIDER</code> (bridge, trestle, spark or reso) and the feed's credentials as environment variables, then deploy. See <code>docs/MLS.md</code>.</p>
+  </div>
+<% } %>
+<div class="kpis">
+  <div class="kpi panel"><strong><%= feeds.filter(f => f.enabled).length %></strong><span>Active feeds</span></div>
+  <div class="kpi panel"><strong><%= settings.syncMinutes ? settings.syncMinutes + ' min' : 'off' %></strong><span>Sync interval</span></div>
+  <div class="kpi panel"><strong><%= accessToday %></strong><span>MLS data accesses today</span></div>
+  <div class="kpi panel"><strong><%= outboxPending %></strong><span>Emails waiting (no mail provider yet)</span></div>
+</div>
+<% feeds.forEach(f => { %>
+  <section class="panel mls-feed">
+    <div class="app-head">
+      <h2><%= f.name %> <span class="muted small">(<%= f.key %> · <%= f.provider %> · board <%= f.board %>)</span></h2>
+      <span class="pill health-<%= f.health.level %>"><%= f.health.text %></span>
+    </div>
+    <dl class="kv">
+      <dt>Last success</dt><dd><%= f.last_success_at ? fmtTs(f.last_success_at) : 'never' %></dd>
+      <dt>Last full sync</dt><dd><%= f.last_full_sync_at ? fmtTs(f.last_full_sync_at) : 'never' %></dd>
+      <dt>Cursor</dt><dd><code><%= f.cursor_ts ? f.cursor_ts + ' / ' + f.cursor_key : '—' %></code></dd>
+      <% if (f.next_attempt_at) { %><dt>Next attempt</dt><dd><%= fmtTs(f.next_attempt_at) %> (backing off)</dd><% } %>
+      <% if (f.last_error) { %><dt>Last error</dt><dd class="danger"><%= f.last_error %></dd><% } %>
+      <dt>Listings</dt><dd><%= f.total %><% f.counts.forEach(c => { %> · <%= STATUS_LABELS[c.status] || c.status %> <%= c.n %><% }) %></dd>
+      <dt>Photos</dt><dd><%= f.photos.cached || 0 %> cached · <%= f.photos.waiting || 0 %> waiting · <%= f.photos.failed || 0 %> failed</dd>
+    </dl>
+    <% if (ax.isAdmin && f.enabled) { %>
+      <div class="quick">
+        <form method="post" action="/app/mls/feeds/<%= f.id %>/sync"><button class="btn btn-small" type="submit">Sync now</button></form>
+        <form method="post" action="/app/mls/feeds/<%= f.id %>/sync"><input type="hidden" name="mode" value="full"><button class="btn btn-small btn-ghost" type="submit">Full resync</button></form>
+      </div>
+    <% } %>
+    <h3>Recent runs</h3>
+    <% if (f.runs.length) { %>
+    <div class="table-wrap"><table class="table responsive">
+      <thead><tr><th>Started</th><th>Mode</th><th>Trigger</th><th>Result</th><th>Fetched</th><th>New</th><th>Updated</th><th>Removed</th><th>Skipped</th><th>Photos</th><th>Error</th></tr></thead>
+      <tbody><% f.runs.forEach(run => { %><tr>
+        <td data-label="Started"><%= fmtTs(run.started_at) %></td><td data-label="Mode"><%= run.mode %></td><td data-label="Trigger"><%= run.trigger %></td>
+        <td data-label="Result"><span class="pill run-<%= run.status %>"><%= run.status %></span></td>
+        <td data-label="Fetched"><%= run.fetched %></td><td data-label="New"><%= run.created %></td><td data-label="Updated"><%= run.updated %></td>
+        <td data-label="Removed"><%= run.removed %></td><td data-label="Skipped"><%= run.skipped %></td><td data-label="Photos"><%= run.photos_cached %></td>
+        <td data-label="Error" class="small"><%= run.error_message || '' %></td>
+      </tr><% }) %></tbody>
+    </table></div>
+    <% } else { %><p class="muted">No syncs yet.</p><% } %>
+    <% if (ax.isAdmin) { %>
+      <details class="danger-zone"><summary>Delete all data from this feed</summary>
+        <p class="small muted">Use when the MLS license ends. Removes every listing, photo and history row from this feed. The next sync starts from scratch.</p>
+        <form method="post" action="/app/mls/feeds/<%= f.id %>/purge" class="inline-form">
+          <input name="confirm" placeholder="Type <%= f.key %> to confirm" aria-label="Confirm feed key">
+          <button class="btn btn-small btn-danger" type="submit">Delete feed data</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+<% }) %>
+<%- include('_close') %>

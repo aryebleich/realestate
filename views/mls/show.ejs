@@ -1,0 +1,58 @@
+<%- include('../partials/head') %>
+<section class="container section">
+  <a class="small" href="/mls">← MLS listings</a>
+  <div class="mls-head">
+    <div>
+      <span class="pill mls-status mls-status-<%= l.status %>"><%= l.status_label %></span>
+      <h1><%= l.list_price_cents === null ? 'Price on request' : usd(l.list_price_cents / 100) %><%= l.property_type === 'rental' ? '/mo' : '' %></h1>
+      <p class="lead-muted"><%= l.address_withheld ? 'Address withheld by the seller' : [l.address, l.unit_number && ('#' + l.unit_number)].filter(Boolean).join(' ') %><%= [l.city, l.state].filter(Boolean).length ? ', ' + [l.city, l.state, l.postal_code].filter(Boolean).join(' ') : '' %></p>
+    </div>
+    <ul class="facts facts-large">
+      <% if (l.bedrooms !== null) { %><li><strong><%= l.bedrooms %></strong> beds</li><% } %>
+      <% if (l.bathrooms !== null) { %><li><strong><%= l.bathrooms %></strong> baths</li><% } %>
+      <% if (l.living_area_sqft) { %><li><strong><%= fmtNum(l.living_area_sqft) %></strong> sqft</li><% } %>
+    </ul>
+  </div>
+
+  <% if (l.photos.length) { %>
+    <div class="gallery">
+      <img id="gallery-main" src="<%= l.photos[0].url %>" alt="<%= l.photos[0].caption || 'Listing photo' %>">
+      <% if (l.photos.length > 1) { %>
+        <div class="thumbs"><% l.photos.forEach((p, i) => { %>
+          <button type="button" class="thumb <%= i === 0 ? 'active' : '' %>" data-src="<%= p.url %>" aria-label="Show photo <%= i + 1 %>"><img src="<%= p.thumb_url %>" alt="" loading="lazy"></button>
+        <% }) %></div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <div class="detail-grid">
+    <div>
+      <% if (l.remarks) { %><h2>About this home</h2><p class="prewrap"><%= l.remarks %></p><% } %>
+      <h2>Facts</h2>
+      <dl class="kv">
+        <% if (l.listing_id) { %><dt>MLS #</dt><dd><%= l.listing_id %></dd><% } %>
+        <% if (l.property_subtype || l.property_type) { %><dt>Type</dt><dd><%= l.property_subtype || cap(String(l.property_type).replace(/_/g, ' ')) %></dd><% } %>
+        <% if (l.year_built) { %><dt>Year built</dt><dd><%= l.year_built %></dd><% } %>
+        <% if (l.lot_size_sqft) { %><dt>Lot</dt><dd><%= fmtNum(l.lot_size_sqft) %> sqft</dd><% } %>
+        <% if (l.days_on_market !== null && l.days_on_market !== undefined) { %><dt>Days on market</dt><dd><%= l.days_on_market %></dd><% } %>
+        <% if (l.status === 'sold' && l.close_price_cents !== null && l.close_price_cents !== undefined) { %><dt>Sold for</dt><dd><%= usd(l.close_price_cents / 100) %><%= l.close_date ? ' on ' + l.close_date : '' %></dd><% } %>
+      </dl>
+      <% if (l.open_houses && l.open_houses.length) { %>
+        <h2>Open houses</h2>
+        <ul><% l.open_houses.forEach(o => { %><li><time datetime="<%= o.starts_at %>"><%= fmtTs(o.starts_at) %></time><%= o.ends_at ? ' – ' + fmtTs(o.ends_at).replace(/^.*, /, '') : '' %><%= o.remarks ? ' · ' + o.remarks : '' %></li><% }) %></ul>
+      <% } %>
+      <% if (l.virtual_tour_url) { %><p><a class="btn btn-ghost" href="<%= l.virtual_tour_url %>" rel="noopener nofollow" target="_blank">Virtual tour ↗</a></p><% } %>
+    </div>
+    <aside class="card mls-side">
+      <h3>Interested?</h3>
+      <p class="muted small">Ask us about listing <%= l.listing_id || l.id %>.</p>
+      <a class="btn" href="/contact?subject=<%= encodeURIComponent('MLS listing ' + (l.listing_id || l.id)) %>">Contact an agent</a>
+      <hr>
+      <p class="mls-attribution"><%= l.attribution %></p>
+      <% if (l.list_agent_name) { %><p class="small muted">Listing agent: <%= l.list_agent_name %></p><% } %>
+      <p class="small muted">Source: <%= l.feed.name %>. Listing last updated <time datetime="<%= l.last_updated %>"><%= fmtTs(l.last_updated) %></time>.</p>
+    </aside>
+  </div>
+</section>
+<%- include('_notices') %>
+<%- include('../partials/foot') %>

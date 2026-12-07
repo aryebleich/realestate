@@ -1,0 +1,51 @@
+<%- include('_open') %>
+<a class="small" href="/app/mls/listings">← MLS listings</a>
+<div class="app-head">
+  <h1><%= l.list_price_cents === null ? 'Price on request' : usd(l.list_price_cents / 100) %> · <%= [l.address, l.city].filter(Boolean).join(', ') %></h1>
+  <span class="pill mls-status-<%= l.status %>"><%= l.status_label %></span>
+</div>
+<% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+<div class="detail-grid">
+  <div class="panel">
+    <h2>Listing</h2>
+    <dl class="kv">
+      <dt>MLS #</dt><dd><%= l.listing_id || '—' %> <span class="muted small">(key <%= l.listing_key %>, MLS status "<%= l.mls_status || '—' %>")</span></dd>
+      <dt>Feed</dt><dd><%= l.feed.name %></dd>
+      <dt>Type</dt><dd><%= l.property_subtype || l.property_type || '—' %></dd>
+      <dt>Beds / baths</dt><dd><%= l.bedrooms ?? '—' %> / <%= l.bathrooms ?? '—' %></dd>
+      <dt>Living area</dt><dd><%= l.living_area_sqft ? fmtNum(l.living_area_sqft) + ' sqft' : '—' %></dd>
+      <dt>Lot</dt><dd><%= l.lot_size_sqft ? fmtNum(l.lot_size_sqft) + ' sqft' : '—' %></dd>
+      <dt>Year built</dt><dd><%= l.year_built || '—' %></dd>
+      <dt>Listed</dt><dd><%= l.list_date || '—' %></dd>
+      <dt>Days on market</dt><dd><%= l.days_on_market ?? '—' %></dd>
+      <% if (l.close_price_cents !== null) { %><dt>Closed</dt><dd><%= usd(l.close_price_cents / 100) %> on <%= l.close_date || '—' %></dd><% } %>
+      <dt>Agent / office</dt><dd><%= l.list_agent_name || '—' %> · <%= l.list_office_name || '—' %></dd>
+      <dt>Public display</dt><dd><%= l.idx_display ? 'Allowed' : 'Not allowed by the MLS' %><%= l.address_display ? '' : ' · address withheld' %></dd>
+      <dt>Last updated</dt><dd><%= fmtTs(l.modification_ts) %> · first seen <%= fmtTs(l.first_seen_at) %></dd>
+    </dl>
+    <% if (l.idx_display) { %><p><a href="/mls/<%= l.id %>">Public page →</a></p><% } %>
+  </div>
+  <div class="panel">
+    <h2>Status and price history</h2>
+    <% if (l.history.length) { %>
+      <ul class="audit">
+        <% l.history.forEach(h => { %><li><time datetime="<%= h.at %>"><%= fmtTs(h.at) %></time> · <%= STATUS_LABELS[h.status] || h.status %> · <%= h.list_price_cents === null ? '—' : usd(h.list_price_cents / 100) %> <span class="muted small">(<%= h.change.replace('_', ' + ') %>)</span></li><% }) %>
+      </ul>
+    <% } else { %><p class="muted">No history yet.</p><% } %>
+    <h2>Link to a managed property</h2>
+    <p class="muted small">Linking only records that this MLS listing is about one of our properties. MLS syncs never change our property or unit records.</p>
+    <% if (linkedProperty) { %><p>Linked to <a href="/app/properties/<%= linkedProperty.id %>"><%= linkedProperty.name %></a><% if (linkedUnit) { %>, <a href="/app/units/<%= linkedUnit.id %>">unit <%= linkedUnit.unit_number %></a><% } %>.</p><% } %>
+    <form method="post" action="/app/mls/listings/<%= l.id %>/link" class="form">
+      <label>Property
+        <select name="property_id"><option value="">— Not linked —</option><% properties.forEach(p => { %><option value="<%= p.id %>" <%= l.linked_property_id === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
+      </label>
+      <% if (units.length) { %>
+        <label>Unit (optional)
+          <select name="unit_id"><option value="">— Whole property —</option><% units.forEach(u => { %><option value="<%= u.id %>" <%= l.linked_unit_id === u.id ? 'selected' : '' %>>Unit <%= u.unit_number %></option><% }) %></select>
+        </label>
+      <% } %>
+      <button class="btn btn-small" type="submit">Save link</button>
+    </form>
+  </div>
+</div>
+<%- include('_close') %>

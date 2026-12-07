@@ -71,6 +71,9 @@
       <dt>Total return</dt><dd data-out="hold.totalReturn" data-fmt="usd"><%= usd(roi.hold.totalReturn) %></dd>
       <dt>Annualized ROI</dt><dd data-out="hold.annualizedRoi" data-fmt="pct"><%= pct(roi.hold.annualizedRoi) %></dd>
     </dl>
+    <% if (typeof user !== 'undefined' && user && mlsEnabled) { %>
+      <p class="small"><a href="/app/mls/market">Get price and rent from MLS comps →</a></p>
+    <% } %>
     <p class="muted small">Estimates only, not financial advice. Assumes flat rent and expenses, a fixed-rate loan and no selling costs or taxes.</p>
   </aside>
 </section>
