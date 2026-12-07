@@ -11,7 +11,7 @@
           <strong><%= i.name %></strong> · <a href="mailto:<%= i.email %>"><%= i.email %></a><% if (i.phone) { %> · <%= i.phone %><% } %>
           <div class="muted small"><%= i.created_at %> UTC<% if (i.listing_id) { %> · re: <a href="/listings/<%= i.listing_id %>"><%= i.listing_title %></a><% } %></div>
         </div>
-        <form method="post" action="/admin/inquiries/<%= i.id %>">
+        <form method="post" action="<%= basePath %>/inquiries/<%= i.id %>">
           <input type="hidden" name="handled" value="<%= i.handled ? '0' : '1' %>">
           <button class="btn btn-small <%= i.handled ? 'btn-ghost' : '' %>" type="submit"><%= i.handled ? 'Reopen' : 'Mark handled' %></button>
         </form>

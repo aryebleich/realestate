@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<% if (typeof theme !== 'undefined' && theme !== 'system') { %> data-theme="<%= theme %>"<% } %>>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,7 @@
   <meta name="description" content="<%= siteName %> — homes and apartments for sale and rent.">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark">
 </head>
 <body>
 <header class="site-header">
@@ -18,7 +19,22 @@
       <a href="/listings?deal_type=rent" class="<%= path === '/listings' && query.deal_type === 'rent' ? 'active' : '' %>">Rent</a>
       <a href="/listings" class="<%= path === '/listings' && !query.deal_type ? 'active' : '' %>">All properties</a>
       <a href="/about" class="<%= path === '/about' ? 'active' : '' %>">About</a>
-      <a href="/contact" class="btn btn-small <%= path === '/contact' ? 'active' : '' %>">Contact</a>
+      <a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a>
+      <% if (typeof user !== 'undefined' && user) { %>
+        <details class="account-menu">
+          <summary><span class="avatar" aria-hidden="true"><%= (user.display_name || user.email).charAt(0).toUpperCase() %></span> <span class="account-name"><%= user.display_name %></span></summary>
+          <div class="account-dropdown">
+            <div class="muted small account-email"><%= user.email %></div>
+            <a href="/dashboard">My dashboard</a>
+            <a href="/saved">Saved</a>
+            <a href="/settings">Settings</a>
+            <% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
+            <form method="post" action="/logout"><button class="btn btn-small btn-ghost" type="submit">Sign out</button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <a href="/login?next=<%= encodeURIComponent(path === '/login' ? '/dashboard' : path) %>" class="btn btn-small gradient-border">Sign in</a>
+      <% } %>
     </nav>
   </div>
 </header>

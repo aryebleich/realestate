@@ -55,11 +55,20 @@ On the **Secrets** tab click **New repository secret** three times:
 | `ORACLE_SSH_KEY` | Open the `.key` file from Step 2 in a text editor and paste **all** of it, including the `-----BEGIN` and `-----END` lines |
 | `ADMIN_PASSWORD` | A password you choose for the website's admin panel (letters and numbers) |
 
+For Google sign-in, also add these secrets (see [docs/GOOGLE_SIGN_IN.md](docs/GOOGLE_SIGN_IN.md)):
+
+| Name | Value |
+|---|---|
+| `GOOGLE_CLIENT_ID` | From Google Cloud Console, ends in `.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | From Google Cloud Console, starts with `GOCSPX-` |
+
 Optional, on the **Variables** tab:
 
 | Name | Value |
 |---|---|
-| `DOMAIN` | Your domain, e.g. `myrealestate.com` (no `https://`, no `www.`). Enables free HTTPS. |
+| `DOMAIN` | Your domain, e.g. `myrealestate.com` (no `https://`, no `www.`). Enables free HTTPS. **Required for Google sign-in.** |
+| `ADMIN_EMAILS` | Your Gmail address (comma-separate several). These accounts become admins. |
+| `DEFAULT_OWNER_EMAIL` | Your Gmail address. You take over all listings that existed before accounts were added. |
 | `SITE_NAME` | The name shown on the site, e.g. `Bleich Realty`. Default: *Keystone Realty* |
 
 ## Step 5: Deploy
@@ -69,8 +78,9 @@ To deploy by hand: **Actions → Deploy to Oracle Cloud → Run workflow**.
 
 When the run is green, the website is live at `http://YOUR_PUBLIC_IP`.
 
-- **Admin panel:** `http://YOUR_PUBLIC_IP/admin`, user `admin`, password = your `ADMIN_PASSWORD`.
-  Add, edit and delete listings, upload photos, and read inquiries from visitors.
+- **Sign in:** `/login`, with Google, or as the site owner with your `ADMIN_PASSWORD`.
+- **Admin panel:** `/admin` shows every user's listings and inquiries, and `/admin/users` manages roles.
+- Every deploy first runs the tests, then backs up and migrates the database.
 - The site starts with 12 sample listings so it doesn't look empty. Delete them in the admin
   panel; they won't come back.
 

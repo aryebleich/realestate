@@ -1,0 +1,6 @@
+<div class="admin-nav">
+  <a href="<%= basePath %>" class="<%= path === basePath || path === basePath + '/' ? 'active' : '' %>"><%= area === 'admin' ? 'All listings' : 'My listings' %></a>
+  <a href="<%= basePath %>/inquiries" class="<%= path === basePath + '/inquiries' ? 'active' : '' %>">Inquiries</a>
+  <% if (area === 'admin') { %><a href="/admin/users" class="<%= path === '/admin/users' ? 'active' : '' %>">Users</a><% } %>
+  <a href="<%= basePath %>/listings/new" class="btn btn-small">+ New listing</a>
+</div>

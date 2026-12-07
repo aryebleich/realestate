@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<section class="container section narrow">
+  <h1>Settings</h1>
+  <% if (saved) { %><div class="alert alert-success">Settings saved.</div><% } %>
+  <form class="form panel" method="post" action="/settings">
+    <label>Display name <input name="display_name" maxlength="100" value="<%= user.display_name %>"></label>
+    <label>Email <input value="<%= user.email %>" disabled></label>
+    <label>Theme
+      <select name="theme">
+        <% [['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']].forEach(([v, label]) => { %>
+          <option value="<%= v %>" <%= settings.theme === v ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button class="btn" type="submit">Save settings</button>
+  </form>
+</section>
+<%- include('partials/foot') %>

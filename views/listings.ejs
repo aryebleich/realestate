@@ -47,7 +47,19 @@
       </form>
     </aside>
     <div>
-      <p class="muted"><%= total %> <%= total === 1 ? 'property' : 'properties' %> found</p>
+      <div class="results-bar">
+        <p class="muted"><%= total %> <%= total === 1 ? 'property' : 'properties' %> found</p>
+        <% const searchQuery = new URLSearchParams(Object.entries(query).filter(([k, v]) => v && k !== 'page' && typeof v === 'string')).toString(); %>
+        <% if (user) { %>
+          <form method="post" action="/saved/searches" class="save-search">
+            <input type="hidden" name="query" value="<%= searchQuery %>">
+            <input name="name" placeholder="Name this search" maxlength="100" aria-label="Search name">
+            <button class="btn btn-small btn-ghost" type="submit">Save this search</button>
+          </form>
+        <% } else { %>
+          <a class="small" href="/login?next=<%= encodeURIComponent('/listings' + (searchQuery ? '?' + searchQuery : '')) %>">Sign in to save this search</a>
+        <% } %>
+      </div>
       <% if (listings.length) { %>
         <div class="grid"><% listings.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
       <% } else { %>

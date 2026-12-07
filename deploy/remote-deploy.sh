@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs ON the Oracle server after GitHub Actions has copied the code there.
 # Usage: DOMAIN=example.com bash ~/realestate/deploy/remote-deploy.sh
-# The admin password arrives on stdin (so it never shows in logs or `ps`).
+# Settings (KEY=value lines, including secrets) arrive on stdin, so they never
+# show up in logs or in the process list.
 set -euo pipefail
 
 APP_DIR="$HOME/realestate"
@@ -9,8 +10,8 @@ DATA_DIR="$HOME/realestate-data"
 ENV_FILE="$HOME/realestate.env"
 DOMAIN="${DOMAIN:-}"
 
-# Read the password first, before anything else can consume stdin.
-ADMIN_PASSWORD="$(cat)"
+# Read the settings first, before anything else can consume stdin.
+SETTINGS="$(cat)"
 
 echo "==> Waiting for first-boot setup to finish (only slow on a brand-new server)"
 cloud-init status --wait >/dev/null 2>&1 || true
@@ -24,16 +25,20 @@ if ! command -v node >/dev/null || ! systemctl cat realestate >/dev/null 2>&1; t
 fi
 
 echo "==> Writing settings"
+ALLOWED='^(ADMIN_PASSWORD|SITE_NAME|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|PUBLIC_BASE_URL|ADMIN_EMAILS|DEFAULT_OWNER_EMAIL|COOKIE_SECURE)='
 umask 077
-{
-  printf 'ADMIN_PASSWORD=%s\n' "$ADMIN_PASSWORD"
-  if [ -n "${SITE_NAME:-}" ]; then printf 'SITE_NAME=%s\n' "$SITE_NAME"; fi
-} > "$ENV_FILE"
+printf '%s\n' "$SETTINGS" | grep -E "$ALLOWED" > "$ENV_FILE.new" || true
+mv "$ENV_FILE.new" "$ENV_FILE"
 umask 022
+echo "    settings: $(cut -d= -f1 "$ENV_FILE" | tr '\n' ' ')"
 
 echo "==> Installing dependencies"
 cd "$APP_DIR"
 npm ci --omit=dev --no-audit --no-fund
+
+echo "==> Updating the database (a backup is taken before any change)"
+DEFAULT_OWNER_EMAIL="$(grep -E '^DEFAULT_OWNER_EMAIL=' "$ENV_FILE" | cut -d= -f2- || true)"
+DATA_DIR="$DATA_DIR" DEFAULT_OWNER_EMAIL="$DEFAULT_OWNER_EMAIL" npm run migrate --silent
 
 echo "==> Adding sample listings (first deploy only)"
 DATA_DIR="$DATA_DIR" npm run seed --silent

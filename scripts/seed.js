@@ -29,7 +29,7 @@ const samples = [
 ];
 
 for (const [title, deal_type, property_type, price, address, city, bedrooms, bathrooms, area_sqft, year_built, featured] of samples) {
-  store.createListing({
+  store.createListing(store.defaultOwnerId(), {
     title, deal_type, property_type, status: 'active', price, address, city,
     bedrooms, bathrooms, area_sqft, year_built, featured,
     description:

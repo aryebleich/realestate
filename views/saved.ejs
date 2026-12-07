@@ -1,0 +1,29 @@
+<%- include('partials/head') %>
+<section class="container section">
+  <h1>Saved</h1>
+  <p class="muted">Only you can see this page.</p>
+
+  <h2 class="mt">Saved searches</h2>
+  <% if (searches.length) { %>
+    <ul class="saved-searches">
+      <% searches.forEach(s => { %>
+        <li class="panel">
+          <a href="/listings?<%= s.query %>"><strong><%= s.name %></strong></a>
+          <% const parts = [...new URLSearchParams(s.query)].filter(([k, v]) => v && k !== 'page').map(([k, v]) => `${k.replace('_', ' ')}: ${v}`); %>
+          <span class="muted small"><%= parts.length ? parts.join(' · ') : 'All properties' %></span>
+          <form method="post" action="/saved/searches/<%= s.id %>/delete"><button class="link danger" type="submit">Delete</button></form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %>
+    <p class="muted">No saved searches yet. Use "Save this search" on the <a href="/listings">listings page</a>.</p>
+  <% } %>
+
+  <h2 class="mt">Saved properties</h2>
+  <% if (listings.length) { %>
+    <div class="grid"><% listings.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
+  <% } else { %>
+    <p class="muted">No saved properties yet. Click "♡ Save" on any property.</p>
+  <% } %>
+</section>
+<%- include('partials/foot') %>

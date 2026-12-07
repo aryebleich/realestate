@@ -10,6 +10,14 @@
       <div class="price big"><%= fmtPrice(listing) %></div>
       <span class="badge badge-<%= listing.deal_type %> static">For <%= listing.deal_type %></span>
       <% if (listing.status !== 'active') { %><span class="badge badge-status static"><%= cap(listing.status) %></span><% } %>
+      <% if (user) { %>
+        <form method="post" action="/saved/listings/<%= listing.id %>" class="save-form">
+          <input type="hidden" name="action" value="<%= saved ? 'remove' : 'save' %>">
+          <button class="btn btn-small btn-ghost" type="submit"><%= saved ? '♥ Saved' : '♡ Save' %></button>
+        </form>
+      <% } else { %>
+        <a class="btn btn-small btn-ghost save-form" href="/login?next=<%= encodeURIComponent('/listings/' + listing.id) %>">♡ Save</a>
+      <% } %>
     </div>
   </div>
 

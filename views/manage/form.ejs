@@ -5,7 +5,7 @@
   <% if (typeof saved !== 'undefined' && saved) { %><div class="alert alert-success">Saved. <a href="/listings/<%= listing.id %>">View on site →</a></div><% } %>
   <% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
 
-  <form class="form panel" method="post" enctype="multipart/form-data" action="<%= listing.id ? '/admin/listings/' + listing.id : '/admin/listings' %>">
+  <form class="form panel" method="post" enctype="multipart/form-data" action="<%= listing.id ? basePath + '/listings/' + listing.id : basePath + '/listings' %>">
     <label>Title <input name="title" required maxlength="200" value="<%= listing.title || '' %>"></label>
     <div class="row3">
       <label>Deal
@@ -37,7 +37,9 @@
       <label>Year built <input name="year_built" type="number" min="1600" max="2100" value="<%= listing.year_built ?? '' %>"></label>
     </div>
     <label>Description <textarea name="description" rows="8"><%= listing.description || '' %></textarea></label>
+    <% if (area === 'admin') { %>
     <label class="check"><input type="checkbox" name="featured" value="1" <%= listing.featured ? 'checked' : '' %>> Feature on the home page</label>
+    <% } %>
     <label>Add photos <span class="muted">(JPG, PNG, WebP; up to 10 MB each)</span>
       <input type="file" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
     </label>
@@ -50,7 +52,7 @@
       <% listing.images.forEach(img => { %>
         <div class="photo">
           <img src="/uploads/<%= img.filename %>" alt="">
-          <form method="post" action="/admin/images/<%= img.id %>/delete" class="confirm" data-confirm="Delete this photo?">
+          <form method="post" action="<%= basePath %>/images/<%= img.id %>/delete" class="confirm" data-confirm="Delete this photo?">
             <button class="link danger" type="submit">Delete</button>
           </form>
         </div>

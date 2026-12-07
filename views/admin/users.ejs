@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<section class="container section">
+  <h1>Users</h1>
+  <%- include('../manage/nav') %>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Listings</th><th>Joined (UTC)</th><th></th></tr></thead>
+    <tbody>
+    <% users.forEach(u => { %>
+      <tr>
+        <td><%= u.display_name %></td>
+        <td><%= u.email %></td>
+        <td><span class="pill <%= u.role === 'admin' ? 'pill-pending' : '' %>"><%= u.role %></span></td>
+        <td><%= u.listing_count %></td>
+        <td><%= u.created_at %></td>
+        <td>
+          <% if (u.id !== user.id) { %>
+          <form method="post" action="/admin/users/<%= u.id %>/role">
+            <input type="hidden" name="role" value="<%= u.role === 'admin' ? 'user' : 'admin' %>">
+            <button class="link" type="submit"><%= u.role === 'admin' ? 'Remove admin' : 'Make admin' %></button>
+          </form>
+          <% } else { %><span class="muted small">you</span><% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+</section>
+<%- include('../partials/foot') %>

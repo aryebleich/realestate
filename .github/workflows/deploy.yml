@@ -10,15 +10,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
       ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
       ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       DOMAIN: ${{ vars.DOMAIN }}
       SITE_NAME: ${{ vars.SITE_NAME }}
+      ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
+      DEFAULT_OWNER_EMAIL: ${{ vars.DEFAULT_OWNER_EMAIL }}
     steps:
       - name: Check settings
         id: check
@@ -98,8 +115,25 @@ jobs:
       - name: Install and restart on server
         if: steps.check.outputs.ready == 'true'
         run: |
-          printf '%s' "$ADMIN_PASSWORD" | ssh oracle \
-            "DOMAIN='$DOMAIN' SITE_NAME='$SITE_NAME' bash realestate/deploy/remote-deploy.sh"
+          # Public address of the site: the domain (HTTPS) if set, else the IP (HTTP).
+          if [ -n "$DOMAIN" ]; then BASE_URL="https://$DOMAIN"; COOKIE_SECURE=true
+          else BASE_URL="http://$ORACLE_HOST"; COOKIE_SECURE=false; fi
+          settings() {
+            for k in ADMIN_PASSWORD SITE_NAME GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS DEFAULT_OWNER_EMAIL; do
+              v="${!k}"
+              case "$v" in *$'\n'*) echo "::error::$k must be a single line" >&2; exit 1;; esac
+              [ -n "$v" ] && printf '%s=%s\n' "$k" "$v"
+            done
+            printf 'PUBLIC_BASE_URL=%s\nCOOKIE_SECURE=%s\n' "$BASE_URL" "$COOKIE_SECURE"
+          }
+          # Secrets travel over SSH on stdin, never on the command line.
+          SETTINGS="$(settings)"
+          printf '%s\n' "$SETTINGS" | ssh oracle "DOMAIN='$DOMAIN' bash realestate/deploy/remote-deploy.sh"
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "::warning::Google sign-in is off: add the GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET secrets (docs/GOOGLE_SIGN_IN.md)."
+          elif [ -z "$DOMAIN" ]; then
+            echo "::warning::Google sign-in needs a domain with HTTPS. Set the DOMAIN variable (DEPLOY.md, step 6)."
+          fi
 
       - name: Check the site is online
         if: steps.check.outputs.ready == 'true'
