@@ -50,9 +50,35 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$ORACLE_SSH_KEY" | tr -d '\r' > ~/.ssh/oracle
-          chmod 600 ~/.ssh/oracle
-          ssh-keygen -y -f ~/.ssh/oracle >/dev/null || { echo "::error::ORACLE_SSH_KEY is not a valid private key. Paste the whole .key file, including the BEGIN and END lines."; exit 1; }
+          # Repair common copy/paste damage: Windows line endings, indentation,
+          # or the whole key squashed onto one line.
+          python3 - <<'PY'
+          import os, re
+          raw = os.environ["ORACLE_SSH_KEY"].replace("\r", "").strip()
+          m = re.search(r"(-----BEGIN [A-Z0-9 ]+-----)(.*?)(-----END [A-Z0-9 ]+-----)", raw, re.S)
+          if m:
+              head, body, foot = m.groups()
+              body = re.sub(r"\s+", "", body)
+              body = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+              key = f"{head}\n{body}\n{foot}\n"
+          else:
+              key = raw + "\n"
+          path = os.path.expanduser("~/.ssh/oracle")
+          with open(path, "w") as f:
+              f.write(key)
+          os.chmod(path, 0o600)
+          PY
+          if ! ssh-keygen -y -f ~/.ssh/oracle >/dev/null; then
+            # Safe diagnostics only: never print the key itself.
+            first=$(head -n1 ~/.ssh/oracle)
+            case "$first" in
+              -----BEGIN*) hint="header: $first" ;;
+              ssh-rsa*|ssh-ed25519*|ecdsa-*) hint="this is the PUBLIC key (.pub); use the PRIVATE .key file" ;;
+              *) hint="no '-----BEGIN ... KEY-----' line found" ;;
+            esac
+            echo "::error::ORACLE_SSH_KEY is not a valid private key ($hint; $(wc -l < ~/.ssh/oracle) lines, $(wc -c < ~/.ssh/oracle) bytes). Open the .key file Oracle gave you in a text editor and paste all of it, including the BEGIN and END lines."
+            exit 1
+          fi
           for i in 1 2 3 4 5; do ssh-keyscan -T 10 "$ORACLE_HOST" >> ~/.ssh/known_hosts 2>/dev/null && break; sleep 10; done
           cat > ~/.ssh/config <<CFG
           Host oracle
