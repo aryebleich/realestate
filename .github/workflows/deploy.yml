@@ -205,3 +205,57 @@ jobs:
             if [ -n "$DOMAIN" ]; then echo "- Domain: https://$DOMAIN"; fi
             echo "- Admin: http://$ORACLE_HOST/admin (user: admin)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # GitHub Pages cannot run the app, so it serves a small page that forwards
+  # visitors to the real site on the Oracle server.
+  pages:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check Pages is set to deploy from GitHub Actions
+        id: mode
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || echo none)
+          if [ "$mode" = workflow ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::GitHub Pages still shows the README. To make it forward to the website, open Settings > Pages and set Source to 'GitHub Actions', then re-run this workflow."
+
+      - name: Build the forwarding page
+        if: steps.mode.outputs.ok == 'true'
+        run: |
+          if [ -n "$DOMAIN" ]; then url="https://$DOMAIN/"; else url="http://$ORACLE_HOST/"; fi
+          mkdir -p site
+          cat > site/index.html <<HTML
+          <!DOCTYPE html>
+          <html lang="en"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta http-equiv="refresh" content="0; url=$url">
+          <link rel="canonical" href="$url">
+          <title>Opening the website…</title>
+          <style>body{font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#0a4339;color:#fff;text-align:center}a{color:#a7e3d4}</style>
+          </head><body><main><h1>Opening the website…</h1>
+          <p>If nothing happens, <a href="$url">continue to the website</a>.</p></main></body></html>
+          HTML
+          cp site/index.html site/404.html
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.mode.outputs.ok == 'true'
+        with:
+          path: site
+
+      - name: Publish to GitHub Pages
+        id: deployment
+        if: steps.mode.outputs.ok == 'true'
+        uses: actions/deploy-pages@v4

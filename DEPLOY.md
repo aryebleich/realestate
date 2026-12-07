@@ -5,10 +5,11 @@ open the account, click "Create instance", and give GitHub three secrets.
 Total time: about 20 minutes.
 
 > **The website is served by the Oracle server, not by GitHub Pages.** This is an Express
-> app with a database; GitHub Pages can only host static files, so
-> `https://aryebleich.github.io/realestate/` just shows this repository's README. Turn Pages
-> off (Settings → Pages → Source: **None** / **Unpublish site**) and use
-> `http://YOUR_PUBLIC_IP` (or `https://your-domain` after Step 6).
+> app with a database; GitHub Pages can only host static files. So that
+> `https://aryebleich.github.io/realestate/` still works, every deploy publishes a small page
+> there that forwards visitors to the real site (`https://your-domain` if `DOMAIN` is set,
+> otherwise `http://YOUR_PUBLIC_IP`). For that, set **Settings → Pages → Source** to
+> **GitHub Actions** (once). Until then Pages shows this repository's README.
 
 ---
 
@@ -144,7 +145,7 @@ Tip: so the IP never changes, reserve it: **Networking → IP management → Res
 | Problem | Fix |
 |---|---|
 | Browser can't reach `http://IP` at all; the Action says port 80 *times out* | Step 3 wasn't done (Security List, or a Network Security Group), or the instance has no public IP. |
-| `aryebleich.github.io/realestate` shows the README | That's GitHub Pages, not the site. Turn Pages off; the site is at `http://YOUR_PUBLIC_IP`. |
+| `aryebleich.github.io/realestate` shows the README | Settings → Pages → Source: **GitHub Actions**, then re-run the workflow. It will forward to the site. |
 | Shows "The server is ready" but never the site | The deploy hasn't run. Check the secrets (Step 4) and the **Actions** tab. |
 | Forgot the cloud-init script in Step 2 | No problem: the first deploy notices and runs the setup itself (adds ~5 minutes). |
 | Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |
