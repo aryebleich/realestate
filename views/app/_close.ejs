@@ -1,0 +1,11 @@
+  </div>
+</div>
+<nav class="app-tabbar" aria-label="Workspace">
+  <a href="/app" class="<%= path === '/app' ? 'active' : '' %>"><span aria-hidden="true">◎</span>Overview</a>
+  <% [['properties','⌂','Properties'],['leases','✎','Leases'],['work_orders','⚒','Repairs'],['payments','$','Payments']].forEach(([n, icon, label]) => { %>
+    <% if (nav.some(([, names]) => names.includes(n))) { %>
+      <a href="/app/<%= n %>" class="<%= path.startsWith('/app/' + n) ? 'active' : '' %>"><span aria-hidden="true"><%= icon %></span><%= label %></a>
+    <% } %>
+  <% }) %>
+</nav>
+<%- include('../partials/foot') %>

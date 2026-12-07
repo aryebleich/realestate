@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { migrate } = require('./lib/migrate');
+const { registerAuditFunctions } = require('./lib/audit');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
@@ -12,6 +13,7 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'realestate.db'));
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+registerAuditFunctions(db);
 migrate(db, {
   dataDir: DATA_DIR,
   defaultOwnerEmail: process.env.DEFAULT_OWNER_EMAIL,
@@ -100,10 +102,12 @@ function upsertGoogleUser({ sub, email, name }, { adminEmails = [] } = {}) {
 function listUsers() {
   return db
     .prepare(
-      `SELECT u.*, (SELECT COUNT(*) FROM listings l WHERE l.owner_id = u.id) AS listing_count
+      `SELECT u.*, (SELECT COUNT(*) FROM listings l WHERE l.owner_id = u.id) AS listing_count,
+              (SELECT group_concat(role, ',') FROM user_roles r WHERE r.user_id = u.id) AS granted_roles
        FROM users u ORDER BY u.created_at, u.id`
     )
-    .all();
+    .all()
+    .map((u) => ({ ...u, granted_roles: u.granted_roles ? u.granted_roles.split(',') : [] }));
 }
 
 function setUserRole(userId, role) {

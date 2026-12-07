@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <aside class="app-side" aria-label="Workspace">
+    <a class="app-side-link <%= path === '/app' ? 'active' : '' %>" href="/app">Overview</a>
+    <% nav.forEach(([group, names]) => { %>
+      <div class="app-side-group"><%= group %></div>
+      <% names.forEach(n => { const d = R.getDef(n); %>
+        <a class="app-side-link <%= path.startsWith('/app/' + n) ? 'active' : '' %>" href="/app/<%= n %>"><%= d.label %></a>
+      <% }) %>
+    <% }) %>
+    <div class="app-side-group">Roles</div>
+    <div class="app-roles">
+      <% if (ax.isAdmin) { %><span class="pill pill-pending">admin</span><% } %>
+      <% [...ax.roles].forEach(r => { %><span class="pill"><%= r.replace('_', ' ') %></span><% }) %>
+      <% if (!ax.isAdmin && ax.roles.size === 0) { %><span class="muted small">none yet</span><% } %>
+    </div>
+  </aside>
+  <div class="app-main">

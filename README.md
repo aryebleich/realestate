@@ -1,12 +1,35 @@
-# Real estate website
+# Real estate platform
 
-A multi-user real estate listings site:
+A real estate listings site and property-management platform:
 
 - **Public:** home page with search, filterable listings, property pages with photo galleries, contact forms.
 - **Accounts (Google sign-in):** every user gets a private dashboard to list their own properties and handle
   inquiries about them, plus saved properties, saved searches and settings (light/dark theme).
   Nobody can see or change another user's data.
 - **Admin:** admins see and manage everything and can promote users (`/admin`, `/admin/users`).
+- **Management workspace (`/app`):** properties, buildings, floor plans, units, owners, residents,
+  leases, vendors, work orders and payments, scoped by role (see below).
+- **REST API (`/api/v1`):** the same records and the same rules as the workspace. See [docs/API.md](docs/API.md).
+- **ROI calculator (`/roi`):** cap rate, cash-on-cash, cash flow, DSCR, break-even occupancy and
+  total return over a hold period. Works without JavaScript; updates live with it.
+- **Mobile and desktop:** responsive layouts (bottom tab bar and card tables on phones) and an
+  installable web app (`manifest.webmanifest`).
+
+## Roles
+
+| Role | Granted by | Sees and does |
+|---|---|---|
+| admin | `ADMIN_EMAILS` or `/admin/users` | everything |
+| property manager | `/admin/users` (Platform roles) | full control of the properties an admin assigns them |
+| owner | linked by email to an owner record | read-only view of properties they own |
+| resident | linked by email to a resident on a lease | their leases, units, payments; files work orders |
+| vendor | linked by email to a vendor record | work orders assigned to them; may change only status |
+
+People are linked to records by verified Google email, at sign-in and when the record is
+created. Anything outside a person's scope answers 404. Creates, updates and deletes of
+payments, leases, lease residents, property ownerships, listings and listing images are written
+to `audit_log` by database triggers: append-only and hash-chained, so tampering is detectable.
+Payments are never deleted; they are voided.
 
 **Stack:** Node.js 22 + Express + EJS, SQLite (built into Node). **Hosting:** Oracle Cloud Always Free,
 auto-deployed by GitHub Actions after the tests pass. See [DEPLOY.md](DEPLOY.md) and
@@ -27,7 +50,8 @@ node --env-file=.env server.js   # http://localhost:3000
 npm test
 ```
 
-They cover user isolation (pages, API and data layer), Google ID-token verification and the
+They cover role and ownership scoping for every role (API, workspace pages and data layer),
+validation, the audit trail, the ROI math, user isolation (pages, API and data layer), Google ID-token verification and the
 sign-in flow, and the multi-user migration. GitHub runs them before every deploy, and a
 failing test blocks the deploy.
 
@@ -44,6 +68,9 @@ npm run migrate
 `002_multi_user` creates the users table and gives every existing listing and inquiry to
 a default owner account (an admin). Set `DEFAULT_OWNER_EMAIL` to your Google email and you
 take over that account, with all the existing data, the first time you sign in.
+
+`003_foundation` adds the property-management tables and the audit log. It only adds; no
+existing table or column changes.
 
 ## Settings (environment variables)
 
@@ -64,6 +91,11 @@ See [.env.example](.env.example).
 
 ```
 server.js              app + routes (public, sign-in, account, API, admin)
+routes/workspace.js    /app management workspace (pages generated from lib/resources.js)
+routes/api-v1.js       /api/v1 REST API
+lib/resources.js       platform data model: fields, validation and the role/ownership policy
+lib/audit.js           audit-log triggers and hash-chain verification
+public/js/roi.js       ROI math, shared by the browser, the server and the tests
 routes/manage.js       listing/inquiry management, shared by /dashboard (own data) and /admin (all data)
 db.js                  every query; private data always takes an owner argument
 lib/auth.js            sessions, cookies, login guards, cross-site request protection

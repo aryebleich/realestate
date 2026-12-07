@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('node:crypto');
+const Roi = require('./public/js/roi');
 const path = require('node:path');
 const express = require('express');
 const multer = require('multer');
@@ -7,6 +9,10 @@ const store = require('./db');
 const { createAuth, safeReturnTo } = require('./lib/auth');
 const { createGoogleClient, randomToken } = require('./lib/google');
 const manageRouter = require('./routes/manage');
+const apiV1 = require('./routes/api-v1');
+const workspace = require('./routes/workspace');
+const R = require('./lib/resources');
+const { runWithContext } = require('./lib/audit');
 
 const csv = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -77,6 +83,12 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(auth.sameOrigin);
   app.use(auth.loadUser);
+  // Who is acting, for the audit trail (read by database triggers).
+  app.use((req, res, next) => {
+    const ctx = { userId: req.user ? req.user.id : null, ip: req.ip, requestId: crypto.randomUUID() };
+    res.set('X-Request-Id', ctx.requestId);
+    runWithContext(ctx, next);
+  });
 
   // Generated placeholder image for listings without photos.
   app.get('/placeholder/:id.svg', (req, res) => {
@@ -98,7 +110,15 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
 
   // ---------- public pages ----------
   app.get('/', (req, res) => {
-    res.render('home', { title: 'Find your next home', featured: store.featuredListings(6), cities: store.cities() });
+    res.render('home', {
+      title: 'Find your next home',
+      featured: store.featuredListings(6),
+      cities: store.cities(),
+      roi: Roi.calculate({}),
+      stats: store.db.prepare(`SELECT
+        (SELECT COUNT(*) FROM listings WHERE status = 'active') AS listings,
+        (SELECT COUNT(DISTINCT city) FROM listings WHERE status = 'active') AS cities`).get(),
+    });
   });
 
   app.get('/listings', (req, res) => {
@@ -123,6 +143,10 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
     const listing = store.getPublicListing(parseInt(req.params.id, 10));
     if (!listing) return next();
     renderListing(res, req, listing, { sent: req.query.sent === '1' });
+  });
+
+  app.get('/roi', (req, res) => {
+    res.render('roi', { title: 'ROI calculator', roi: Roi.calculate(req.query) });
   });
 
   app.get('/about', (req, res) => res.render('about', { title: 'About us' }));
@@ -191,6 +215,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       const tokens = await google.exchangeCode(String(req.query.code || ''), tx.code_verifier);
       const identity = await google.verifyIdToken(tokens.id_token, tx.nonce);
       const user = store.upsertGoogleUser(identity, { adminEmails: config.adminEmails });
+      R.linkPeopleByEmail(user.id, user.email); // owner / resident / vendor records with this verified email
       if (req.sessionToken) store.deleteSession(req.sessionToken); // no session fixation
       auth.setSessionCookie(res, store.createSession(user.id));
       res.redirect(303, safeReturnTo(tx.return_to));
@@ -259,6 +284,10 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   // ---------- JSON API (always scoped to the signed-in user) ----------
+  // Property-management platform: REST API and workspace.
+  app.use('/api/v1', apiV1({ requireUser: auth.requireUser }));
+  app.use('/app', workspace({ requireUser: auth.requireUser }));
+
   const api = express.Router();
   api.use(auth.requireUser);
   api.get('/me', (req, res) => {
@@ -279,7 +308,15 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
 
   // ---------- admin: everyone's data, admins only ----------
   app.use('/admin', auth.requireAdmin);
-  app.get('/admin/users', (req, res) => res.render('admin/users', { title: 'Users', users: store.listUsers(), basePath: '/admin', area: 'admin' }));
+  app.get('/admin/users', (req, res) => res.render('admin/users', { title: 'Users', users: store.listUsers(), roles: R.ROLES, basePath: '/admin', area: 'admin' }));
+  app.post('/admin/users/:id/roles', (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (store.getUser(id) && R.ROLES.includes(req.body.role)) {
+      if (req.body.action === 'revoke') R.revokeRole(id, req.body.role);
+      else R.grantRole(id, req.body.role);
+    }
+    res.redirect(303, '/admin/users');
+  });
   app.post('/admin/users/:id/role', (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (id !== req.user.id) store.setUserRole(id, req.body.role === 'admin' ? 'admin' : 'user');

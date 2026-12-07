@@ -1,9 +1,40 @@
 <%- include('partials/head') %>
-<section class="hero">
-  <div class="container">
-    <h1>Find the place you'll love to call home</h1>
-    <p class="lead">Browse homes, apartments and commercial spaces for sale and rent.</p>
-    <%- include('partials/search') %>
+<% const usd = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US'); const pct = (v) => v === null ? '—' : (v * 100).toFixed(1) + '%'; %>
+<section class="hero hero-platform">
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow eyebrow-light">Listings · Property management · Investment analysis</p>
+      <h1>Find it, lease it, run it — one real estate platform</h1>
+      <p class="lead">Search homes and commercial space, then manage the properties, units, leases, residents, maintenance and payments behind them, with each person seeing exactly what their role allows.</p>
+      <%- include('partials/search') %>
+      <div class="hero-ctas">
+        <% if (typeof user !== 'undefined' && user) { %>
+          <a class="btn btn-light" href="/app">Open your workspace →</a>
+        <% } else { %>
+          <a class="btn btn-light gradient-border" href="/login?next=%2Fapp">Sign in to your workspace</a>
+        <% } %>
+        <a class="btn btn-outline-light" href="/roi">Run the numbers</a>
+      </div>
+    </div>
+    <aside class="hero-card" aria-label="Sample investment analysis">
+      <p class="muted small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</p>
+      <div class="hero-card-grid">
+        <div><span class="muted small">Cash flow</span><strong class="<%= roi.monthlyCashFlow < 0 ? 'neg' : 'pos' %>"><%= usd(roi.monthlyCashFlow) %>/mo</strong></div>
+        <div><span class="muted small">Cap rate</span><strong><%= pct(roi.capRate) %></strong></div>
+        <div><span class="muted small">Cash-on-cash</span><strong><%= pct(roi.cashOnCash) %></strong></div>
+        <div><span class="muted small"><%= roi.hold.years %>-yr ROI</span><strong><%= pct(roi.hold.totalRoi) %></strong></div>
+      </div>
+      <a href="/roi" class="small">Try your own numbers →</a>
+    </aside>
+  </div>
+</section>
+
+<section class="stats-band">
+  <div class="container stats">
+    <div><strong><%= stats.listings %></strong><span>active listings</span></div>
+    <div><strong><%= stats.cities %></strong><span><%= stats.cities === 1 ? 'city' : 'cities' %></span></div>
+    <div><strong>5</strong><span>role-based portals</span></div>
+    <div><strong>100%</strong><span>of money changes audited</span></div>
   </div>
 </section>
 
@@ -28,9 +59,47 @@
 </section>
 <% } %>
 
-<section class="container section features">
-  <div><h3>Verified listings</h3><p class="muted">Every property is checked by our agents before it goes live.</p></div>
-  <div><h3>Local experts</h3><p class="muted">Our team knows the neighborhoods, schools and prices.</p></div>
-  <div><h3>Fast answers</h3><p class="muted">Send an inquiry and hear back from an agent within one business day.</p></div>
+<section class="section section-alt">
+  <div class="container">
+    <p class="eyebrow">The platform</p>
+    <h2>Everything a portfolio needs, in one place</h2>
+    <div class="feature-grid">
+      <article><span class="feature-icon" aria-hidden="true">▦</span><h3>Portfolio</h3><p class="muted">Properties, buildings, floor plans and units with occupancy at a glance.</p></article>
+      <article><span class="feature-icon" aria-hidden="true">✎</span><h3>Leasing</h3><p class="muted">Leases, residents and co-signers, with rent, deposits and terms validated on every save.</p></article>
+      <article><span class="feature-icon" aria-hidden="true">⚒</span><h3>Maintenance</h3><p class="muted">Residents file work orders, managers assign vendors, vendors update status from their phone.</p></article>
+      <article><span class="feature-icon" aria-hidden="true">$</span><h3>Payments</h3><p class="muted">Payments are recorded in cents and never deleted — corrections are voids, so the books always reconcile.</p></article>
+      <article><span class="feature-icon" aria-hidden="true">⛨</span><h3>Audit trail</h3><p class="muted">Every change to leases, payments, ownership and listings is logged in a tamper-evident chain.</p></article>
+      <article><span class="feature-icon" aria-hidden="true">{ }</span><h3>Open API</h3><p class="muted">A self-describing REST API enforces the same permissions as the screens.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <p class="eyebrow">Built for every role</p>
+  <h2>One sign-in, the right view for each person</h2>
+  <div class="role-grid">
+    <a class="role-card" href="/app"><h3>Property managers</h3><p class="muted">Run the properties you're assigned: units, leases, work orders and payments.</p><span>Open workspace →</span></a>
+    <a class="role-card" href="/app"><h3>Owners</h3><p class="muted">See occupancy, income and maintenance on the properties you own, read-only.</p><span>View portfolio →</span></a>
+    <a class="role-card" href="/app/work_orders"><h3>Residents</h3><p class="muted">Check your lease and payments and request repairs any time.</p><span>Request a repair →</span></a>
+    <a class="role-card" href="/app/work_orders"><h3>Vendors</h3><p class="muted">See only the jobs assigned to you and update them as you go.</p><span>See my jobs →</span></a>
+    <a class="role-card" href="/listings"><h3>Buyers &amp; renters</h3><p class="muted">Search, save favorites and contact the listing agent.</p><span>Browse listings →</span></a>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container roi-teaser">
+    <div>
+      <p class="eyebrow">Return on investment</p>
+      <h2>Know the numbers before you buy</h2>
+      <p class="muted">Cap rate, cash-on-cash return, debt coverage, break-even occupancy and total return over your hold period — on any device, with no sign-in.</p>
+      <a class="btn" href="/roi">Open the ROI calculator</a>
+    </div>
+    <ul class="checks">
+      <li>Financing with any down payment, rate and term</li>
+      <li>Vacancy, management, maintenance and reserves</li>
+      <li>Loan paydown and appreciation over the hold</li>
+      <li>Installable on your phone or desktop as an app</li>
+    </ul>
+  </div>
 </section>
 <%- include('partials/foot') %>

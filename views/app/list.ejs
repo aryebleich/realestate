@@ -1,0 +1,43 @@
+<%- include('_open') %>
+<div class="app-head">
+  <h1><%= def.label %></h1>
+  <% if (canCreate) { %><a class="btn" href="/app/<%= def.name %>/new">+ New <%= def.singular.toLowerCase() %></a><% } %>
+</div>
+<form class="inline-search" method="get">
+  <input name="q" placeholder="Search <%= def.label.toLowerCase() %>" value="<%= query.q || '' %>" aria-label="Search">
+  <% def.fields.filter(f => f.type === 'enum').slice(0, 1).forEach(f => { %>
+    <select name="<%= f.name %>" aria-label="<%= f.label %>">
+      <option value="">Any <%= f.label %></option>
+      <% f.values.forEach(v => { %><option value="<%= v %>" <%= query[f.name] === v ? 'selected' : '' %>><%= v.replace(/_/g, ' ') %></option><% }) %>
+    </select>
+  <% }) %>
+  <button class="btn btn-small" type="submit">Filter</button>
+</form>
+<p class="muted small"><%= total %> <%= total === 1 ? def.singular.toLowerCase() : def.label.toLowerCase() %></p>
+<% const cols = def.list.map(n => def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
+<% if (data.length) { %>
+<div class="table-wrap">
+  <table class="table responsive">
+    <thead><tr><% cols.forEach(c => { %><th><%= c.label %></th><% }) %></tr></thead>
+    <tbody>
+    <% data.forEach(row => { %>
+      <tr>
+        <% cols.forEach((c, i) => { %>
+          <td data-label="<%= c.label %>"><% if (i === 0) { %><a href="/app/<%= def.name %>/<%= row.id %>"><%= fmt(c, row[c.name], row) %></a><% } else { %><%= fmt(c, row[c.name], row) %><% } %></td>
+        <% }) %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %>
+  <div class="empty">Nothing here yet.<% if (canCreate) { %> <a href="/app/<%= def.name %>/new">Add the first one →</a><% } %></div>
+<% } %>
+<% if (pages > 1) { %>
+  <nav class="pagination">
+    <% for (let p = 1; p <= pages; p++) { %>
+      <% if (p === page) { %><span class="current"><%= p %></span><% } else { %><a href="?<%= new URLSearchParams({ ...query, page: p }) %>"><%= p %></a><% } %>
+    <% } %>
+  </nav>
+<% } %>
+<%- include('_close') %>

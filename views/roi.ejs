@@ -1,0 +1,79 @@
+<%- include('partials/head') %>
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">Investment analysis</p>
+    <h1>Rental return-on-investment calculator</h1>
+    <p class="lead">Cap rate, cash-on-cash return, monthly cash flow and total return over your hold period. Results update as you type; nothing you enter leaves your browser unless you press Calculate.</p>
+  </div>
+</section>
+
+<section class="container section roi">
+  <form class="roi-form form" method="get" action="/roi" id="roi-form" novalidate>
+    <% const field = (name, label, unit, step) => { %>
+      <label class="roi-field"><span><%= label %></span>
+        <span class="roi-input"><% if (unit === '$') { %><i>$</i><% } %><input type="number" inputmode="decimal" name="<%= name %>" value="<%= roi.inputs[name] %>" step="<%= step || 'any' %>" min="<%= name === 'appreciationPct' ? -50 : 0 %>"><% if (unit && unit !== '$') { %><i><%= unit %></i><% } %></span>
+      </label>
+    <% } %>
+    <fieldset><legend>Purchase &amp; financing</legend>
+      <% field('price', 'Purchase price', '$', 1000) %>
+      <% field('downPct', 'Down payment', '%', 0.5) %>
+      <% field('ratePct', 'Interest rate', '%', 0.125) %>
+      <% field('years', 'Loan term', 'yrs', 1) %>
+      <% field('closingCosts', 'Closing costs', '$', 100) %>
+      <% field('rehab', 'Repairs / rehab', '$', 100) %>
+    </fieldset>
+    <fieldset><legend>Income</legend>
+      <% field('rent', 'Monthly rent', '$', 25) %>
+      <% field('otherIncome', 'Other monthly income', '$', 10) %>
+      <% field('vacancyPct', 'Vacancy', '%', 0.5) %>
+    </fieldset>
+    <fieldset><legend>Expenses</legend>
+      <% field('taxes', 'Property tax / year', '$', 50) %>
+      <% field('insurance', 'Insurance / year', '$', 50) %>
+      <% field('hoa', 'HOA / month', '$', 10) %>
+      <% field('utilities', 'Owner-paid utilities / month', '$', 10) %>
+      <% field('maintenancePct', 'Maintenance', '% rent', 0.5) %>
+      <% field('capexPct', 'Capital reserves', '% rent', 0.5) %>
+      <% field('managementPct', 'Management fee', '% collected', 0.5) %>
+    </fieldset>
+    <fieldset><legend>Hold</legend>
+      <% field('appreciationPct', 'Appreciation / year', '%', 0.25) %>
+      <% field('holdYears', 'Hold period', 'yrs', 1) %>
+    </fieldset>
+    <div class="roi-actions"><button class="btn" type="submit">Calculate</button> <a class="btn btn-ghost" href="/roi">Reset</a></div>
+  </form>
+
+  <aside class="roi-results" aria-live="polite" id="roi-results">
+    <% const pct = (v) => v === null ? '—' : (v * 100).toFixed(1) + '%'; const usd = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US'); %>
+    <div class="roi-headline">
+      <div><span class="muted small">Monthly cash flow</span><strong data-out="monthlyCashFlow" data-fmt="usd" class="<%= roi.monthlyCashFlow < 0 ? 'neg' : 'pos' %>"><%= usd(roi.monthlyCashFlow) %></strong></div>
+      <div><span class="muted small">Cash-on-cash</span><strong data-out="cashOnCash" data-fmt="pct"><%= pct(roi.cashOnCash) %></strong></div>
+      <div><span class="muted small">Cap rate</span><strong data-out="capRate" data-fmt="pct"><%= pct(roi.capRate) %></strong></div>
+      <div><span class="muted small"><span data-out="hold.years" data-fmt="int"><%= roi.hold.years %></span>-year total ROI</span><strong data-out="hold.totalRoi" data-fmt="pct"><%= pct(roi.hold.totalRoi) %></strong></div>
+    </div>
+    <dl class="roi-table">
+      <dt>Cash invested</dt><dd data-out="cashInvested" data-fmt="usd"><%= usd(roi.cashInvested) %></dd>
+      <dt>Loan amount</dt><dd data-out="loanAmount" data-fmt="usd"><%= usd(roi.loanAmount) %></dd>
+      <dt>Mortgage (P&amp;I) / month</dt><dd data-out="monthlyPayment" data-fmt="usd"><%= usd(roi.monthlyPayment) %></dd>
+      <dt>Effective income / year</dt><dd data-out="effectiveIncome" data-fmt="usd"><%= usd(roi.effectiveIncome) %></dd>
+      <dt>Operating expenses / year</dt><dd data-out="operatingExpenses" data-fmt="usd"><%= usd(roi.operatingExpenses) %></dd>
+      <dt>Net operating income</dt><dd data-out="noi" data-fmt="usd"><%= usd(roi.noi) %></dd>
+      <dt>Debt service coverage</dt><dd data-out="dscr" data-fmt="x"><%= roi.dscr === null ? '—' : roi.dscr.toFixed(2) + '×' %></dd>
+      <dt>Break-even occupancy</dt><dd data-out="breakEvenOccupancy" data-fmt="pct"><%= pct(roi.breakEvenOccupancy) %></dd>
+      <dt>Gross yield</dt><dd data-out="grossYield" data-fmt="pct"><%= pct(roi.grossYield) %></dd>
+      <dt>1% rule</dt><dd data-out="onePercentRule" data-fmt="bool"><%= roi.onePercentRule ? 'Meets' : 'Below' %></dd>
+    </dl>
+    <h3>Over the hold period</h3>
+    <dl class="roi-table">
+      <dt>Cash flow</dt><dd data-out="hold.totalCashFlow" data-fmt="usd"><%= usd(roi.hold.totalCashFlow) %></dd>
+      <dt>Loan paid down</dt><dd data-out="hold.principalPaid" data-fmt="usd"><%= usd(roi.hold.principalPaid) %></dd>
+      <dt>Appreciation</dt><dd data-out="hold.appreciation" data-fmt="usd"><%= usd(roi.hold.appreciation) %></dd>
+      <dt>Total return</dt><dd data-out="hold.totalReturn" data-fmt="usd"><%= usd(roi.hold.totalReturn) %></dd>
+      <dt>Annualized ROI</dt><dd data-out="hold.annualizedRoi" data-fmt="pct"><%= pct(roi.hold.annualizedRoi) %></dd>
+    </dl>
+    <p class="muted small">Estimates only, not financial advice. Assumes flat rent and expenses, a fixed-rate loan and no selling costs or taxes.</p>
+  </aside>
+</section>
+<script src="/js/roi.js"></script>
+<script src="/js/roi-page.js"></script>
+<%- include('partials/foot') %>

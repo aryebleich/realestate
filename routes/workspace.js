@@ -1,0 +1,247 @@
+'use strict';
+// Workspace UI (/app): role-aware pages generated from the resource
+// definitions, so the pages enforce exactly the same rules as the API.
+
+const express = require('express');
+const R = require('../lib/resources');
+const store = require('../db');
+
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+// Order and grouping of the workspace navigation.
+const NAV = [
+  ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans']],
+  ['Leasing', ['leases', 'residents']],
+  ['Operations', ['work_orders', 'vendors']],
+  ['Finance', ['payments', 'owners']],
+];
+
+module.exports = function workspace({ requireUser }) {
+  const r = express.Router();
+  r.use(requireUser, (req, res, next) => {
+    req.ax = R.accessFor(req.user);
+    res.locals.ax = req.ax;
+    res.locals.nav = NAV.map(([group, names]) => [group, names.filter((n) => R.list(req.ax, n, { per_page: 1 }).total > 0 || canCreateSomething(req.ax, n))])
+      .filter(([, names]) => names.length);
+    res.locals.R = R;
+    res.locals.fmt = (field, value, row) => format(req.ax, field, value, row);
+    next();
+  });
+
+  const id = (v) => (/^\d{1,15}$/.test(v) ? Number(v) : null);
+
+  function refOptions(ax, field) {
+    if (field.type !== 'ref' || field.ref === 'users') return [];
+    const def = R.getDef(field.ref);
+    return R.list(ax, field.ref, { per_page: 100 }).data.map((row) => ({ id: row.id, label: refLabel(def, row) }));
+  }
+
+  function renderForm(req, res, def, { row = null, values = {}, errors = [], status = 200 }) {
+    const fields = R.writableFields(req.ax, def, row);
+    res.status(status).render('app/form', {
+      title: row ? `Edit ${def.title(row)}` : `New ${def.singular.toLowerCase()}`,
+      def, row, fields, values, errors,
+      options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
+    });
+  }
+
+  r.get('/', (req, res) => {
+    res.render('app/overview', { title: 'Workspace', overview: R.overview(req.ax) });
+  });
+
+  r.param('resource', (req, res, next, name) => {
+    req.def = R.getDef(name);
+    return req.def ? next() : next('route');
+  });
+
+  r.get('/:resource', (req, res) => {
+    const result = R.list(req.ax, req.def.name, req.query);
+    res.render('app/list', { title: req.def.label, def: req.def, ...result, canCreate: canCreateSomething(req.ax, req.def.name) });
+  });
+
+  r.get('/:resource/new', (req, res) => {
+    const values = {};
+    for (const field of req.def.fields) if (req.query[field.name]) values[field.name] = String(req.query[field.name]);
+    renderForm(req, res, req.def, { values });
+  });
+
+  r.post('/:resource', (req, res, next) => {
+    const input = pick(req.body, R.writableFields(req.ax, req.def, null));
+    try {
+      const row = R.create(req.ax, req.def.name, input, { source: 'form' });
+      res.redirect(303, `/app/${req.def.name}/${row.id}?saved=1`);
+    } catch (err) {
+      if (err instanceof R.ValidationError || err.status === 403) {
+        return renderForm(req, res, req.def, { values: req.body, errors: err.errors || [err.message], status: err.status || 400 });
+      }
+      next(err);
+    }
+  });
+
+  r.get('/:resource/:id', (req, res, next) => {
+    const row = R.get(req.ax, req.def.name, id(req.params.id));
+    if (!row) return next();
+    renderDetail(req, res, row, {});
+  });
+
+  function renderDetail(req, res, row, { errors = [], values = null, status = 200 }) {
+    const def = req.def;
+    const editable = def.canUpdate(req.ax, row) ? R.writableFields(req.ax, def, row) : [];
+    const children = (def.children || [])
+      .filter(([name]) => R.list(req.ax, name, { per_page: 1 }).total >= 0)
+      .map(([name, key]) => ({ def: R.getDef(name), key, ...R.list(req.ax, name, { [key]: row.id, per_page: 50 }) }))
+      .filter((c) => c.total > 0 || canCreateSomething(req.ax, c.def.name));
+    res.status(status).render('app/detail', {
+      title: def.title(row),
+      def, row: R.present(req.ax, def.name, row), editable, errors,
+      values: values || Object.fromEntries(editable.map((x) => [x.name, formValue(x, row[x.name])])),
+      options: Object.fromEntries(editable.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
+      canDelete: def.canDelete(req.ax, row),
+      children,
+      saved: req.query.saved === '1',
+      audit: R.auditTrail(req.ax, def.name, row.id),
+      leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
+      propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
+      managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
+      canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,
+      residentOptions: def.name === 'leases' ? R.list(req.ax, 'residents', { per_page: 100 }).data : [],
+      ownerOptions: def.name === 'properties' ? R.list(req.ax, 'owners', { per_page: 100 }).data : [],
+      managerCandidates: def.name === 'properties' && req.ax.isAdmin
+        ? store.db.prepare("SELECT u.id, u.display_name, u.email FROM users u JOIN user_roles r ON r.user_id = u.id AND r.role = 'property_manager' ORDER BY u.display_name").all()
+        : [],
+    });
+  }
+
+  r.post('/:resource/:id', (req, res, next) => {
+    const row = R.get(req.ax, req.def.name, id(req.params.id));
+    if (!row) return next();
+    const input = pick(req.body, R.writableFields(req.ax, req.def, row));
+    try {
+      R.update(req.ax, req.def.name, row.id, input, { source: 'form' });
+      res.redirect(303, `/app/${req.def.name}/${row.id}?saved=1`);
+    } catch (err) {
+      if (err instanceof R.ValidationError || err.status === 403) {
+        return renderDetail(req, res, row, { errors: err.errors || [err.message], values: req.body, status: err.status || 400 });
+      }
+      next(err);
+    }
+  });
+
+  r.post('/:resource/:id/delete', (req, res, next) => {
+    try {
+      const row = R.remove(req.ax, req.def.name, id(req.params.id));
+      if (!row) return next();
+      res.redirect(303, `/app/${req.def.name}`);
+    } catch (err) {
+      const row = R.get(req.ax, req.def.name, id(req.params.id));
+      if (row && (err instanceof R.ValidationError || err.status === 403)) {
+        return renderDetail(req, res, row, { errors: err.errors || [err.message], status: err.status || 400 });
+      }
+      next(err);
+    }
+  });
+
+  // ----- lease residents / property owners / property managers -----
+  const back = (res, path) => res.redirect(303, path);
+  const formError = (req, res, resource, rowId, err, next) => {
+    req.def = R.getDef(resource);
+    const row = R.get(req.ax, resource, rowId);
+    if (!row) return next();
+    if (err instanceof R.ValidationError || err.status === 403) {
+      return renderDetail(req, res, row, { errors: err.errors || [err.message], status: err.status || 400 });
+    }
+    next(err);
+  };
+
+  r.post('/leases/:id/residents', (req, res, next) => {
+    try {
+      if (!R.addLeaseResident(req.ax, id(req.params.id), req.body)) return next();
+      back(res, `/app/leases/${req.params.id}`);
+    } catch (err) { formError(req, res, 'leases', id(req.params.id), err, next); }
+  });
+  r.post('/leases/:id/residents/:rid/delete', (req, res, next) => {
+    try {
+      if (!R.removeLeaseResident(req.ax, id(req.params.id), id(req.params.rid))) return next();
+      back(res, `/app/leases/${req.params.id}`);
+    } catch (err) { formError(req, res, 'leases', id(req.params.id), err, next); }
+  });
+  r.post('/properties/:id/owners', (req, res, next) => {
+    try {
+      if (!R.setPropertyOwner(req.ax, id(req.params.id), req.body)) return next();
+      back(res, `/app/properties/${req.params.id}`);
+    } catch (err) { formError(req, res, 'properties', id(req.params.id), err, next); }
+  });
+  r.post('/properties/:id/owners/:oid/delete', (req, res, next) => {
+    try {
+      if (!R.removePropertyOwner(req.ax, id(req.params.id), id(req.params.oid))) return next();
+      back(res, `/app/properties/${req.params.id}`);
+    } catch (err) { formError(req, res, 'properties', id(req.params.id), err, next); }
+  });
+  // Assigning managers to a property is an admin decision.
+  r.post('/properties/:id/managers', (req, res, next) => {
+    const pid = id(req.params.id);
+    if (!req.ax.isAdmin || !R.get(req.ax, 'properties', pid)) return next();
+    const uid = id(String(req.body.user_id || ''));
+    const isManager = uid && store.db.prepare("SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'property_manager'").get(uid);
+    if (isManager) store.db.prepare('INSERT OR IGNORE INTO property_staff (property_id, user_id) VALUES (?, ?)').run(pid, uid);
+    back(res, `/app/properties/${pid}`);
+  });
+  r.post('/properties/:id/managers/:uid/delete', (req, res, next) => {
+    const pid = id(req.params.id);
+    if (!req.ax.isAdmin || !R.get(req.ax, 'properties', pid)) return next();
+    store.db.prepare('DELETE FROM property_staff WHERE property_id = ? AND user_id = ?').run(pid, id(req.params.uid));
+    back(res, `/app/properties/${pid}`);
+  });
+
+  return r;
+};
+
+function canCreateSomething(ax, name) {
+  if (ax.isAdmin) return true;
+  if (['properties', 'owners', 'residents', 'vendors'].includes(name)) return ax.roles.has('property_manager');
+  if (name === 'work_orders') return ax.roles.has('property_manager') || ax.roles.has('resident');
+  return ax.roles.has('property_manager');
+}
+
+function pick(body, fields) {
+  const out = {};
+  for (const field of fields) {
+    if (field.type === 'bool') out[field.name] = body[field.name] ? '1' : '0';
+    else if (body[field.name] !== undefined) out[field.name] = body[field.name];
+  }
+  return out;
+}
+
+function refLabel(def, row) {
+  if (!def) return `#${row.id}`;
+  let label = def.title(row);
+  if (row.property_id && def.name !== 'properties') {
+    const p = store.db.prepare('SELECT name FROM properties WHERE id = ?').get(row.property_id);
+    if (p) label = `${p.name} · ${label}`;
+  }
+  return label;
+}
+
+function formValue(field, value) {
+  if (value === null || value === undefined) return '';
+  if (field.type === 'money') return (value / 100).toFixed(2);
+  return String(value);
+}
+
+function format(ax, field, value, row) {
+  if (value === null || value === undefined || value === '') return '—';
+  switch (field.type) {
+    case 'money': return money.format(value / 100);
+    case 'bool': return value ? 'Yes' : 'No';
+    case 'enum': return String(value).replace(/_/g, ' ');
+    case 'ref': {
+      if (field.ref === 'users') {
+        const u = store.getUser(value);
+        return u ? u.display_name : `#${value}`;
+      }
+      const target = R.get(ax, field.ref, value);
+      return target ? refLabel(R.getDef(field.ref), target) : `#${value}`;
+    }
+    default: return String(value);
+  }
+}

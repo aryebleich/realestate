@@ -39,7 +39,7 @@ async function startServer(config = testConfig(), deps = {}) {
 
 /** A client that sends requests with the given session token (or none). */
 function client(base, token) {
-  return async function request(pathname, { method = 'GET', form, headers = {} } = {}) {
+  return async function request(pathname, { method = 'GET', form, json, headers = {} } = {}) {
     const h = { ...headers };
     if (token) h.cookie = `${SESSION_COOKIE}=${token}`;
     let body;
@@ -47,11 +47,15 @@ function client(base, token) {
       body = new URLSearchParams(form).toString();
       h['content-type'] = 'application/x-www-form-urlencoded';
     }
+    if (json !== undefined) {
+      body = JSON.stringify(json);
+      h['content-type'] = 'application/json';
+    }
     const res = await fetch(base + pathname, { method, headers: h, body, redirect: 'manual' });
     const text = await res.text();
-    let json;
-    try { json = JSON.parse(text); } catch { /* not json */ }
-    return { status: res.status, text, json, headers: res.headers };
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { /* not json */ }
+    return { status: res.status, text, json: parsed, headers: res.headers };
   };
 }
 

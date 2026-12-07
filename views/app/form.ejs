@@ -1,0 +1,8 @@
+<%- include('_open') %>
+<h1><%= title %></h1>
+<% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+<form class="form panel form-grid" method="post" action="/app/<%= def.name %>">
+  <%- include('_fields', { fields, values, options, row }) %>
+  <div class="form-actions"><button class="btn" type="submit">Create</button> <a href="/app/<%= def.name %>">Cancel</a></div>
+</form>
+<%- include('_close') %>

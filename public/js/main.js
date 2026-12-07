@@ -20,6 +20,12 @@
     });
   });
 
+  // Progress meters (widths set here because inline styles are blocked by CSP)
+  document.querySelectorAll('.meter-fill[data-pct]').forEach(function (el) {
+    var pct = Math.max(0, Math.min(100, Number(el.dataset.pct) || 0));
+    requestAnimationFrame(function () { el.style.width = pct + '%'; });
+  });
+
   // Confirm before destructive admin actions
   document.querySelectorAll('form.confirm').forEach(function (form) {
     form.addEventListener('submit', function (e) {

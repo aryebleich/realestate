@@ -1,0 +1,145 @@
+<%- include('_open') %>
+<p class="crumbs"><a href="/app/<%= def.name %>"><%= def.label %></a></p>
+<div class="app-head">
+  <h1><%= title %></h1>
+  <% if (canDelete) { %>
+    <form method="post" action="/app/<%= def.name %>/<%= row.id %>/delete" class="confirm" data-confirm="Delete this <%= def.singular.toLowerCase() %>?">
+      <button class="btn btn-small btn-ghost danger" type="submit">Delete</button>
+    </form>
+  <% } %>
+</div>
+<% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+<% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Details</h2>
+    <dl class="facts-list">
+      <% def.fields.filter(f => row[f.name] !== undefined).forEach(f => { %>
+        <dt><%= f.label %></dt><dd><%= fmt(f, row[f.name], row) %></dd>
+      <% }) %>
+      <% if (row.created_at) { %><dt>created</dt><dd><%= row.created_at %> UTC</dd><% } %>
+      <% if (row.updated_at) { %><dt>updated</dt><dd><%= row.updated_at %> UTC</dd><% } %>
+    </dl>
+  </section>
+
+  <% if (editable.length) { %>
+  <section class="panel">
+    <h2>Edit</h2>
+    <form class="form" method="post" action="/app/<%= def.name %>/<%= row.id %>">
+      <%- include('_fields', { fields: editable, values, options, row }) %>
+      <button class="btn" type="submit">Save changes</button>
+    </form>
+  </section>
+  <% } %>
+</div>
+
+<% if (leaseResidents) { %>
+<section class="panel mt">
+  <h2>People on this lease</h2>
+  <% if (leaseResidents.length) { %>
+    <ul class="people">
+      <% leaseResidents.forEach(p => { %>
+        <li><strong><%= p.first_name %> <%= p.last_name %></strong> <span class="pill"><%= p.role.replace('_', ' ') %></span>
+          <% if (p.email) { %><span class="muted small"><%= p.email %></span><% } %>
+          <% if (canManage) { %><form method="post" action="/app/leases/<%= row.id %>/residents/<%= p.id %>/delete" class="confirm" data-confirm="Remove from lease?"><button class="link danger" type="submit">Remove</button></form><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %><p class="muted">No one is on this lease yet.</p><% } %>
+  <% if (canManage) { %>
+    <form class="inline-form" method="post" action="/app/leases/<%= row.id %>/residents">
+      <select name="resident_id" required aria-label="Resident"><option value="">Choose a resident…</option>
+        <% residentOptions.forEach(r => { %><option value="<%= r.id %>"><%= r.first_name %> <%= r.last_name %></option><% }) %></select>
+      <select name="role" aria-label="Role"><% R.ENUMS.lease_role.forEach(x => { %><option value="<%= x %>"><%= x.replace('_', ' ') %></option><% }) %></select>
+      <button class="btn btn-small" type="submit">Add</button>
+      <a class="small" href="/app/residents/new">New resident</a>
+    </form>
+  <% } %>
+</section>
+<% } %>
+
+<% if (propertyOwners) { %>
+<section class="panel mt">
+  <h2>Owners</h2>
+  <% if (propertyOwners.length) { %>
+    <ul class="people">
+      <% propertyOwners.forEach(o => { %>
+        <li><a href="/app/owners/<%= o.id %>"><strong><%= o.name %></strong></a> <span class="pill"><%= o.ownership_pct %>%</span>
+          <% if (canManage) { %><form method="post" action="/app/properties/<%= row.id %>/owners/<%= o.id %>/delete" class="confirm" data-confirm="Remove this owner?"><button class="link danger" type="submit">Remove</button></form><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %><p class="muted">No owners recorded.</p><% } %>
+  <% if (canManage) { %>
+    <form class="inline-form" method="post" action="/app/properties/<%= row.id %>/owners">
+      <select name="owner_id" required aria-label="Owner"><option value="">Choose an owner…</option>
+        <% ownerOptions.forEach(o => { %><option value="<%= o.id %>"><%= o.name %></option><% }) %></select>
+      <input name="ownership_pct" type="number" min="0.01" max="100" step="0.01" value="100" aria-label="Ownership %"> %
+      <button class="btn btn-small" type="submit">Save</button>
+      <a class="small" href="/app/owners/new">New owner</a>
+    </form>
+  <% } %>
+</section>
+<% } %>
+
+<% if (managers) { %>
+<section class="panel mt">
+  <h2>Property managers</h2>
+  <ul class="people">
+    <% managers.forEach(m => { %>
+      <li><strong><%= m.display_name %></strong> <span class="muted small"><%= m.email %></span>
+        <% if (ax.isAdmin) { %><form method="post" action="/app/properties/<%= row.id %>/managers/<%= m.id %>/delete"><button class="link danger" type="submit">Remove</button></form><% } %>
+      </li>
+    <% }) %>
+    <% if (!managers.length) { %><li class="muted">No managers assigned.</li><% } %>
+  </ul>
+  <% if (ax.isAdmin) { %>
+    <form class="inline-form" method="post" action="/app/properties/<%= row.id %>/managers">
+      <select name="user_id" required aria-label="Manager"><option value="">Assign a property manager…</option>
+        <% managerCandidates.forEach(u => { %><option value="<%= u.id %>"><%= u.display_name %> (<%= u.email %>)</option><% }) %></select>
+      <button class="btn btn-small" type="submit">Assign</button>
+    </form>
+    <% if (!managerCandidates.length) { %><p class="muted small">Give someone the property manager role in <a href="/admin/users">Admin → Users</a> first.</p><% } %>
+  <% } %>
+</section>
+<% } %>
+
+<% children.forEach(c => { %>
+<section class="panel mt">
+  <div class="app-head">
+    <h2><%= c.def.label %> <span class="muted small">(<%= c.total %>)</span></h2>
+    <a class="btn btn-small btn-ghost" href="/app/<%= c.def.name %>/new?<%= c.key %>=<%= row.id %><%= def.name !== 'properties' && row.property_id && c.def.fields.some(f => f.name === 'property_id') ? '&property_id=' + row.property_id : '' %>">+ Add</a>
+  </div>
+  <% if (c.data.length) { %>
+  <div class="table-wrap"><table class="table responsive">
+    <% const cols = c.def.list.filter(n => n !== c.key).map(n => c.def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
+    <thead><tr><% cols.forEach(col => { %><th><%= col.label %></th><% }) %></tr></thead>
+    <tbody><% c.data.forEach(r2 => { %><tr><% cols.forEach((col, i) => { %>
+      <td data-label="<%= col.label %>"><% if (i === 0) { %><a href="/app/<%= c.def.name %>/<%= r2.id %>"><%= fmt(col, r2[col.name], r2) %></a><% } else { %><%= fmt(col, r2[col.name], r2) %><% } %></td>
+    <% }) %></tr><% }) %></tbody>
+  </table></div>
+  <% } else { %><p class="muted">None yet.</p><% } %>
+</section>
+<% }) %>
+
+<% if (audit) { %>
+<section class="panel mt">
+  <h2>Change history</h2>
+  <% if (!audit.length) { %><p class="muted">No changes recorded.</p><% } %>
+  <ol class="audit">
+    <% audit.forEach(a => {
+         const before = a.before_json ? JSON.parse(a.before_json) : {};
+         const after = a.after_json ? JSON.parse(a.after_json) : {};
+         const changed = Object.keys({ ...before, ...after }).filter(k => k !== 'updated_at' && JSON.stringify(before[k]) !== JSON.stringify(after[k])); %>
+      <li>
+        <strong><%= a.action %></strong> by <%= a.actor || 'system' %> <span class="muted small"><%= a.at.replace('T', ' ').slice(0, 19) %> UTC</span>
+        <% if (a.action === 'update') { %>
+          <ul class="small"><% changed.forEach(k => { %><li><code><%= k %></code>: <%= before[k] ?? '—' %> → <%= after[k] ?? '—' %></li><% }) %></ul>
+        <% } %>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+<% } %>
+<%- include('_close') %>

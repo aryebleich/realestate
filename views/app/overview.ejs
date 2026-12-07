@@ -1,0 +1,41 @@
+<%- include('_open') %>
+<div class="dash-head gradient-border">
+  <h1>Hello, <%= user.display_name %></h1>
+  <p class="muted">Everything below is limited to what your roles allow you to see.</p>
+</div>
+<% if (!ax.isAdmin && ax.roles.size === 0) { %>
+  <div class="panel">
+    <h2>No workspace access yet</h2>
+    <p class="muted">Your account isn't linked to a property yet. If you're a resident, owner or vendor, ask your property manager to add you using the email address <strong><%= user.email %></strong>. You'll be connected the next time you sign in.</p>
+    <p><a href="/dashboard">Go to your listings dashboard →</a></p>
+  </div>
+<% } else { %>
+  <div class="kpis">
+    <a class="kpi panel" href="/app/properties"><strong><%= overview.properties %></strong><span>Properties</span></a>
+    <a class="kpi panel" href="/app/units"><strong><%= overview.units %></strong><span>Units</span></a>
+    <div class="kpi panel"><strong><%= overview.occupancy_pct === null ? '—' : overview.occupancy_pct + '%' %></strong><span>Occupancy</span>
+      <% if (overview.occupancy_pct !== null) { %><div class="meter" role="img" aria-label="Occupancy <%= overview.occupancy_pct %>%"><span class="meter-fill" data-pct="<%= Math.round(overview.occupancy_pct) %>"></span></div><% } %>
+    </div>
+    <a class="kpi panel" href="/app/leases?status=active"><strong><%= overview.active_leases %></strong><span>Active leases</span></a>
+    <a class="kpi panel" href="/app/work_orders"><strong><%= overview.open_work_orders %></strong><span>Open work orders</span></a>
+    <a class="kpi panel" href="/app/payments"><strong><%= new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(overview.collected_this_month_cents / 100) %></strong><span>Collected this month</span></a>
+  </div>
+  <div class="quick">
+    <% if (ax.isAdmin || ax.roles.has('property_manager')) { %>
+      <a class="btn" href="/app/properties/new">+ Property</a>
+      <a class="btn btn-ghost" href="/app/leases/new">+ Lease</a>
+      <a class="btn btn-ghost" href="/app/payments/new">+ Payment</a>
+      <a class="btn btn-ghost" href="/app/work_orders/new">+ Work order</a>
+    <% } else if (ax.roles.has('resident')) { %>
+      <a class="btn" href="/app/work_orders/new">Report a maintenance issue</a>
+      <a class="btn btn-ghost" href="/app/leases">My lease</a>
+      <a class="btn btn-ghost" href="/app/payments">My payments</a>
+    <% } else if (ax.roles.has('vendor')) { %>
+      <a class="btn" href="/app/work_orders">My assigned jobs</a>
+    <% } else if (ax.roles.has('owner')) { %>
+      <a class="btn" href="/app/properties">My properties</a>
+      <a class="btn btn-ghost" href="/app/payments">Rent collected</a>
+    <% } %>
+  </div>
+<% } %>
+<%- include('_close') %>

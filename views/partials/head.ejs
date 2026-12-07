@@ -4,9 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> · <%= siteName %></title>
-  <meta name="description" content="<%= siteName %> — homes and apartments for sale and rent.">
+  <meta name="description" content="<%= siteName %> — listings, property management and investment analysis.">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0f5c4d">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="color-scheme" content="light dark">
 </head>
 <body>
@@ -18,6 +22,7 @@
       <a href="/listings?deal_type=sale" class="<%= path === '/listings' && query.deal_type === 'sale' ? 'active' : '' %>">Buy</a>
       <a href="/listings?deal_type=rent" class="<%= path === '/listings' && query.deal_type === 'rent' ? 'active' : '' %>">Rent</a>
       <a href="/listings" class="<%= path === '/listings' && !query.deal_type ? 'active' : '' %>">All properties</a>
+      <a href="/roi" class="<%= path === '/roi' ? 'active' : '' %>">ROI</a>
       <a href="/about" class="<%= path === '/about' ? 'active' : '' %>">About</a>
       <a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a>
       <% if (typeof user !== 'undefined' && user) { %>
@@ -25,7 +30,8 @@
           <summary><span class="avatar" aria-hidden="true"><%= (user.display_name || user.email).charAt(0).toUpperCase() %></span> <span class="account-name"><%= user.display_name %></span></summary>
           <div class="account-dropdown">
             <div class="muted small account-email"><%= user.email %></div>
-            <a href="/dashboard">My dashboard</a>
+            <a href="/app">Workspace</a>
+            <a href="/dashboard">My listings</a>
             <a href="/saved">Saved</a>
             <a href="/settings">Settings</a>
             <% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
