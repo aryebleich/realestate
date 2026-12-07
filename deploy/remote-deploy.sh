@@ -9,16 +9,21 @@ DATA_DIR="$HOME/realestate-data"
 ENV_FILE="$HOME/realestate.env"
 DOMAIN="${DOMAIN:-}"
 
+# Read the password first, before anything else can consume stdin.
+ADMIN_PASSWORD="$(cat)"
+
 echo "==> Waiting for first-boot setup to finish (only slow on a brand-new server)"
 cloud-init status --wait >/dev/null 2>&1 || true
 if ! command -v node >/dev/null || ! systemctl cat realestate >/dev/null 2>&1; then
-  echo "ERROR: the server was not set up. Did you paste deploy/oracle-setup.sh as the"
-  echo "cloud-init script when creating the instance? See DEPLOY.md, step 2." >&2
-  exit 1
+  echo "==> Server not set up yet: running the one-time setup now (about 5 minutes)"
+  if ! command -v apt-get >/dev/null; then
+    echo "ERROR: this server is not Ubuntu. Create the instance with the Canonical Ubuntu image (DEPLOY.md, step 2)." >&2
+    exit 1
+  fi
+  sudo bash "$APP_DIR/deploy/oracle-setup.sh" </dev/null
 fi
 
 echo "==> Writing settings"
-ADMIN_PASSWORD="$(cat)"
 umask 077
 {
   printf 'ADMIN_PASSWORD=%s\n' "$ADMIN_PASSWORD"

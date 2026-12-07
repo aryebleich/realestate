@@ -31,11 +31,11 @@ if [ ! -f /swapfile ]; then
 fi
 
 # --- 2. Software ----------------------------------------------------------
-apt-get update
-apt-get -y upgrade
-apt-get install -y ca-certificates curl gnupg nginx rsync certbot python3-certbot-nginx iptables-persistent
+apt-get -o DPkg::Lock::Timeout=600 update
+apt-get -o DPkg::Lock::Timeout=600 -y upgrade
+apt-get -o DPkg::Lock::Timeout=600 install -y ca-certificates curl gnupg nginx rsync certbot python3-certbot-nginx iptables-persistent
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt-get install -y nodejs
+apt-get -o DPkg::Lock::Timeout=600 install -y nodejs
 
 # --- 3. Open ports 80/443 in the server's own firewall ---------------------
 # Oracle's Ubuntu images ship iptables rules that block everything but SSH.
@@ -118,7 +118,7 @@ cat > /etc/cron.d/realestate-backup <<EOF
 EOF
 
 # --- 8. Automatic security updates ----------------------------------------
-apt-get install -y unattended-upgrades
+apt-get -o DPkg::Lock::Timeout=600 install -y unattended-upgrades
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
 echo "REALESTATE SETUP COMPLETE"

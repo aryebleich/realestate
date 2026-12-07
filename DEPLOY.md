@@ -102,6 +102,6 @@ Tip: so the IP never changes, reserve it: **Networking → IP management → Res
 |---|---|
 | Browser can't reach `http://IP` at all | Step 3 wasn't done, or the instance has no public IP. |
 | Shows "The server is ready" but never the site | The deploy hasn't run. Check the secrets (Step 4) and the **Actions** tab. |
-| Action says "server was not set up" | The cloud-init script wasn't pasted in Step 2. Easiest: terminate the instance and create it again with the script. |
+| Forgot the cloud-init script in Step 2 | No problem: the first deploy notices and runs the setup itself (adds ~5 minutes). |
 | Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |
 | HTTPS warning in the Action log | The domain's DNS doesn't point to the server yet. Wait, then re-run. |
