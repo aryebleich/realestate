@@ -173,11 +173,23 @@ jobs:
           done
           https=false
           if [ -n "$DOMAIN" ] && ssh oracle 'test -f realestate-https.state'; then
+            hcode=0
             for i in 1 2 3; do
-              curl -fsS --max-time 15 -o /dev/null "https://$DOMAIN/healthz" && { https=true; break; }
+              curl -fsS --max-time 15 -o /dev/null "https://$DOMAIN/healthz" 2>/dev/null && { https=true; break; } || hcode=$?
               sleep 5
             done
-            [ "$https" = true ] || echo "::warning::Port 443 (HTTPS) is not reachable from the internet."
+            if [ "$https" != true ]; then
+              case "$hcode" in
+                6)  why="the address does not resolve" ;;
+                7)  why="connection refused" ;;
+                28) why="timed out: a cloud firewall drops TCP 443" ;;
+                35|60) why="TLS/certificate error" ;;
+                *)  why="curl exit $hcode" ;;
+              esac
+              echo "::warning::Port 443 (HTTPS) is not reachable from the internet ($why)."
+              # What the server itself sees (no secrets).
+              ssh oracle 'echo "listening on 443: $(sudo ss -ltn | grep -cE ":443\s")"; echo "local HTTPS: $(curl -sk -o /dev/null -w %{http_code} --max-time 5 https://127.0.0.1/healthz)"; sudo iptables -L INPUT -n --line-numbers | grep -E "dpt:443|REJECT|DROP" | head -5' || true
+            fi
           fi
           echo "https=$https" >> "$GITHUB_OUTPUT"
           if [ "$code" = 0 ] && { [ "$https" = true ] || [ -z "$DOMAIN" ] || ! ssh oracle 'test -f realestate-https.state'; }; then
@@ -271,7 +283,7 @@ jobs:
             echo "### ✅ Website is live"
             echo "- Site: $base"
             echo "- Admin: $base/admin (user: admin)"
-            [ "${{ steps.https.outputs.on }}" = true ] && echo "- HTTPS: on (certificate renews automatically)"
+            if [ "${{ steps.https.outputs.on }}" = true ]; then echo "- HTTPS: on (certificate renews automatically)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   # GitHub Pages cannot run the app, so it serves a small page that forwards
