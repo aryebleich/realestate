@@ -15,9 +15,15 @@ PORTS = (80, 443)
 ANYWHERE = "0.0.0.0/0"
 
 
-def covers(rule, port):
-    """True if an ingress rule already lets TCP `port` in from anywhere."""
+def covers(rule, port, egress_open=False):
+    """True if an ingress rule really lets TCP `port` in from anywhere.
+
+    A rule that limits the *source* port (a common console mix-up: the port
+    typed into "Source Port Range") does not admit browsers, and a stateless
+    rule only works if an egress rule lets the replies out."""
     if getattr(rule, "source", None) != ANYWHERE:
+        return False
+    if getattr(rule, "is_stateless", False) and not egress_open:
         return False
     proto = str(getattr(rule, "protocol", ""))
     if proto == "all":
@@ -25,10 +31,27 @@ def covers(rule, port):
     if proto != "6":  # 6 = TCP
         return False
     tcp = getattr(rule, "tcp_options", None)
-    rng = getattr(tcp, "destination_port_range", None) if tcp else None
-    if rng is None:
+    if tcp is None:
         return True  # all TCP ports
-    return rng.min <= port <= rng.max
+    if getattr(tcp, "source_port_range", None) is not None:
+        return False
+    rng = getattr(tcp, "destination_port_range", None)
+    return rng is None or rng.min <= port <= rng.max
+
+
+def describe(rule):
+    """A rule in words, without any IDs (the log is public)."""
+    tcp = getattr(rule, "tcp_options", None)
+    fmt = lambda r: "any" if r is None else (str(r.min) if r.min == r.max else f"{r.min}-{r.max}")
+    ports = "" if tcp is None else f" source port {fmt(tcp.source_port_range)}, destination port {fmt(tcp.destination_port_range)}"
+    proto = {"6": "TCP", "17": "UDP", "1": "ICMP", "all": "all protocols"}.get(str(rule.protocol), str(rule.protocol))
+    kind = "stateless" if rule.is_stateless else "stateful"
+    return f"{kind} {proto} from {rule.source}{ports}"
+
+
+def egress_allows_all(lists):
+    return any(getattr(r, "destination", None) == ANYWHERE and str(r.protocol) in ("all", "6") and getattr(r, "tcp_options", None) is None
+               for sl in lists for r in sl.egress_security_rules)
 
 
 def main():
@@ -67,7 +90,12 @@ def main():
             if not lists:
                 print("The server's subnet has no Security List.", file=sys.stderr)
                 return 1
-            missing = [p for p in PORTS if not any(covers(r, p) for sl in lists for r in sl.ingress_security_rules)]
+            egress = egress_allows_all(lists)
+            for sl in lists:
+                for r in sl.ingress_security_rules:
+                    if str(r.protocol) in ("6", "all"):
+                        print("  existing rule: " + describe(r))
+            missing = [p for p in PORTS if not any(covers(r, p, egress) for sl in lists for r in sl.ingress_security_rules)]
             if not missing:
                 print("Security List already allows TCP 80 and 443 from the internet.")
                 continue
