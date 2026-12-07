@@ -43,6 +43,10 @@
       </ul>
       <h2>About this property</h2>
       <div class="description"><% listing.description.split(/\n\s*\n/).forEach(p => { %><p><%= p %></p><% }) %></div>
+      <% if (listing.latitude !== null && listing.latitude !== undefined) { %>
+        <h2>Location</h2>
+        <%- include('partials/map', { points: [{ lat: listing.latitude, lng: listing.longitude, label: listing.title, sub: [listing.address, listing.city].filter(Boolean).join(', ') }], caption: 'Satellite view. Drag to look around; switch to street view with the layer button.' }) %>
+      <% } %>
     </div>
     <aside class="panel" id="inquiry">
       <h3>Interested? Contact an agent</h3>

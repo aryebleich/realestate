@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs ON the Oracle server after GitHub Actions has copied the code there.
-# Usage: DOMAIN=example.com bash ~/realestate/deploy/remote-deploy.sh
+# Usage: DOMAIN=example.com [AUTO_DOMAIN=1] bash ~/realestate/deploy/remote-deploy.sh
 # Settings (KEY=value lines, including secrets) arrive on stdin, so they never
 # show up in logs or in the process list.
 set -euo pipefail
@@ -52,18 +52,44 @@ done
 curl -fsS http://127.0.0.1:3000/healthz >/dev/null || { sudo journalctl -u realestate -n 50 --no-pager; exit 1; }
 echo "    website is running"
 
+STATE="$HOME/realestate-https.state"
 if [ -n "$DOMAIN" ]; then
-  echo "==> Configuring domain $DOMAIN"
-  CONF=/etc/nginx/sites-available/realestate
-  sudo sed -i "s/^\(\s*\)server_name .*;/\1server_name $DOMAIN www.$DOMAIN;/" "$CONF"
-  sudo nginx -t && sudo systemctl reload nginx
-  if ! sudo test -d "/etc/letsencrypt/live/$DOMAIN"; then
-    echo "==> Getting a free HTTPS certificate"
-    CERTBOT="sudo certbot --nginx --non-interactive --agree-tos --register-unsafely-without-email --redirect"
-    $CERTBOT -d "$DOMAIN" -d "www.$DOMAIN" \
-      || $CERTBOT -d "$DOMAIN" \
-      || echo "WARNING: HTTPS not set up yet. Check that the domain's DNS A record points to this server, then deploy again."
+  echo "==> HTTPS certificate"
+  # A domain you own also gets www.; an automatic address (AUTO_DOMAIN=1) does not.
+  NAMES="$DOMAIN"; [ "${AUTO_DOMAIN:-}" = 1 ] || NAMES="$DOMAIN www.$DOMAIN"
+  # Port 80 must answer Let's Encrypt's check: keep serving the app there meanwhile.
+  if sudo test -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem"; then
+    sudo bash "$APP_DIR/deploy/nginx-site.sh" https "$DOMAIN" "$(cat "$STATE.names" 2>/dev/null || echo "$DOMAIN")"
+  else
+    sudo bash "$APP_DIR/deploy/nginx-site.sh" http
   fi
+  certbot_for() { # names...
+    local args=(); for n in "$@"; do args+=(-d "$n"); done
+    sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name "$DOMAIN" "${args[@]}" \
+      --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring --expand \
+      --deploy-hook "systemctl reload nginx" >/tmp/certbot.log 2>&1
+  }
+  # shellcheck disable=SC2086
+  if certbot_for $NAMES || { [ "$NAMES" != "$DOMAIN" ] && certbot_for "$DOMAIN" && NAMES="$DOMAIN"; }; then
+    sudo bash "$APP_DIR/deploy/nginx-site.sh" https "$DOMAIN" "$NAMES"
+    printf 'CERT=%q\nNAMES=%q\n' "$DOMAIN" "$NAMES" > "$STATE"
+    printf '%s\n' "$NAMES" > "$STATE.names"
+    echo "    ok: certificate ready; port 443 serves the site (renews automatically)"
+  else
+    echo "WARNING: no HTTPS certificate yet. Let's Encrypt said:"
+    grep -iE 'detail|error|problem|limit' /tmp/certbot.log | grep -v -i 'saving debug' | tail -5 | sed 's/^/    /' || true
+    echo "    Check that the domain's DNS A record points to this server, then deploy again."
+    sudo bash "$APP_DIR/deploy/nginx-site.sh" http
+    rm -f "$STATE"
+    # The site stays on HTTP, so cookies must work without HTTPS.
+    sed -i -e "s|^PUBLIC_BASE_URL=.*|PUBLIC_BASE_URL=http://$DOMAIN|" -e "s|^COOKIE_SECURE=.*|COOKIE_SECURE=false|" "$ENV_FILE"
+    sudo systemctl restart realestate
+    for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz >/dev/null 2>&1 && break; sleep 1; done
+  fi
+  rm -f /tmp/certbot.log
+else
+  sudo bash "$APP_DIR/deploy/nginx-site.sh" http
+  rm -f "$STATE"
 fi
 
 echo "==> Checking public access on this server (nginx and firewall)"

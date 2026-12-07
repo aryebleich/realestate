@@ -1,8 +1,9 @@
-# Real estate platform
+# Terrastone Realty: real estate platform
 
 A real estate listings site and property-management platform:
 
-- **Public:** home page with search, filterable listings, property pages with photo galleries, contact forms.
+- **Public:** home page with search, filterable listings, property pages with photo galleries, contact forms,
+  and an interactive satellite map (top view, with street labels and a street-map layer) on listings and search results.
 - **Accounts (Google sign-in):** every user gets a private dashboard to list their own properties and handle
   inquiries about them, plus saved properties, saved searches and settings (light/dark theme).
   Nobody can see or change another user's data.
@@ -90,7 +91,8 @@ See [.env.example](.env.example).
 | `DEFAULT_OWNER_EMAIL` | `owner@localhost` | Owner of pre-existing records |
 | `ADMIN_PASSWORD` / `ADMIN_USER` | *(none)* / `admin` | Break-glass owner login (`/login/password`) and Basic auth for `/admin` |
 | `COOKIE_SECURE` | `true` | `false` only for plain-HTTP setups |
-| `SITE_NAME` | `Keystone Realty` | Name shown across the site |
+| `SITE_NAME` | `Terrastone Realty` | Name shown across the site |
+| `GEOCODER_URL` | OpenStreetMap Nominatim | Address search for map pins; `off` disables it |
 | `PORT` / `HOST` / `DATA_DIR` | `3000` / `127.0.0.1` / `./data` | Where it listens and stores data |
 
 ## Layout

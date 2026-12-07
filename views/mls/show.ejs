@@ -41,6 +41,10 @@
         <h2>Open houses</h2>
         <ul><% l.open_houses.forEach(o => { %><li><time datetime="<%= o.starts_at %>"><%= fmtTs(o.starts_at) %></time><%= o.ends_at ? ' – ' + fmtTs(o.ends_at).replace(/^.*, /, '') : '' %><%= o.remarks ? ' · ' + o.remarks : '' %></li><% }) %></ul>
       <% } %>
+      <% if (Number.isFinite(l.latitude) && Number.isFinite(l.longitude)) { %>
+        <h2>Location</h2>
+        <%- include('../partials/map', { points: [{ lat: l.latitude, lng: l.longitude, label: [l.address, l.city].filter(Boolean).join(', ') }], caption: 'Satellite view. Map position from the MLS.' }) %>
+      <% } %>
       <% if (l.virtual_tour_url) { %><p><a class="btn btn-ghost" href="<%= l.virtual_tour_url %>" rel="noopener nofollow" target="_blank">Virtual tour ↗</a></p><% } %>
     </div>
     <aside class="card mls-side">

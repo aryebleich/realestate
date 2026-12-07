@@ -1,0 +1,11 @@
+<%# Satellite map. Locals: points [{lat, lng, label, sub, href}], optional cls, zoom, caption. %>
+<% const pts = (points || []).filter(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng)); %>
+<% if (pts.length) { %>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<figure class="map-figure <%= locals.cls || '' %>">
+  <div class="sat-map" role="region" aria-label="<%= locals.caption || 'Satellite map' %>" data-points="<%= JSON.stringify(pts) %>"<% if (locals.zoom) { %> data-zoom="<%= zoom %>"<% } %>></div>
+  <% if (locals.caption) { %><figcaption class="small muted"><%= caption %></figcaption><% } %>
+</figure>
+<script src="/vendor/leaflet/leaflet.js" defer></script>
+<script src="/js/map.js" defer></script>
+<% } %>

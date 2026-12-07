@@ -287,6 +287,7 @@ function cities() {
 const LISTING_FIELDS = [
   'title', 'deal_type', 'property_type', 'status', 'price', 'address', 'city',
   'bedrooms', 'bathrooms', 'area_sqft', 'year_built', 'description', 'featured',
+  'latitude', 'longitude',
 ];
 
 function createListing(ownerId, data) {

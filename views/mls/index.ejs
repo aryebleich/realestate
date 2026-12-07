@@ -64,6 +64,7 @@
         <% } %>
       </div>
       <% if (listings.length) { %>
+        <%- include('../partials/map', { cls: 'results-map', caption: 'Satellite view of the listings on this page. Listings whose address is withheld are not shown.', points: listings.filter(l => Number.isFinite(l.latitude) && Number.isFinite(l.longitude)).map(l => ({ lat: l.latitude, lng: l.longitude, label: (l.list_price_cents === null ? 'Price on request' : usd(l.list_price_cents / 100)), sub: [l.address, l.city].filter(Boolean).join(', '), href: '/mls/' + l.id })) }) %>
         <div class="grid"><% listings.forEach(l => { %><%- include('_card', { l }) %><% }) %></div>
       <% } else { %>
         <p class="muted">No MLS listings match. Try widening your search.</p>

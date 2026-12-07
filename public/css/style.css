@@ -446,3 +446,27 @@ a.kpi:hover { text-decoration: none; outline: 2px solid var(--brand-soft); }
   .kv { grid-template-columns: 1fr; gap: .1rem; }
   .kv dd { margin-bottom: .5rem; }
 }
+
+/* ---- Satellite map (public/js/map.js) ---- */
+.map-figure { margin: 1rem 0 1.5rem; }
+.map-figure figcaption { margin-top: .4rem; }
+.sat-map { height: 420px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: #1b2330; box-shadow: var(--shadow); z-index: 0; }
+.results-map .sat-map { height: 380px; }
+.sat-map-picker { height: 340px; margin: .5rem 0 .75rem; cursor: crosshair; }
+.sat-map.sat-map-full { position: fixed; inset: 0; height: auto; z-index: 1000; border-radius: 0; border: 0; }
+body.map-open { overflow: hidden; }
+.map-pin { background: none; border: 0; }
+.map-pin span { display: block; width: 26px; height: 26px; border-radius: 50% 50% 50% 0; background: var(--accent); border: 3px solid #fff; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.map-pin span::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff; top: 6px; left: 6px; }
+.map-popup a, .map-popup strong { font-weight: 600; color: #0f5c4d; }
+.map-popup div { color: #344054; margin-top: 2px; }
+.map-btn { width: 34px; height: 34px; border: 2px solid rgba(0, 0, 0, .2); border-radius: 4px; background: #fff; color: #1d2430; font-size: 18px; cursor: pointer; background-clip: padding-box; }
+.map-btn:hover { background: #f4f4f4; }
+.map-field { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem 1rem 1rem; margin: 0 0 1rem; }
+.map-field legend { padding: 0 .35rem; font-weight: 600; }
+.map-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.leaflet-container { font: inherit; }
+@media (max-width: 640px) {
+  .sat-map { height: 300px; }
+  .results-map .sat-map { height: 260px; }
+}

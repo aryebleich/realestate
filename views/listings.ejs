@@ -61,6 +61,7 @@
         <% } %>
       </div>
       <% if (listings.length) { %>
+        <%- include('partials/map', { cls: 'results-map', caption: 'Satellite view of the properties on this page.', points: listings.filter(l => l.latitude !== null).map(l => ({ lat: l.latitude, lng: l.longitude, label: l.title, sub: fmtPrice(l) + ' · ' + l.city, href: '/listings/' + l.id })) }) %>
         <div class="grid"><% listings.forEach(l => { %><%- include('partials/card', { l }) %><% }) %></div>
       <% } else { %>
         <div class="empty">No properties match your search. Try removing some filters.</div>

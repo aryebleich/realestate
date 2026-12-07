@@ -100,17 +100,20 @@ Optional, on the **Variables** tab:
 
 | Name | Value |
 |---|---|
-| `DOMAIN` | Your domain, e.g. `myrealestate.com` (no `https://`, no `www.`). Enables free HTTPS. **Required for Google sign-in.** |
+| `DOMAIN` | Your domain, e.g. `myrealestate.com` (no `https://`, no `www.`). Without it the site still gets HTTPS on a free automatic address (Step 6). |
+| `AUTO_HTTPS` | `off` keeps the site on plain `http://IP` when no `DOMAIN` is set. |
 | `ADMIN_EMAILS` | Your Gmail address (comma-separate several). These accounts become admins. |
 | `DEFAULT_OWNER_EMAIL` | Your Gmail address. You take over all listings that existed before accounts were added. |
-| `SITE_NAME` | The name shown on the site, e.g. `Bleich Realty`. Default: *Keystone Realty* |
+| `SITE_NAME` | The name shown on the site, e.g. `Bleich Realty`. Default: *Terrastone Realty* |
 
 ## Step 5: Deploy
 
 Merge this code into the `main` branch. Every push to `main` deploys automatically.
 To deploy by hand: **Actions → Deploy to Oracle Cloud → Run workflow**.
 
-When the run is green, the website is live at `http://YOUR_PUBLIC_IP`.
+When the run is green, the website is live at `https://YOUR-IP-WITH-DASHES.sslip.io`
+(for example `https://140-238-12-34.sslip.io`); `http://YOUR_PUBLIC_IP` redirects there.
+The run's summary shows the exact address.
 
 - **Sign in:** `/login`, with Google, or as the site owner with your `ADMIN_PASSWORD`.
 - **Admin panel:** `/admin` shows every user's listings and inquiries, and `/admin/users` manages roles.
@@ -118,7 +121,23 @@ When the run is green, the website is live at `http://YOUR_PUBLIC_IP`.
 - The site starts with 12 sample listings so it doesn't look empty. Delete them in the admin
   panel; they won't come back.
 
-## Step 6 (optional): Your own domain with HTTPS
+## Step 6: HTTPS
+
+HTTPS is automatic. Every deploy:
+
+1. picks the address: your `DOMAIN`, or else the free `<ip-with-dashes>.sslip.io`, which always
+   points at your server's IP (no sign-up, nothing to configure);
+2. gets a free Let's Encrypt certificate for it (renewed automatically by certbot's timer);
+3. checks from the internet that port 443 answers (opening it in the Oracle Security List if
+   the `OCI_*` secrets are set), and only then redirects `http://` to `https://` and turns on
+   secure cookies and HSTS.
+
+If any step fails, the site stays on HTTP and the run shows a warning saying why. Nothing breaks.
+
+Google sign-in: add `https://<your address>/auth/google/callback` as an authorized redirect URI
+in Google Cloud Console (docs/GOOGLE_SIGN_IN.md).
+
+### Your own domain
 
 1. Buy a domain (Cloudflare, Namecheap, Porkbun, …).
 2. In its DNS settings add two **A records**: `@` → your IP, and `www` → your IP.
@@ -149,7 +168,7 @@ Tip: so the IP never changes, reserve it: **Networking → IP management → Res
 | Shows "The server is ready" but never the site | The deploy hasn't run. Check the secrets (Step 4) and the **Actions** tab. |
 | Forgot the cloud-init script in Step 2 | No problem: the first deploy notices and runs the setup itself (adds ~5 minutes). |
 | Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |
-| HTTPS warning in the Action log | The domain's DNS doesn't point to the server yet. Wait, then re-run. |
+| HTTPS warning in the Action log | The domain's DNS doesn't point to the server yet, or TCP 443 is closed in the Oracle Security List. Fix it, then re-run. |
 
 ## MLS listings (optional)
 

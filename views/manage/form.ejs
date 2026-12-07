@@ -36,6 +36,23 @@
       <label>Area (sqft) <input name="area_sqft" type="number" min="0" value="<%= listing.area_sqft ?? '' %>"></label>
       <label>Year built <input name="year_built" type="number" min="1600" max="2100" value="<%= listing.year_built ?? '' %>"></label>
     </div>
+    <fieldset class="map-field">
+      <legend>Map location <span class="muted small">(optional: shows a satellite map on the listing)</span></legend>
+      <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+      <div class="map-tools">
+        <button type="button" class="btn btn-small" data-map-find>Find address on map</button>
+        <button type="button" class="btn btn-small btn-ghost" data-map-clear>Remove pin</button>
+        <span class="map-status small muted" role="status"></span>
+      </div>
+      <div class="sat-map sat-map-picker" data-picker data-lat="#latitude" data-lng="#longitude" data-geocode="<%= basePath %>/geocode" aria-label="Click the map to place the listing's pin"></div>
+      <div class="row2">
+        <label>Latitude <input id="latitude" name="latitude" inputmode="decimal" value="<%= listing.latitude ?? '' %>" placeholder="e.g. 30.267153"></label>
+        <label>Longitude <input id="longitude" name="longitude" inputmode="decimal" value="<%= listing.longitude ?? '' %>" placeholder="e.g. -97.743057"></label>
+      </div>
+      <p class="small muted">Click the satellite map (or drag the pin) to put it exactly on the building.</p>
+      <script src="/vendor/leaflet/leaflet.js" defer></script>
+      <script src="/js/map.js" defer></script>
+    </fieldset>
     <label>Description <textarea name="description" rows="8"><%= listing.description || '' %></textarea></label>
     <% if (area === 'admin') { %>
     <label class="check"><input type="checkbox" name="featured" value="1" <%= listing.featured ? 'checked' : '' %>> Feature on the home page</label>

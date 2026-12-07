@@ -7,8 +7,9 @@
 const express = require('express');
 const store = require('../db');
 const { upload, removeUploads, readListingForm } = require('../lib/uploads');
+const { geocode } = require('../lib/geocode');
 
-module.exports = function manageRouter({ basePath, scopeOf, area }) {
+module.exports = function manageRouter({ basePath, scopeOf, area, geocoder = {} }) {
   const r = express.Router();
   const isAdmin = area === 'admin';
   const view = (res, name, locals) => res.render(name, { basePath, area, ...locals });
@@ -17,6 +18,16 @@ module.exports = function manageRouter({ basePath, scopeOf, area }) {
     const owner = scopeOf(req);
     const result = store.searchOwnedListings(owner, req.query, { page: parseInt(req.query.page, 10) || 1 });
     view(res, 'manage/index', { title: isAdmin ? 'Admin' : 'My dashboard', ...result, stats: store.stats(owner) });
+  });
+
+  // Finds an address on the map for the listing form's pin.
+  r.get('/geocode', async (req, res) => {
+    try {
+      res.json(await geocode(req.query.q, geocoder));
+    } catch (err) {
+      if (!err.status) console.error('[geocode]', err.message);
+      res.status(err.status || 500).json({ error: err.status ? err.message : 'Address search failed.' });
+    }
   });
 
   r.get('/listings/new', (req, res) =>

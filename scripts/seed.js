@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const store = require('../db');
+const { SAMPLE_LOCATIONS } = require('../migrations/005_listing_location');
 
 const marker = path.join(store.DATA_DIR, '.seeded');
 const { n } = store.db.prepare('SELECT COUNT(*) AS n FROM listings').get();
@@ -29,9 +30,11 @@ const samples = [
 ];
 
 for (const [title, deal_type, property_type, price, address, city, bedrooms, bathrooms, area_sqft, year_built, featured] of samples) {
+  const pin = SAMPLE_LOCATIONS.find(([a, c]) => a === address && c === city);
   store.createListing(store.defaultOwnerId(), {
     title, deal_type, property_type, status: 'active', price, address, city,
     bedrooms, bathrooms, area_sqft, year_built, featured,
+    latitude: pin?.[2] ?? null, longitude: pin?.[3] ?? null,
     description:
       `${title} in ${city}. Bright rooms, quality finishes and a great location close to shops, schools and transport.\n\n` +
       'Contact us to arrange a viewing or to ask any questions about this property.',

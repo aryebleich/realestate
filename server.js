@@ -18,12 +18,15 @@ const mlsStore = require('./lib/mls/store');
 const mlsSync = require('./lib/mls/sync');
 const mlsRoutes = require('./routes/mls');
 
+// Satellite and street map tiles (public/js/map.js).
+const MAP_TILE_HOSTS = 'https://server.arcgisonline.com https://tile.openstreetmap.org';
+
 const csv = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 function configFromEnv(env = process.env) {
   const publicBaseUrl = (env.PUBLIC_BASE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, '');
   return {
-    siteName: env.SITE_NAME || 'Keystone Realty',
+    siteName: env.SITE_NAME || 'Terrastone Realty',
     publicBaseUrl,
     cookieSecure: env.COOKIE_SECURE !== 'false',
     adminUser: env.ADMIN_USER || 'admin',
@@ -31,6 +34,7 @@ function configFromEnv(env = process.env) {
     adminEmails: csv(env.ADMIN_EMAILS),
     defaultOwnerEmail: env.DEFAULT_OWNER_EMAIL || '',
     mls: mlsSettings(env),
+    geocoderUrl: env.GEOCODER_URL || undefined,
     google: {
       clientId: env.GOOGLE_CLIENT_ID || '',
       clientSecret: env.GOOGLE_CLIENT_SECRET || '',
@@ -55,6 +59,8 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   }
   // Boards that forbid caching photos are shown from the MLS's own image host.
   const hotlinkPhotos = mls.feeds.some((f) => { try { return loadBoard(f.board).photos.cache === false; } catch { return false; } });
+
+  const geocoder = { url: config.geocoderUrl, userAgent: `${config.siteName} listing map (${config.publicBaseUrl})` };
 
   const app = express();
   app.set('view engine', 'ejs');
@@ -92,7 +98,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       'X-Frame-Options': 'SAMEORIGIN',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Content-Security-Policy':
-        `default-src 'self'; img-src 'self' data:${hotlinkPhotos ? ' https:' : ''}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self'`,
+        `default-src 'self'; img-src 'self' data: ${hotlinkPhotos ? 'https:' : MAP_TILE_HOSTS}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self'`,
     });
     if (config.cookieSecure && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
     res.locals.path = req.path;
@@ -101,6 +107,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
+  app.use('/vendor/leaflet', express.static(path.dirname(require.resolve('leaflet/dist/leaflet.js')), { maxAge: '7d', fallthrough: false }));
   app.use('/uploads', express.static(store.UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
   app.use('/mls-media', express.static(mlsStore.MEDIA_DIR, { maxAge: '7d', fallthrough: false }));
   app.use(mlsRoutes.webhook({ mls, publicBaseUrl: config.publicBaseUrl }));
@@ -266,7 +273,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   // ---------- signed-in users: private data ----------
-  app.use('/dashboard', auth.requireUser, manageRouter({ basePath: '/dashboard', area: 'dashboard', scopeOf: (req) => req.user.id }));
+  app.use('/dashboard', auth.requireUser, manageRouter({ basePath: '/dashboard', area: 'dashboard', scopeOf: (req) => req.user.id, geocoder }));
 
   app.get('/saved', auth.requireUser, (req, res) => {
     res.render('saved', {
@@ -347,7 +354,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
     if (id !== req.user.id) store.setUserRole(id, req.body.role === 'admin' ? 'admin' : 'user');
     res.redirect(303, '/admin/users');
   });
-  app.use('/admin', manageRouter({ basePath: '/admin', area: 'admin', scopeOf: () => store.ALL_USERS }));
+  app.use('/admin', manageRouter({ basePath: '/admin', area: 'admin', scopeOf: () => store.ALL_USERS, geocoder }));
 
   // ---------- errors ----------
   app.use((req, res) => {
