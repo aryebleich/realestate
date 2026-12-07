@@ -66,4 +66,46 @@ if [ -n "$DOMAIN" ]; then
   fi
 fi
 
+echo "==> Checking public access on this server (nginx and firewall)"
+# 1. nginx must answer on port 80 and pass requests to the app.
+if ! curl -fsS --max-time 5 http://127.0.0.1/healthz >/dev/null 2>&1; then
+  echo "    nginx is not answering on port 80: restarting it"
+  sudo systemctl enable --now nginx >/dev/null 2>&1 || true
+  sudo systemctl restart nginx || true
+  if ! curl -fsS --max-time 5 http://127.0.0.1/healthz >/dev/null 2>&1; then
+    echo "    still not answering: re-running the server setup"
+    sudo bash "$APP_DIR/deploy/oracle-setup.sh" </dev/null
+  fi
+fi
+curl -fsS --max-time 5 http://127.0.0.1/healthz >/dev/null \
+  || { echo "ERROR: nginx does not reach the app on port 80" >&2; sudo nginx -t || true; exit 1; }
+echo "    ok: nginx serves the app on port 80"
+if sudo ss -ltn | grep -qE '(0\.0\.0\.0|\*|\[::\]):80\s'; then
+  echo "    ok: port 80 listens on all addresses"
+else
+  echo "    WARNING: nothing listens on 0.0.0.0:80"
+fi
+
+# 2. The server's own firewall (Oracle's Ubuntu image rejects everything but SSH).
+#    The ACCEPT rules must come before Oracle's REJECT rule.
+changed=no
+for port in 80 443; do
+  rules="$(sudo iptables -L INPUT --line-numbers -n)"
+  first_accept=$(printf '%s\n' "$rules" | awk -v p="dpt:$port( |$)" '$2=="ACCEPT" && $0 ~ p {print $1; exit}')
+  first_reject=$(printf '%s\n' "$rules" | awk '$2=="REJECT" || $2=="DROP" {print $1; exit}')
+  if [ -z "$first_accept" ] || { [ -n "$first_reject" ] && [ "$first_accept" -gt "$first_reject" ]; }; then
+    sudo iptables -I INPUT 1 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+    changed=yes
+  fi
+  if command -v ufw >/dev/null && sudo ufw status | grep -q '^Status: active'; then
+    sudo ufw allow "$port/tcp" >/dev/null
+  fi
+done
+if [ "$changed" = yes ]; then
+  sudo netfilter-persistent save >/dev/null 2>&1 || true
+  echo "    fixed: opened TCP 80 and 443 in the server firewall"
+else
+  echo "    ok: server firewall allows TCP 80 and 443"
+fi
+
 echo "==> Deploy finished"

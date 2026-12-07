@@ -4,6 +4,12 @@ Everything on the server is automated. You only do the parts that need *you*:
 open the account, click "Create instance", and give GitHub three secrets.
 Total time: about 20 minutes.
 
+> **The website is served by the Oracle server, not by GitHub Pages.** This is an Express
+> app with a database; GitHub Pages can only host static files, so
+> `https://aryebleich.github.io/realestate/` just shows this repository's README. Turn Pages
+> off (Settings → Pages → Source: **None** / **Unpublish site**) and use
+> `http://YOUR_PUBLIC_IP` (or `https://your-domain` after Step 6).
+
 ---
 
 ## Step 1: Open the Oracle Cloud account (once)
@@ -40,8 +46,35 @@ The server now installs everything by itself (about 5 minutes).
 2. Add a rule: Source CIDR `0.0.0.0/0`, IP Protocol `TCP`, Destination Port Range `80,443`.
 3. **Add Ingress Rules** to save.
 
+Two rules or one: either a single rule with Destination Port Range `80,443`, or one rule for
+`80` and one for `443`. Leave Source Port Range empty and *Stateless* unticked. If the instance
+uses a **Network Security Group** (instance page → *Network security groups*), add the same
+two rules there too.
+
+The server's own firewall (iptables) is opened by the setup, and every deploy checks it and
+the web server again, so the Security List is the only part you do by hand.
+
 Check: open `http://YOUR_PUBLIC_IP` in a browser. Once setup has finished you'll see
 **"The server is ready ✔"**.
+
+### Automatic firewall fix (optional)
+
+If the deploy finds the site unreachable it can add the Security List rules itself, using an
+Oracle API key. In the Oracle console: profile icon → **My profile** → **API keys** →
+**Add API key** → *Generate API key pair* → **Download private key** → **Add**. The
+confirmation shows a config snippet. Add these GitHub repository secrets from it:
+
+| Secret | Value |
+|---|---|
+| `OCI_USER_OCID` | `user=` value |
+| `OCI_TENANCY_OCID` | `tenancy=` value |
+| `OCI_FINGERPRINT` | `fingerprint=` value |
+| `OCI_PRIVATE_KEY` | the whole downloaded private key file (`-----BEGIN PRIVATE KEY-----` …) |
+
+Your own user (an administrator of a new Always Free account) already has the permissions.
+Another user needs a policy like `Allow group <group> to manage virtual-network-family in
+tenancy` and `Allow group <group> to read instance-family in tenancy`. The workflow only adds
+rules for TCP 80 and 443 from anywhere and never removes any.
 
 ## Step 4: Connect GitHub to the server
 
@@ -110,7 +143,8 @@ Tip: so the IP never changes, reserve it: **Networking → IP management → Res
 
 | Problem | Fix |
 |---|---|
-| Browser can't reach `http://IP` at all | Step 3 wasn't done, or the instance has no public IP. |
+| Browser can't reach `http://IP` at all; the Action says port 80 *times out* | Step 3 wasn't done (Security List, or a Network Security Group), or the instance has no public IP. |
+| `aryebleich.github.io/realestate` shows the README | That's GitHub Pages, not the site. Turn Pages off; the site is at `http://YOUR_PUBLIC_IP`. |
 | Shows "The server is ready" but never the site | The deploy hasn't run. Check the secrets (Step 4) and the **Actions** tab. |
 | Forgot the cloud-init script in Step 2 | No problem: the first deploy notices and runs the setup itself (adds ~5 minutes). |
 | Action fails at "Set up SSH" | `ORACLE_SSH_KEY` must be the **private** key (`.key`), pasted whole. |

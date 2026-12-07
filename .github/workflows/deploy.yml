@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -60,7 +60,7 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.check.outputs.ready == 'true'
 
       - name: Set up SSH
@@ -135,17 +135,73 @@ jobs:
             echo "::warning::Google sign-in needs a domain with HTTPS. Set the DOMAIN variable (DEPLOY.md, step 6)."
           fi
 
-      - name: Check the site is online
+      - name: Check the site is reachable from the internet
+        id: reach
         if: steps.check.outputs.ready == 'true'
         run: |
-          url="http://$ORACLE_HOST/healthz"
-          if curl -fsS --max-time 15 "$url"; then
-            echo
-            echo "### ✅ Website is live" >> "$GITHUB_STEP_SUMMARY"
-            echo "- http://$ORACLE_HOST" >> "$GITHUB_STEP_SUMMARY"
-            if [ -n "$DOMAIN" ]; then echo "- https://$DOMAIN" >> "$GITHUB_STEP_SUMMARY"; fi
-            echo "- Admin: http://$ORACLE_HOST/admin (user: admin)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::error::The app runs on the server but $url is unreachable from the internet. Open ports 80 and 443 in the Oracle Security List (DEPLOY.md, step 3)."
+          # The server itself was checked by remote-deploy.sh (app, nginx, server firewall).
+          # A timeout here means Oracle's cloud firewall (Security List) drops the traffic.
+          code=0
+          for i in 1 2 3; do
+            curl -fsS --max-time 15 -o /dev/null "http://$ORACLE_HOST/healthz" && { code=0; break; } || code=$?
+            sleep 5
+          done
+          if [ "$code" = 0 ]; then echo "reachable=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "reachable=false" >> "$GITHUB_OUTPUT"
+          case "$code" in
+            28) echo "::warning::Port 80 times out from the internet: the Oracle Security List (or a Network Security Group) does not allow TCP 80/443." ;;
+            7)  echo "::warning::Port 80 refuses connections from the internet although nginx answers on the server." ;;
+            *)  echo "::warning::Port 80 is not reachable from the internet (curl exit $code)." ;;
+          esac
+
+      - name: Open ports 80 and 443 in the Oracle Security List
+        if: steps.check.outputs.ready == 'true' && steps.reach.outputs.reachable != 'true'
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OCI_USER_OCID" ] || [ -z "$OCI_TENANCY_OCID" ] || [ -z "$OCI_FINGERPRINT" ] || [ -z "$OCI_PRIVATE_KEY" ]; then
+            echo "::error::The website is not reachable from the internet. In the Oracle Cloud console open Networking > Virtual cloud networks > your VCN > Security Lists > Default Security List > Add Ingress Rules, and add Source CIDR 0.0.0.0/0, IP protocol TCP, destination port 80, and again for 443 (DEPLOY.md, step 3). Then re-run this workflow. To let the workflow do it for you, add the OCI_* secrets (DEPLOY.md, 'Automatic firewall fix')."
             exit 1
           fi
+          # The server's own metadata names the instance, compartment and region.
+          # They are masked because this repository's logs are public.
+          meta=$(ssh oracle 'curl -fsS -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance/')
+          export INSTANCE_ID=$(jq -r .id <<<"$meta") COMPARTMENT_ID=$(jq -r .compartmentId <<<"$meta") OCI_REGION=$(jq -r .canonicalRegionName <<<"$meta")
+          echo "::add-mask::$INSTANCE_ID"; echo "::add-mask::$COMPARTMENT_ID"
+          pip install --quiet --disable-pip-version-check oci
+          python3 deploy/oci-open-ports.py
+          echo "Waiting for the new rules to take effect"
+          for i in $(seq 1 12); do
+            curl -fsS --max-time 10 -o /dev/null "http://$ORACLE_HOST/healthz" && { echo "reachable"; exit 0; }
+            sleep 10
+          done
+          echo "::error::Rules were added but port 80 is still unreachable. Check for a Network Security Group on the instance that blocks TCP 80/443."
+          exit 1
+
+      - name: Test the live site
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          base="http://$ORACLE_HOST"
+          status() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@"; }
+          fail=0
+          check() { # name expected actual
+            if [ "$3" = "$2" ]; then echo "ok   $1 -> $3"; else echo "::error::$1 returned $3, expected $2"; fail=1; fi
+          }
+          check "GET /healthz" 200 "$(status "$base/healthz")"
+          check "GET /" 200 "$(status "$base/")"
+          check "GET /roi" 200 "$(status "$base/roi")"
+          check "GET /admin (signed out: sent to sign-in)" 303 "$(status "$base/admin")"
+          # Admin password goes to curl on stdin, never on the command line.
+          pw=${ADMIN_PASSWORD//\\/\\\\}; pw=${pw//\"/\\\"}
+          admin=$(printf 'user = "admin:%s"\n' "$pw" | status -K - "$base/admin")
+          check "GET /admin (admin password)" 200 "$admin"
+          [ "$fail" = 0 ] || exit 1
+          {
+            echo "### ✅ Website is live"
+            echo "- Site: http://$ORACLE_HOST"
+            if [ -n "$DOMAIN" ]; then echo "- Domain: https://$DOMAIN"; fi
+            echo "- Admin: http://$ORACLE_HOST/admin (user: admin)"
+          } >> "$GITHUB_STEP_SUMMARY"
