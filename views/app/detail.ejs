@@ -10,6 +10,7 @@
 </div>
 <% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
 <% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+<%- include('../ops/_actions') %>
 
 <div class="detail-grid">
   <section class="panel">

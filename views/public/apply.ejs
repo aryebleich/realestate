@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<% const money = (c) => c === null || c === undefined ? '' : '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); %>
+<section class="container section narrow">
+  <h1>Rental application</h1>
+  <p class="muted"><%= p.name %> · <%= [p.address_line1, p.city, p.state].filter(Boolean).join(', ') %></p>
+  <% if (errors.length) { %><div class="alert alert-error"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+  <% if (policy.criteria_text) { %><details class="panel" open><summary><strong>Our screening criteria</strong></summary><div class="description"><% policy.criteria_text.split(/\n\s*\n/).forEach(t => { %><p><%= t %></p><% }) %></div></details><% } %>
+  <form class="form panel mt" method="post">
+    <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="form-grid">
+      <label>First name <input name="first_name" required maxlength="80" autocomplete="given-name" value="<%= form.first_name || '' %>"></label>
+      <label>Last name <input name="last_name" required maxlength="80" autocomplete="family-name" value="<%= form.last_name || '' %>"></label>
+      <label>Email <input type="email" name="email" required autocomplete="email" value="<%= form.email || '' %>"></label>
+      <label>Phone <input type="tel" name="phone" maxlength="40" autocomplete="tel" value="<%= form.phone || '' %>"></label>
+    </div>
+    <label>Unit <select name="unit_id"><option value="">Any available</option><% units.forEach(u => { %><option value="<%= u.id %>" <%= String(form.unit_id) === String(u.id) ? 'selected' : '' %>><%= u.unit_number %> · <%= u.bedrooms %> bd / <%= u.bathrooms %> ba<%= u.market_rent_cents ? ' · ' + money(u.market_rent_cents) + '/mo' : '' %></option><% }) %></select></label>
+    <div class="form-grid">
+      <label>Move-in date <input type="date" name="requested_move_in" value="<%= form.requested_move_in || '' %>"></label>
+      <label>Occupants <input type="number" name="occupants" min="1" max="20" value="<%= form.occupants || 1 %>"></label>
+    </div>
+    <label>Current address <input name="current_address" maxlength="300" autocomplete="street-address" value="<%= form.current_address || '' %>"></label>
+    <div class="form-grid">
+      <label>Employer <input name="employer" maxlength="120" value="<%= form.employer || '' %>"></label>
+      <label>Monthly income before tax <input name="monthly_income" inputmode="decimal" value="<%= form.monthly_income || '' %>"></label>
+    </div>
+    <label>Pets <input name="pets" maxlength="200" placeholder="e.g. one cat" value="<%= form.pets || '' %>"></label>
+    <label>References (name and phone) <textarea name="references" rows="2" maxlength="1000"><%= form.references || '' %></textarea></label>
+    <label>Anything else <textarea name="notes" rows="3" maxlength="2000"><%= form.notes || '' %></textarea></label>
+    <p class="small muted">Assistance animals are not pets and are never charged pet fees. Housing vouchers and other lawful income count toward income.</p>
+    <label class="check"><input type="checkbox" name="consent" value="1" required <%= form.consent ? 'checked' : '' %>> I authorize <%= siteName %> to verify the information above and to obtain consumer reports (credit and rental history) to evaluate this application. I confirm the information is true.</label>
+    <% if (policy.application_fee_cents) { %><p class="small">Application fee: <%= money(policy.application_fee_cents) %>, collected after review starts.</p><% } %>
+    <button class="btn">Submit application</button>
+  </form>
+  <p class="small muted mt">We follow fair housing laws: every applicant is evaluated on the same written criteria, and a person makes every decision.</p>
+</section>
+<%- include('../partials/foot') %>

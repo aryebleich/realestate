@@ -1,0 +1,10 @@
+<%- include('../app/_open') %>
+<h1>1099-NEC review · <%= year %></h1>
+<form class="inline-search" method="get"><input type="number" name="year" value="<%= year %>" min="2000" max="2100" aria-label="Year">
+  <label class="small">Threshold $<input name="threshold" value="<%= (out.threshold_cents / 100).toFixed(0) %>" size="7"></label><button class="btn btn-small">Show</button></form>
+<div class="alert alert-error small">Vendors paid at least <%= usd(out.threshold_cents) %> in <%= year %> (bills marked paid). The IRS threshold is $600 for payments through 2025 and $2,000 from 2026. Corporations, card payments and some vendors are exempt. Confirm with your tax adviser before filing; this list does not file anything.</div>
+<table class="table"><thead><tr><th>Vendor</th><th>Paid</th><th>Bills</th><th>W-9</th><th>1099?</th></tr></thead><tbody>
+<% out.vendors.forEach(v => { %><tr><td><a href="/app/vendors/<%= v.id %>"><%= v.company_name %></a></td><td><%= usd(v.paid_cents) %></td><td><%= v.bills %></td><td><%= v.w9_on_file ? 'on file' : '⚠ missing' %></td><td><%= v.reportable ? '✓ likely' : '—' %></td></tr><% }) %>
+<% if (!out.vendors.length) { %><tr><td colspan="5" class="muted">No vendor payments this year.</td></tr><% } %>
+</tbody></table>
+<%- include('../app/_close') %>

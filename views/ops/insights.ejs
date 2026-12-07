@@ -1,0 +1,25 @@
+<%- include('../app/_open') %>
+<% const kinds = [['', 'All'], ['data_quality', 'Data quality'], ['billing_anomaly', 'Billing'], ['compliance', 'Compliance'], ['regulatory', 'Local rules'], ['insurance', 'Insurance'], ['delinquency_risk', 'Delinquency'], ['renewal_risk', 'Renewal']]; %>
+<div class="app-head"><h1>Insights</h1><% if (ax.isAdmin || ax.roles.has('property_manager')) { %><form method="post" action="/app/insights/scan"><button class="btn btn-small">Scan now</button></form><% } %></div>
+<% if (done) { %><div class="alert alert-success"><%= done %></div><% } %>
+<p class="muted small">Checks run every day<%= lastScan ? `; last ${lastScan.status} at ${lastScan.finished_at || lastScan.started_at} UTC` : '' %>. Each flag is a prompt for a person to look, with the reason shown. Risk scores never change charges or decisions by themselves.</p>
+<nav class="tabs-inline"><% kinds.forEach(([k, l]) => { %><a href="/app/insights<%= k ? '?kind=' + k : '' %>" class="<%= kind === k ? 'active' : '' %>"><%= l %></a><% }) %></nav>
+<section class="panel">
+  <% if (items.length) { %><ul class="insight-list"><% items.forEach(i => { %><li class="sev-<%= i.severity %>">
+    <div><span class="pill <%= i.severity === 'high' ? 'pill-danger' : i.severity === 'warn' ? 'pill-pending' : '' %>"><%= i.severity %></span> <strong><%= i.title %></strong></div>
+    <div class="small"><%= i.detail %></div>
+    <div class="small muted"><%= i.kind.replace('_', ' ') %> · first seen <%= i.first_seen_at.slice(0, 10) %>
+      <% if (i.entity_type && i.entity_id && ['lease', 'unit', 'property', 'bill', 'work_order', 'resident'].includes(i.entity_type)) { %> · <a href="/app/<%= i.entity_type === 'property' ? 'properties' : i.entity_type + 's' %>/<%= i.entity_id %>">open</a><% } %>
+      <% if (ax.isAdmin || ax.roles.has('property_manager')) { %><form class="inline-form" method="post" action="/app/insights/<%= i.id %>"><input type="hidden" name="status" value="dismissed"><button class="link">Dismiss</button></form><% } %></div>
+  </li><% }) %></ul><% } else { %><p class="muted">Nothing flagged.</p><% } %>
+</section>
+<% if (delinquency.length || churn.length) { %>
+<div class="detail-grid mt">
+  <section class="panel"><h2>Delinquency risk</h2>
+    <table class="table"><thead><tr><th>Lease</th><th>Score</th><th>Why</th></tr></thead><tbody><% delinquency.filter(d => d.score > 0).forEach(d => { %><tr><td><a href="/app/leases/<%= d.lease_id %>/ledger"><%= d.property_name %> · <%= d.unit_number %></a></td><td><strong><%= d.score %></strong></td><td class="small"><%= d.factors.join('; ') %></td></tr><% }) %></tbody></table>
+    <p class="muted small">Use it to reach out early (a reminder or a payment plan), not to treat residents differently.</p></section>
+  <section class="panel"><h2>Renewal risk</h2>
+    <table class="table"><thead><tr><th>Lease</th><th>Score</th><th>Why</th></tr></thead><tbody><% churn.filter(c => c.score > 0).forEach(c => { %><tr><td><a href="/app/leases/<%= c.lease_id %>"><%= c.property_name %> · <%= c.unit_number %></a></td><td><strong><%= c.score %></strong></td><td class="small"><%= c.factors.join('; ') %></td></tr><% }) %></tbody></table></section>
+</div>
+<% } %>
+<%- include('../app/_close') %>

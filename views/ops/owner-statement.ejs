@@ -1,0 +1,35 @@
+<%- include('../app/_open') %>
+<h1>Owner statement</h1>
+<form class="inline-search" method="get">
+  <select name="owner_id" aria-label="Owner"><% owners.forEach(o => { %><option value="<%= o.id %>" <%= o.id === ownerId ? 'selected' : '' %>><%= o.name %></option><% }) %></select>
+  <input type="month" name="period" value="<%= period %>" aria-label="Month"><button class="btn btn-small">Show</button>
+  <a class="btn btn-small btn-ghost" href="?owner_id=<%= ownerId %>&period=<%= period %>&format=csv">Download CSV</a>
+</form>
+<p class="muted small">Cash basis for <%= st.from %> to <%= st.to %>: money received and bills paid in the month. The management fee is each property's percentage of collections. The suggested distribution keeps the property's operating reserve.</p>
+<% st.properties.forEach(p => { %>
+<section class="panel mt">
+  <h2><%= p.property.name %> <span class="muted small"><%= p.property.ownership_pct %>% owned · fee <%= p.property.management_fee_pct %>%</span></h2>
+  <table class="table"><tbody>
+    <tr><td>Rent and other receipts</td><td><%= usd(p.receipts_cents) %></td></tr>
+    <% p.expenses.forEach(e => { %><tr><td>&nbsp;&nbsp;<%= e.code %> <%= e.name %></td><td>−<%= usd(e.amount_cents) %></td></tr><% }) %>
+    <tr><td>Management fee</td><td>−<%= usd(p.management_fee_cents) %></td></tr>
+    <tr><td><strong>Net</strong></td><td><strong><%= usd(p.net_cents) %></strong></td></tr>
+    <tr><td>Owner share</td><td><%= usd(p.owner_share_cents) %></td></tr>
+    <tr><td>Reserve kept</td><td>−<%= usd(p.reserve_cents) %></td></tr>
+    <tr><td><strong>Suggested distribution</strong></td><td><strong><%= usd(p.suggested_distribution_cents) %></strong></td></tr>
+    <tr><td>Already distributed</td><td><%= usd(p.distributed_cents) %></td></tr>
+  </tbody></table>
+  <% if (canPay && p.suggested_distribution_cents > p.distributed_cents) { %>
+  <form class="inline-form" method="post" action="/app/accounting/distributions">
+    <input type="hidden" name="owner_id" value="<%= ownerId %>"><input type="hidden" name="property_id" value="<%= p.property.id %>"><input type="hidden" name="period" value="<%= period %>">
+    <input type="hidden" name="fee_cents" value="<%= p.management_fee_cents %>">
+    <input name="amount" value="<%= ((p.suggested_distribution_cents - p.distributed_cents) / 100).toFixed(2) %>" aria-label="Amount">
+    <button class="btn btn-small">Record distribution and fee</button>
+  </form>
+  <% } %>
+</section>
+<% }) %>
+<% if (!st.properties.length) { %><p class="muted">This owner has no properties.</p><% } else { %>
+<section class="panel mt"><h2>Totals</h2><p>Receipts <%= usd(st.totals.receipts_cents) %> · expenses <%= usd(st.totals.expenses_cents) %> · fees <%= usd(st.totals.management_fee_cents) %> · owner share <%= usd(st.totals.owner_share_cents) %> · suggested distribution <strong><%= usd(st.totals.suggested_distribution_cents) %></strong></p></section>
+<% } %>
+<%- include('../app/_close') %>

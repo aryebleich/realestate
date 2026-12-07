@@ -1,0 +1,50 @@
+<%- include('../app/_open') %>
+<h1>API &amp; integrations</h1>
+<section class="panel" id="tokens">
+  <h2>API tokens</h2>
+  <p class="muted small">For the REST API (<code>/api/…</code>) and the MCP server (<code>POST <%= publicBaseUrl %>/mcp</code>). A token acts as you, with your access. Read tokens can't change anything.</p>
+  <% if (newToken) { %><div class="alert alert-success">Copy your token now; it won't be shown again:<br><code class="copy"><%= newToken %></code></div><% } %>
+  <form class="inline-form" method="post" action="/app/integrations/tokens">
+    <input name="name" placeholder="What it's for" required maxlength="80" aria-label="Token name">
+    <select name="scope" aria-label="Scope"><option value="read">read only</option><option value="write">read and write</option></select>
+    <select name="days" aria-label="Expires"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select>
+    <button class="btn btn-small">Create token</button>
+  </form>
+  <% if (tokens.length) { %><table class="table mt"><thead><tr><th>Name</th><th>Token</th><th>Scope</th><th>Last used</th><th>Expires</th><th></th></tr></thead><tbody>
+  <% tokens.forEach(t => { %><tr class="<%= t.revoked_at ? 'muted' : '' %>"><td><%= t.name %></td><td><code><%= t.prefix %>…</code></td><td><%= t.scope %></td><td><%= t.last_used_at || '—' %></td><td><%= t.revoked_at ? 'revoked' : (t.expires_at || 'never') %></td>
+    <td><% if (!t.revoked_at) { %><form method="post" action="/app/integrations/tokens" class="confirm" data-confirm="Revoke this token?"><input type="hidden" name="revoke" value="<%= t.id %>"><button class="link danger">Revoke</button></form><% } %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <details class="mt"><summary>Connect an AI assistant (MCP)</summary>
+    <p class="small">Add a remote MCP server with URL <code><%= publicBaseUrl %>/mcp</code> and header <code>Authorization: Bearer rt_…</code>. Tools: list records, get a record, KPIs, ask for a report, lease ledger, and (write tokens) create a work order.</p>
+  </details>
+</section>
+<% if (ax.isAdmin) { %>
+<section class="panel mt" id="webhooks">
+  <h2>Webhooks</h2>
+  <p class="muted small">We POST JSON events to your HTTPS URL, signed with <code>x-webhook-signature: sha256=HMAC(secret, timestamp + "." + body)</code> and <code>x-webhook-timestamp</code>. Failed deliveries retry with backoff.</p>
+  <% if (newSecret) { %><div class="alert alert-success">Signing secret (shown once): <code class="copy"><%= newSecret %></code></div><% } %>
+  <form class="form" method="post" action="/app/integrations/webhooks">
+    <label>URL <input name="url" type="url" required placeholder="https://example.com/hooks"></label>
+    <fieldset><legend>Events</legend><div class="checks-grid"><% events.forEach(e => { %><label class="check"><input type="checkbox" name="events" value="<%= e %>"> <%= e %></label><% }) %></div><p class="muted small">None checked = all events.</p></fieldset>
+    <button class="btn btn-small">Add webhook</button>
+  </form>
+  <% if (webhooks.length) { %><table class="table mt"><thead><tr><th>URL</th><th>Events</th><th>Status</th><th></th></tr></thead><tbody>
+  <% webhooks.forEach(w => { %><tr><td><code><%= w.url %></code></td><td class="small"><%= w.events %></td><td class="small"><%= w.active ? 'on' : 'paused' %> · last <%= w.last_status || '—' %> · <%= w.failures %> failure(s) · <%= w.pending %> pending</td>
+    <td><form class="inline-form" method="post" action="/app/integrations/webhooks"><button class="link" name="toggle" value="<%= w.id %>"><%= w.active ? 'Pause' : 'Resume' %></button><button class="link danger" name="remove" value="<%= w.id %>">Remove</button></form></td></tr><% }) %>
+  </tbody></table><% } %>
+</section>
+<section class="panel mt">
+  <h2>Services</h2>
+  <ul class="plain-list">
+    <li><span class="pill <%= aiSettings.enabled ? '' : 'pill-pending' %>"><%= aiSettings.enabled ? 'on' : 'off' %></span> AI features <span class="muted small"><%= aiSettings.enabled ? '' : '(set ANTHROPIC_API_KEY; every feature has a non-AI fallback)' %></span></li>
+    <li><span class="pill <%= stripe ? '' : 'pill-pending' %>"><%= stripe ? 'on' : 'off' %></span> Online rent payments <span class="muted small"><%= stripe ? '' : '(set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET)' %></span></li>
+    <li><span class="pill <%= smtp ? '' : 'pill-pending' %>"><%= smtp ? 'on' : 'off' %></span> Email <span class="muted small"><%= outbox %> queued<%= smtp ? '' : ' (set SMTP_URL to send)' %></span></li>
+  </ul>
+  <% if (aiUsage.length) { %><h3>AI use, last 30 days</h3><table class="table small"><thead><tr><th>Feature</th><th>Calls</th><th>OK</th><th>Errors</th><th>Declined</th><th>Tokens in / out</th></tr></thead><tbody><% aiUsage.forEach(u => { %><tr><td><%= u.feature %></td><td><%= u.calls %></td><td><%= u.ok %></td><td><%= u.errors %></td><td><%= u.refused %></td><td><%= u.input_tokens %> / <%= u.output_tokens %></td></tr><% }) %></tbody></table><% } %>
+</section>
+<section class="panel mt" id="jobs">
+  <div class="app-head"><h2>Scheduled jobs</h2><form method="post" action="/app/integrations/jobs" class="confirm" data-confirm="Run all daily jobs now? Rent charges and late fees are only posted once per period."><button class="btn btn-small btn-ghost">Run now</button></form></div>
+  <% if (jobs.length) { %><table class="table small"><thead><tr><th>Job</th><th>Started (UTC)</th><th>Status</th><th>Result</th></tr></thead><tbody><% jobs.forEach(j => { %><tr><td><%= j.job %></td><td><%= j.started_at %></td><td><span class="pill <%= j.status === 'failed' ? 'pill-danger' : j.status === 'running' ? 'pill-pending' : '' %>"><%= j.status %></span></td><td><%= j.detail %></td></tr><% }) %></tbody></table><% } else { %><p class="muted small">No runs yet.</p><% } %>
+</section>
+<% } %>
+<%- include('../app/_close') %>

@@ -1,0 +1,18 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/inspections/<%= insp.id %>">Inspection #<%= insp.id %></a></p>
+<h1><%= (insp.kind || 'Inspection').replace('_', ' ') %> checklist</h1>
+<% if (saved !== '') { %><div class="alert alert-success">Saved<%= Number(saved) ? `; ${saved} work order(s) created` : '' %>.</div><% } %>
+<form method="post" class="panel">
+  <% let area = null; items.forEach(it => { if (it.area !== area) { if (area !== null) { %></tbody></table><% } area = it.area; %><h2><%= area %></h2><table class="table"><thead><tr><th>Item</th><th>Condition</th><th>Notes</th></tr></thead><tbody><% } %>
+  <tr><td><%= it.item %><% if (it.work_order_id) { %> <a class="small" href="/app/work_orders/<%= it.work_order_id %>">WO #<%= it.work_order_id %></a><% } %></td>
+    <td><select name="c_<%= it.id %>" aria-label="<%= it.item %> condition" <%= canManage ? '' : 'disabled' %>><% ['na', 'good', 'fair', 'poor', 'damaged'].forEach(c => { %><option value="<%= c %>" <%= it.condition === c ? 'selected' : '' %>><%= c === 'na' ? 'n/a' : c %></option><% }) %></select></td>
+    <td><input name="n_<%= it.id %>" value="<%= it.notes %>" maxlength="500" aria-label="<%= it.item %> notes" <%= canManage ? '' : 'disabled' %>></td></tr>
+  <% }) %><% if (area !== null) { %></tbody></table><% } %>
+  <% if (!items.length) { %><p class="muted">No checklist items.</p><% } %>
+  <% if (canManage) { %>
+  <label class="check"><input type="checkbox" name="create_work_orders" value="1" checked> Create work orders for items marked poor or damaged</label>
+  <label class="check"><input type="checkbox" name="complete" value="1"> Mark the inspection completed</label>
+  <button class="btn">Save checklist</button>
+  <% } %>
+</form>
+<%- include('../app/_close') %>

@@ -1,0 +1,64 @@
+<%- include('../app/_open') %>
+<%
+  const fmtCell = (v, type) => v === null || v === undefined ? '' : type === 'money' ? usd(v) : String(v);
+  const ops = [['eq', 'is'], ['ne', 'is not'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['contains', 'contains']];
+%>
+<h1>Reports</h1>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Ask a question</h2>
+    <form class="form" method="post" action="/app/reports">
+      <input type="hidden" name="mode" value="ask">
+      <label>In plain words <input name="question" value="<%= question %>" maxlength="500" placeholder="total rent by property for active leases" required></label>
+      <button class="btn btn-small">Build report</button>
+    </form>
+    <p class="muted small"><%= aiEnabled ? 'AI turns the question into a report you can see and change; it never writes SQL.' : 'AI is off: questions are matched by keywords.' %> Results only include properties you can see.</p>
+  </section>
+  <section class="panel">
+    <h2>Saved reports</h2>
+    <% if (saved.length) { %><ul class="people"><% saved.forEach(s => { %><li><a href="/app/reports?saved_id=<%= s.id %>"><%= s.name %></a> <span class="muted small"><%= s.schedule === 'none' ? '' : 'emailed ' + s.schedule %></span> <a class="small" href="/app/reports?saved_id=<%= s.id %>&format=csv">CSV</a>
+      <form class="inline-form" method="post" action="/app/reports/<%= s.id %>/delete"><button class="link danger">Delete</button></form></li><% }) %></ul>
+    <% } else { %><p class="muted">Save a report to rerun it or have it emailed on a schedule.</p><% } %>
+  </section>
+</div>
+<section class="panel mt">
+  <h2>Report writer</h2>
+  <form class="form" method="post" action="/app/reports" id="writer">
+    <input type="hidden" name="mode" value="build">
+    <label>Dataset <select name="dataset" id="ds"><% catalog.forEach(d => { %><option value="<%= d.key %>" <%= definition && definition.dataset === d.key ? 'selected' : '' %>><%= d.label %></option><% }) %></select></label>
+    <% catalog.forEach(d => { %><fieldset class="ds-cols" data-ds="<%= d.key %>" <%= (definition ? definition.dataset : catalog[0].key) === d.key ? '' : 'hidden disabled' %>>
+      <legend>Columns</legend>
+      <div class="checks-grid"><% d.columns.forEach(c => { %><label class="check"><input type="checkbox" name="columns" value="<%= c.key %>" <%= definition && definition.dataset === d.key && definition.columns.includes(c.key) ? 'checked' : '' %>> <%= c.label %></label><% }) %></div>
+      <div class="inline-form">
+        <label>Filter <select name="f_column"><option value="">—</option><% d.columns.forEach(c => { %><option value="<%= c.key %>"><%= c.label %></option><% }) %></select></label>
+        <select name="f_op" aria-label="Comparison"><% ops.forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select>
+        <input name="f_value" aria-label="Value" size="12">
+      </div>
+      <div class="inline-form">
+        <label>Group by <select name="group_by"><option value="">— none —</option><% d.columns.filter(c => c.type !== 'money').forEach(c => { %><option value="<%= c.key %>" <%= definition && definition.group_by === c.key ? 'selected' : '' %>><%= c.label %></option><% }) %></select></label>
+        <label>Total <select name="agg_fn"><option value="">—</option><option value="count">count</option><option value="sum">sum</option><option value="avg">average</option><option value="min">min</option><option value="max">max</option></select></label>
+        <select name="agg_column" aria-label="Of column"><% d.columns.filter(c => ['money', 'int', 'decimal'].includes(c.type)).forEach(c => { %><option value="<%= c.key %>"><%= c.label %></option><% }) %></select>
+      </div>
+      <div class="inline-form"><label>Sort by <select name="sort_column"><option value="">—</option><% d.columns.forEach(c => { %><option value="<%= c.key %>"><%= c.label %></option><% }) %></select></label><select name="sort_dir" aria-label="Direction"><option value="desc">high → low</option><option value="asc">low → high</option></select></div>
+    </fieldset><% }) %>
+    <button class="btn btn-small">Run</button>
+  </form>
+</section>
+<% if (result) { %>
+<section class="panel mt">
+  <div class="app-head"><h2><%= result.dataset.label %> <span class="muted small"><%= result.rows.length %> row(s)</span></h2></div>
+  <% if (explanation) { %><p class="small muted"><%= explanation %></p><% } %>
+  <div class="table-wrap"><table class="table"><thead><tr><% result.columns.forEach(c => { %><th><%= c.label %></th><% }) %></tr></thead><tbody>
+    <% result.rows.forEach(rw => { %><tr><% result.columns.forEach(c => { %><td><%= fmtCell(rw[c.key], c.type) %></td><% }) %></tr><% }) %>
+    <% if (!result.rows.length) { %><tr><td colspan="<%= result.columns.length %>" class="muted">No rows.</td></tr><% } %>
+  </tbody><% if (Object.keys(result.totals).length && result.rows.length) { %><tfoot><tr><% result.columns.forEach((c, i) => { %><td><strong><%= c.key in result.totals ? fmtCell(result.totals[c.key], c.type) : i === 0 ? 'Total' : '' %></strong></td><% }) %></tr></tfoot><% } %></table></div>
+  <form class="inline-form mt" method="post" action="/app/reports">
+    <input type="hidden" name="mode" value="build"><input type="hidden" name="definition_json" value="<%= JSON.stringify(result.definition) %>">
+    <button class="btn btn-small btn-ghost" name="format" value="csv">Download CSV</button>
+    <input name="save_name" placeholder="Name to save as" maxlength="120" aria-label="Report name">
+    <select name="schedule" aria-label="Email schedule"><option value="none">not emailed</option><option value="daily">email daily</option><option value="weekly">email weekly</option><option value="monthly">email monthly</option></select>
+    <button class="btn btn-small">Save</button>
+  </form>
+</section>
+<% } %>
+<%- include('../app/_close') %>

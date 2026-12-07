@@ -1,0 +1,62 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/leases/<%= lease.id %>">Lease #<%= lease.id %></a> · <%= ctx.property_name %> unit <%= ctx.unit_number %></p>
+<div class="app-head"><h1>Resident ledger</h1><div class="kpi"><strong><%= usd(balance) %></strong><span><%= balance > 0 ? 'owed' : balance < 0 ? 'credit' : 'balance' %></span></div></div>
+<% if (links) { %><div class="alert alert-success"><strong>Signature links</strong> (also emailed through the outbox; each is personal):<ul><% links.forEach(l => { %><li><%= l.name %> (<%= l.role %>): <code><%= l.url %></code></li><% }) %></ul></div><% } %>
+<section class="panel">
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Date</th><th>Item</th><th>Description</th><th>Charge</th><th>Payment</th><th>Balance</th><th></th></tr></thead><tbody>
+  <% rows.forEach(r => { %><tr class="<%= r.counts ? '' : 'muted' %>">
+    <td data-label="Date"><%= r.date %></td><td data-label="Item"><a href="/app/<%= r.type === 'charge' ? 'charges' : 'payments' %>/<%= r.id %>"><%= r.label %></a><% if (!r.counts) { %> <span class="pill pill-sold"><%= r.status %></span><% } %></td>
+    <td data-label="Description"><%= r.description || '' %></td>
+    <td data-label="Charge"><%= r.type === 'charge' ? usd(r.amount_cents) : '' %></td><td data-label="Payment"><%= r.type === 'payment' ? usd(r.amount_cents) : '' %></td><td data-label="Balance"><%= usd(r.balance_cents) %></td>
+    <td><% if (canManage && r.type === 'charge' && r.status !== 'void') { %><form method="post" action="/app/charges/<%= r.id %>/void" class="confirm" data-confirm="Void this charge? A reversing entry is posted."><button class="link danger">Void</button></form><% } %></td></tr><% }) %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">No charges or payments yet.</td></tr><% } %>
+  </tbody></table></div>
+</section>
+<% if (canManage) { %>
+<div class="detail-grid mt">
+  <section class="panel">
+    <h2>Add a charge</h2>
+    <form class="form" method="post" action="/app/leases/<%= lease.id %>/charges">
+      <label>Type <select name="kind"><% kinds.forEach(k => { %><option value="<%= k %>"><%= k.replace('_', ' ') %></option><% }) %></select></label>
+      <label>Amount <input name="amount" inputmode="decimal" required placeholder="0.00"></label>
+      <label>Due date <input name="due_date" type="date" required></label>
+      <label>Description <input name="description" maxlength="300"></label>
+      <button class="btn" type="submit">Post charge</button>
+    </form>
+    <p class="small mt"><a href="/app/payments/new?lease_id=<%= lease.id %>">Record a payment →</a></p>
+  </section>
+  <section class="panel">
+    <h2>Lease signing</h2>
+    <% if (signature) { %>
+      <p>Status: <span class="pill <%= signature.status === 'completed' ? '' : 'pill-pending' %>"><%= signature.status %></span> <span class="muted small">document SHA-256 <%= signature.document_sha256.slice(0, 16) %>…</span></p>
+      <ul class="people"><% signature.signers.forEach(s => { %><li><strong><%= s.name %></strong> <span class="pill pill-sold"><%= s.role %></span> <span class="small muted"><%= s.signed_at ? 'signed ' + s.signed_at + ' UTC' : s.viewed_at ? 'viewed, not signed' : 'not opened' %></span></li><% }) %></ul>
+    <% } else { %><p class="muted">Not sent for signature yet.</p><% } %>
+    <form method="post" action="/app/leases/<%= lease.id %>/sign" class="confirm" data-confirm="Create a new signature request from the current lease details? Any open request is voided."><button class="btn btn-small"><%= signature ? 'Send again' : 'Send for e-signature' %></button></form>
+    <p class="muted small">Built from the lease template. Have the template reviewed for your state's law before using it.</p>
+  </section>
+</div>
+<section class="panel mt" id="abstract">
+  <h2>Lease abstraction</h2>
+  <% if (aiEnabled) { %>
+  <form class="inline-form" method="post" action="/app/leases/<%= lease.id %>/abstract" enctype="multipart/form-data">
+    <input type="file" name="file" accept="application/pdf,image/png,image/jpeg,text/plain" required aria-label="Signed lease">
+    <button class="btn btn-small" type="submit">Abstract with AI</button><span class="muted small">Extracts key terms and flags unusual clauses for a person to check. Not legal advice.</span>
+  </form>
+  <% } else { %><p class="muted small">Upload a signed lease to extract its key terms once AI is set up (Integrations).</p><% } %>
+  <% abstracts.forEach(a => { const d = a.data; %>
+    <div class="panel subtle mt">
+      <p><strong>Abstract #<%= a.id %></strong> · <%= a.created_at %> UTC · <% if (a.reviewed_at) { %><span class="pill">reviewed</span><% } else { %><span class="pill pill-pending">needs review</span><% } %> <% if (a.attachment_id) { %><a class="small" href="/app/attachments/<%= a.attachment_id %>">document</a><% } %></p>
+      <% if (d.differences.length) { %><div class="alert alert-error"><% d.differences.forEach(x => { %><div><%= x %></div><% }) %></div><% } %>
+      <dl class="facts-list">
+        <dt>parties</dt><dd><%= d.parties.join(', ') %></dd><dt>premises</dt><dd><%= d.premises %></dd><dt>term</dt><dd><%= d.start_date %> → <%= d.end_date %></dd>
+        <dt>rent / deposit</dt><dd>$<%= d.monthly_rent %> / $<%= d.security_deposit %> (due day <%= d.rent_due_day %>)</dd><dt>late fee</dt><dd><%= d.late_fee %></dd>
+        <dt>renewal</dt><dd><%= d.renewal_terms %></dd><dt>notice to vacate</dt><dd><%= d.notice_to_vacate %></dd><dt>pets</dt><dd><%= d.pets %></dd>
+        <dt>utilities (resident)</dt><dd><%= d.utilities_tenant_pays.join(', ') || '—' %></dd><dt>maintenance</dt><dd><%= d.maintenance_responsibilities %></dd><dt>early termination</dt><dd><%= d.early_termination %></dd>
+      </dl>
+      <% if (d.unusual_clauses.length) { %><h3>Clauses to review</h3><ul><% d.unusual_clauses.forEach(c => { %><li><strong><%= c.clause %></strong>: <%= c.why %></li><% }) %></ul><% } %>
+      <% if (!a.reviewed_at) { %><form method="post" action="/app/lease-abstracts/<%= a.id %>/review"><button class="btn btn-small btn-ghost">Mark reviewed</button></form><% } %>
+    </div>
+  <% }) %>
+</section>
+<% } %>
+<%- include('../app/_close') %>

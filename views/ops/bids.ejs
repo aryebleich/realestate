@@ -1,0 +1,10 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/work_orders/<%= wo.id %>"><%= wo.title %></a></p>
+<div class="app-head"><h1>Compare bids</h1><a class="btn btn-small" href="/app/bids/new?work_order_id=<%= wo.id %>">+ Bid</a></div>
+<p class="muted small">Score: price 60%, speed 25%, completed jobs with you 15%. It ranks; a person chooses. Check the flags first.</p>
+<% if (bids.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Vendor</th><th>Amount</th><th>Days</th><th>Jobs done</th><th>Score</th><th>Flags</th><th></th></tr></thead><tbody>
+<% bids.slice().sort((a, b) => b.score - a.score).forEach(b => { %><tr><td data-label="Vendor"><%= b.company_name %><% if (b.notes) { %><div class="small muted"><%= b.notes %></div><% } %></td><td data-label="Amount"><%= usd(b.amount_cents) %></td><td data-label="Days"><%= b.days_to_complete ?? '—' %></td><td data-label="Jobs done"><%= b.completed_jobs %></td><td data-label="Score"><strong><%= b.score %></strong></td>
+  <td data-label="Flags"><% b.flags.forEach(f => { %><span class="pill pill-pending"><%= f %></span> <% }) %></td>
+  <td><% if (b.status === 'submitted' && wo.status !== 'completed') { %><form method="post" action="/app/bids/<%= b.id %>/accept" class="confirm" data-confirm="Accept this bid and assign the vendor? Other bids are rejected."><button class="btn btn-small">Accept</button></form><% } else { %><span class="pill"><%= b.status %></span><% } %></td></tr><% }) %>
+</tbody></table></div><% } else { %><p class="muted">No bids yet.</p><% } %>
+<%- include('../app/_close') %>

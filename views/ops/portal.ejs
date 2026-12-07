@@ -1,0 +1,47 @@
+<%- include('../app/_open') %>
+<h1>My portal</h1>
+<% if (paid) { %><div class="alert alert-success">Thank you. Your payment is processing; it shows here once the payment provider confirms it.</div><% } %>
+<% if (cancelled) { %><div class="alert alert-error">Payment cancelled. Nothing was charged.</div><% } %>
+<% leases.forEach(l => { %>
+<section class="panel">
+  <div class="app-head"><h2><%= l.property_name %> · unit <%= l.unit_number %></h2><div class="kpi"><strong><%= usd(Math.max(0, l.balance)) %></strong><span><%= l.balance < 0 ? 'credit ' + usd(-l.balance) : 'balance due' %></span></div></div>
+  <p class="small muted">Lease <%= l.start_date %> to <%= l.end_date || 'month-to-month' %> · rent <%= usd(l.rent_cents) %> due on day <%= l.rent_due_day %> · <%= l.status.replace('_', ' ') %></p>
+  <% if (l.signature && l.signature.status === 'pending') { %><div class="alert alert-error small">Your lease is waiting for signatures (<%= l.signature.signers.filter(s => s.signed_at).length %> of <%= l.signature.signers.length %> signed). Use the personal link we emailed you.</div><% } %>
+  <% if (l.balance > 0) { %>
+    <% if (stripe) { %><form class="inline-form" method="post" action="/app/portal/pay"><input type="hidden" name="lease_id" value="<%= l.id %>"><label>Amount <input name="amount" inputmode="decimal" value="<%= (l.balance / 100).toFixed(2) %>" size="10"></label><button class="btn">Pay online</button></form><p class="muted small">Card or bank payment through our payment provider; we never see your card number.</p>
+    <% } else { %><p class="small">Online payment isn't set up yet. Pay your property manager the usual way.</p><% } %>
+  <% } %>
+  <h3>Recent activity</h3>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Date</th><th>Item</th><th>Amount</th><th>Balance</th></tr></thead><tbody>
+  <% l.ledger.forEach(e => { %><tr class="<%= e.counts ? '' : 'muted' %>"><td data-label="Date"><%= e.date %></td><td data-label="Item"><%= e.description && !e.description.startsWith(e.label) ? e.label + ' · ' + e.description : (e.description || e.label) %><%= e.counts ? '' : ' (' + e.status + ')' %></td><td data-label="Amount"><%= e.type === 'payment' ? '−' : '' %><%= usd(e.amount_cents) %></td><td data-label="Balance"><%= usd(e.balance_cents) %></td></tr><% }) %>
+  <% if (!l.ledger.length) { %><tr><td colspan="4" class="muted">Nothing yet.</td></tr><% } %>
+  </tbody></table></div>
+  <h3>Renters insurance</h3>
+  <% if (l.insurance) { %><p class="small"><%= l.insurance.carrier %> · policy <%= l.insurance.policy_number %> · expires <%= l.insurance.expires_on %></p><% } else { %><p class="small muted">No policy on file.</p><% } %>
+  <a class="btn btn-small btn-ghost" href="/app/insurance_policies/new?lease_id=<%= l.id %>">Add a policy</a>
+</section>
+<% }) %>
+<% if (resident) { %>
+<div class="detail-grid mt">
+  <section class="panel"><div class="app-head"><h2>Maintenance requests</h2><a class="btn btn-small" href="/app/work_orders/new">+ Request</a></div>
+    <% if (resident.workOrders.length) { %><ul><% resident.workOrders.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> <span class="pill <%= w.status === 'completed' ? '' : 'pill-pending' %>"><%= w.status.replace('_', ' ') %></span></li><% }) %></ul><% } else { %><p class="muted small">No requests.</p><% } %></section>
+  <section class="panel"><h2>Announcements</h2>
+    <% if (resident.announcements.length) { %><ul class="insight-list"><% resident.announcements.forEach(a => { %><li><strong><%= a.title %></strong><div class="small"><%= a.body %></div><div class="small muted"><%= a.created_at.slice(0, 10) %></div></li><% }) %></ul><% } else { %><p class="muted small">None.</p><% } %></section>
+</div>
+<% } %>
+<% if (owner) { %>
+<section class="panel mt"><h2>Owner</h2>
+  <ul><% owner.props.forEach(p => { %><li><a href="/app/properties/<%= p.id %>"><%= p.name %></a></li><% }) %></ul>
+  <div class="quick"><a class="btn btn-small" href="/app/accounting/owner-statement">Owner statements</a><a class="btn btn-small btn-ghost" href="/app/dashboard">Dashboard</a><a class="btn btn-small btn-ghost" href="/app/reports">Reports</a></div>
+</section>
+<% } %>
+<% if (vendor) { %>
+<section class="panel mt"><h2>Vendor</h2>
+  <h3>Open jobs</h3>
+  <% if (vendor.jobs.length) { %><ul><% vendor.jobs.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> · <%= w.priority %> · <%= w.status.replace('_', ' ') %><%= w.due_by ? ' · due ' + w.due_by : '' %> <a class="small" href="/app/bids/new?work_order_id=<%= w.id %>">Bid</a> <a class="small" href="/app/bills/new?work_order_id=<%= w.id %>&property_id=<%= w.property_id %>">Invoice</a></li><% }) %></ul><% } else { %><p class="muted small">No open jobs.</p><% } %>
+  <h3>Invoices</h3>
+  <% if (vendor.bills.length) { %><table class="table"><thead><tr><th>Invoice</th><th>Amount</th><th>Status</th></tr></thead><tbody><% vendor.bills.forEach(b => { %><tr><td><a href="/app/bills/<%= b.id %>"><%= b.invoice_number || '#' + b.id %></a></td><td><%= usd(b.amount_cents) %></td><td><%= b.status.replace('_', ' ') %></td></tr><% }) %></tbody></table><% } else { %><p class="muted small">None.</p><% } %>
+</section>
+<% } %>
+<% if (!leases.length && !owner && !vendor) { %><p class="muted">Nothing here yet. Your property manager links your account to your lease.</p><% } %>
+<%- include('../app/_close') %>

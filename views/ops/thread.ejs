@@ -1,0 +1,9 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/messages">Messages</a></p>
+<h1><%= t.subject %></h1>
+<p class="small muted">With <%= t.people.map(p => p.display_name).join(', ') %></p>
+<section class="panel"><ol class="chat-log">
+<% t.messages.forEach(m => { %><li class="<%= m.sender_id === ax.userId ? 'mine' : '' %>"><div class="small muted"><%= m.sender || 'System' %> · <%= m.created_at %></div><div class="msg-body"><%= m.body %></div></li><% }) %>
+</ol>
+<form class="form" method="post"><label>Reply <textarea name="body" rows="4" required maxlength="10000"></textarea></label><button class="btn btn-small">Send</button></form></section>
+<%- include('../app/_close') %>

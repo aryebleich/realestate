@@ -6,18 +6,21 @@ const express = require('express');
 const R = require('../lib/resources');
 const store = require('../db');
 const mlsWorkspace = require('./mls-workspace');
+const opsRouter = require('./ops');
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 // Order and grouping of the workspace navigation.
 const NAV = [
-  ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans']],
-  ['Leasing', ['leases', 'residents']],
-  ['Operations', ['work_orders', 'vendors']],
-  ['Finance', ['payments', 'owners']],
+  ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans', 'owners', 'assets']],
+  ['Leasing', ['prospects', 'applications', 'leases', 'residents', 'insurance_policies']],
+  ['Maintenance', ['work_orders', 'vendors', 'bids', 'pm_schedules', 'inspections', 'turn_tasks']],
+  ['Finance', ['payments', 'charges', 'bills', 'projects', 'bank_accounts', 'budgets', 'gl_accounts']],
+  ['Communication', ['announcements', 'tasks']],
+  ['Settings', ['workflow_rules', 'jurisdiction_rules']],
 ];
 
-module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmails }) {
+module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmails, siteName }) {
   const r = express.Router();
   r.use(requireUser, (req, res, next) => {
     req.ax = R.accessFor(req.user);
@@ -25,6 +28,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.locals.nav = NAV.map(([group, names]) => [group, names.filter((n) => R.list(req.ax, n, { per_page: 1 }).total > 0 || canCreateSomething(req.ax, n))])
       .filter(([, names]) => names.length);
     res.locals.R = R;
+    res.locals.hubs = opsRouter.hubsFor(req.ax);
+    res.locals.unread = require('../lib/notify').unreadCount(req.ax.userId);
     res.locals.fmt = (field, value, row) => format(req.ax, field, value, row);
     res.locals.mlsNav = {
       staff: mlsWorkspace.isStaff(req.ax),
@@ -34,6 +39,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   });
 
   if (mls) r.use('/mls', mlsWorkspace({ mls, publicBaseUrl, adminEmails }));
+  r.use(opsRouter({ siteName, publicBaseUrl }));
 
   const id = (v) => (/^\d{1,15}$/.test(v) ? Number(v) : null);
 
@@ -204,9 +210,14 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 };
 
 function canCreateSomething(ax, name) {
+  if (name === 'applications') return false; // applicants use the public form
   if (ax.isAdmin) return true;
   if (['properties', 'owners', 'residents', 'vendors'].includes(name)) return ax.roles.has('property_manager');
   if (name === 'work_orders') return ax.roles.has('property_manager') || ax.roles.has('resident');
+  if (name === 'applications') return false; // applicants use the public form
+  if (name === 'gl_accounts') return false;
+  if (name === 'insurance_policies') return ax.roles.has('property_manager') || ax.roles.has('resident');
+  if (name === 'bills' || name === 'bids') return ax.roles.has('property_manager') || ax.roles.has('vendor');
   return ax.roles.has('property_manager');
 }
 

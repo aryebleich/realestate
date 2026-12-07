@@ -1,0 +1,24 @@
+<%# Workflow actions shown on record detail pages for the operations resources. %>
+<% const n = def.name; const staff = ax.isAdmin || ax.roles.has('property_manager'); %>
+<% if (n === 'bills') { %>
+  <div class="panel subtle actions">
+    <strong>Bill: <%= row.status.replace('_', ' ') %></strong>
+    <% if (canManage && row.status === 'draft') { %><form class="inline-form" method="post" action="/app/bills/<%= row.id %>/submit"><button class="btn btn-small">Submit for approval</button></form><% } %>
+    <% if (row.status === 'pending_approval') { %><form class="inline-form" method="post" action="/app/bills/<%= row.id %>/approve"><input name="note" placeholder="Note (optional)" maxlength="300" aria-label="Note"><button class="btn btn-small">Approve</button><button class="btn btn-small btn-ghost danger" formaction="/app/bills/<%= row.id %>/reject">Reject</button></form><span class="muted small">Only the assigned approver can decide.</span><% } %>
+    <% if (canManage && row.status === 'approved') { %><form class="inline-form" method="post" action="/app/bills/<%= row.id %>/pay"><input type="date" name="paid_on" aria-label="Paid on"><select name="method" aria-label="Method"><option value="ach">ACH</option><option value="check">check</option><option value="card">card</option><option value="other">other</option></select><input name="reference" placeholder="Check # / ref" maxlength="80" aria-label="Reference"><button class="btn btn-small">Record payment</button></form><% } %>
+    <% if (canManage && ['draft', 'pending_approval', 'approved', 'paid'].includes(row.status)) { %><form class="inline-form confirm" method="post" action="/app/bills/<%= row.id %>/void" data-confirm="Void this bill? Any ledger entries are reversed."><button class="link danger">Void</button></form><% } %>
+    <% if (row.attachment_id) { %><a class="small" href="/app/attachments/<%= row.attachment_id %>" target="_blank" rel="noopener">Invoice file</a><% } %>
+  </div>
+<% } else if (n === 'leases') { %>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leases/<%= row.id %>/ledger">Ledger &amp; charges</a><% if (canManage && ['draft', 'pending_signature'].includes(row.status)) { %><form class="inline-form" method="post" action="/app/leases/<%= row.id %>/sign"><button class="btn btn-small btn-ghost">Send for e-signature</button></form><% } %></div>
+<% } else if (n === 'work_orders' && staff) { %>
+  <div class="panel subtle actions"><a class="btn btn-small btn-ghost" href="/app/work_orders/<%= row.id %>/bids/compare">Compare bids</a><a class="btn btn-small btn-ghost" href="/app/maintenance#triage">Triage queue</a></div>
+<% } else if (n === 'inspections') { %>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/inspections/<%= row.id %>/checklist">Open checklist</a></div>
+<% } else if (n === 'bank_accounts' && staff) { %>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/bank_accounts/<%= row.id %>/reconcile">Import &amp; reconcile</a></div>
+<% } else if (n === 'applications') { %>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leasing/applications/<%= row.id %>">Review application</a></div>
+<% } else if (n === 'properties' && canManage) { %>
+  <div class="panel subtle actions"><a class="btn btn-small btn-ghost" href="/app/leasing/policy/<%= row.id %>">Screening criteria</a><a class="btn btn-small btn-ghost" href="/apply/<%= row.id %>" target="_blank" rel="noopener">Public application form</a></div>
+<% } %>

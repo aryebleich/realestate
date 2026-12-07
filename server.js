@@ -17,6 +17,9 @@ const { mlsSettings, loadBoard } = require('./lib/mls/config');
 const mlsStore = require('./lib/mls/store');
 const mlsSync = require('./lib/mls/sync');
 const mlsRoutes = require('./routes/mls');
+const publicOps = require('./routes/public-ops');
+const platform = require('./lib/platform');
+const jobs = require('./lib/jobs');
 
 // Satellite and street map tiles (public/js/map.js).
 const MAP_TILE_HOSTS = 'https://server.arcgisonline.com https://tile.openstreetmap.org';
@@ -98,7 +101,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       'X-Frame-Options': 'SAMEORIGIN',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Content-Security-Policy':
-        `default-src 'self'; img-src 'self' data: ${hotlinkPhotos ? 'https:' : MAP_TILE_HOSTS}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self'`,
+        `default-src 'self'; img-src 'self' data: ${hotlinkPhotos ? 'https:' : MAP_TILE_HOSTS}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com https://checkout.stripe.com; frame-ancestors 'self'`,
     });
     if (config.cookieSecure && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
     res.locals.path = req.path;
@@ -111,9 +114,12 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.use('/uploads', express.static(store.UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
   app.use('/mls-media', express.static(mlsStore.MEDIA_DIR, { maxAge: '7d', fallthrough: false }));
   app.use(mlsRoutes.webhook({ mls, publicBaseUrl: config.publicBaseUrl }));
+  app.use(publicOps.early({ siteName: config.siteName }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(auth.sameOrigin);
   app.use(auth.loadUser);
+  // API clients may sign in with a personal API token instead of a session cookie.
+  app.use('/api', platform.bearerAuth);
   // Who is acting, for the audit trail (read by database triggers).
   app.use((req, res, next) => {
     const ctx = { userId: req.user ? req.user.id : null, ip: req.ip, requestId: crypto.randomUUID() };
@@ -218,6 +224,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   app.get('/healthz', (req, res) => res.type('text').send('ok'));
+  app.use(publicOps.routes({ publicBaseUrl: config.publicBaseUrl, siteName: config.siteName }));
 
   // ---------- sign in / sign out ----------
   app.get('/login', (req, res) => {
@@ -317,7 +324,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   // ---------- JSON API (always scoped to the signed-in user) ----------
   // Property-management platform: REST API and workspace.
   app.use('/api/v1', apiV1({ requireUser: auth.requireUser, mls }));
-  app.use('/app', workspace({ requireUser: auth.requireUser, mls, publicBaseUrl: config.publicBaseUrl, adminEmails: config.adminEmails }));
+  app.use('/app', workspace({ requireUser: auth.requireUser, mls, publicBaseUrl: config.publicBaseUrl, adminEmails: config.adminEmails, siteName: config.siteName }));
   app.use(mlsRoutes({ requireUser: auth.requireUser, mls, publicBaseUrl: config.publicBaseUrl }));
 
   const api = express.Router();
@@ -382,6 +389,7 @@ if (require.main === module) {
   const host = process.env.HOST || '127.0.0.1';
   const app = createApp(config);
   mlsSync.startScheduler(config.mls, { publicBaseUrl: config.publicBaseUrl, adminEmails: config.adminEmails });
+  jobs.start();
   app.listen(port, host, () => {
     console.log(`${config.siteName} listening on http://${host}:${port}`);
     console.log(app.locals.googleEnabled

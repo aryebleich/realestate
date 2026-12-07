@@ -51,6 +51,15 @@ jobs:
       MLS_SCOPE: ${{ vars.MLS_SCOPE }}
       MLS_SYNC_MINUTES: ${{ vars.MLS_SYNC_MINUTES }}
       MLS_FULL_SYNC_DAYS: ${{ vars.MLS_FULL_SYNC_DAYS }}
+      # Operations suite (docs/OPERATIONS.md). All optional; each feature stays off without its key.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      SMTP_URL: ${{ secrets.SMTP_URL }}
+      ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+      AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      JOBS: ${{ vars.JOBS }}
     steps:
       - name: Check settings
         id: check
@@ -144,7 +153,8 @@ jobs:
           settings() {
             for k in ADMIN_PASSWORD SITE_NAME GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ADMIN_EMAILS DEFAULT_OWNER_EMAIL \
                      MLS_PROVIDER MLS_NAME MLS_BOARD MLS_BASE_URL MLS_DATASET MLS_TOKEN_URL MLS_SCOPE \
-                     MLS_CLIENT_ID MLS_CLIENT_SECRET MLS_ACCESS_TOKEN MLS_WEBHOOK_SECRET MLS_SYNC_MINUTES MLS_FULL_SYNC_DAYS; do
+                     MLS_CLIENT_ID MLS_CLIENT_SECRET MLS_ACCESS_TOKEN MLS_WEBHOOK_SECRET MLS_SYNC_MINUTES MLS_FULL_SYNC_DAYS \
+                     ANTHROPIC_API_KEY ANTHROPIC_MODEL AI_PROVIDER STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET SMTP_URL MAIL_FROM JOBS; do
               v="${!k}"
               case "$v" in *$'\n'*) echo "::error::$k must be a single line" >&2; exit 1;; esac
               [ -n "$v" ] && printf '%s=%s\n' "$k" "$v"

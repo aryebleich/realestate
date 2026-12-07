@@ -1,0 +1,44 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/bank_accounts/<%= bank.id %>"><%= bank.name %></a></p>
+<div class="app-head"><h1>Banking and reconciliation</h1><div class="kpi"><strong><%= usd(book) %></strong><span>book balance</span></div></div>
+<% if (result) { %><div class="alert alert-success"><%= result %></div><% } %>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Import transactions</h2>
+    <form class="form" method="post" action="/app/bank_accounts/<%= bank.id %>/import" enctype="multipart/form-data">
+      <label>CSV from your bank <input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn btn-small">Import and match</button>
+    </form>
+    <p class="muted small">Needs a header row with Date and Amount (or Debit and Credit). Lines already imported are skipped. Deposits are matched to payments, withdrawals to paid bills, when exactly one has the same amount within 5 days.</p>
+  </section>
+  <section class="panel">
+    <h2>Reconcile a statement</h2>
+    <% if (view) { %>
+      <p>Statement <%= view.rec.statement_date %>: <strong><%= usd(view.rec.statement_balance_cents) %></strong> · books <strong><%= usd(view.book_balance_cents) %></strong> · difference <strong class="<%= view.difference_cents ? 'danger' : '' %>"><%= usd(view.difference_cents) %></strong></p>
+      <p class="small"><%= view.unmatched.length %> unmatched line(s) up to the statement date.</p>
+      <form method="post" action="/app/bank_accounts/<%= bank.id %>/reconciliations"><input type="hidden" name="close" value="<%= view.rec.id %>"><button class="btn btn-small" <%= view.can_close ? '' : 'disabled' %>>Close reconciliation</button></form>
+      <% if (!view.can_close) { %><p class="muted small">Match or ignore every line, and find the difference, before closing.</p><% } %>
+    <% } else { %>
+      <form class="form" method="post" action="/app/bank_accounts/<%= bank.id %>/reconciliations">
+        <label>Statement date <input type="date" name="statement_date" required></label>
+        <label>Ending balance <input name="statement_balance" required inputmode="decimal"></label>
+        <button class="btn btn-small">Start</button>
+      </form>
+    <% } %>
+    <% if (recs.filter(x => x.status === 'closed').length) { %><p class="small muted">Closed: <%= recs.filter(x => x.status === 'closed').map(x => x.statement_date).join(', ') %></p><% } %>
+  </section>
+</div>
+<section class="panel mt">
+  <h2>Transactions</h2>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+  <% txs.forEach(t => { %><tr>
+    <td data-label="Date"><%= t.posted_on %></td><td data-label="Description"><%= t.description %> <span class="muted small"><%= t.reference %></span></td><td data-label="Amount"><%= usd(t.amount_cents) %></td>
+    <td data-label="Status"><span class="pill <%= t.status === 'matched' ? '' : t.status === 'ignored' ? 'pill-sold' : 'pill-pending' %>"><%= t.status %></span>
+      <% if (t.match_type) { %><a class="small" href="/app/<%= t.match_type === 'payment' ? 'payments' : 'bills' %>/<%= t.match_id %>"><%= t.match_type %> #<%= t.match_id %></a><% } %><% if (t.reconciliation_id) { %> <span class="small muted">reconciled</span><% } %></td>
+    <td><% if (!t.reconciliation_id) { %><form class="inline-form" method="post" action="/app/bank_accounts/<%= bank.id %>/tx/<%= t.id %>">
+      <% if (t.status === 'unmatched') { %><input name="target" placeholder="payment:12 or bill:7" size="12" aria-label="Match to"><button class="btn btn-small" name="action" value="match">Match</button><button class="link" name="action" value="ignore">Ignore</button>
+      <% } else { %><button class="link" name="action" value="unmatch">Undo</button><% } %></form><% } %></td></tr><% }) %>
+  <% if (!txs.length) { %><tr><td colspan="5" class="muted">No transactions imported yet.</td></tr><% } %>
+  </tbody></table></div>
+</section>
+<%- include('../app/_close') %>

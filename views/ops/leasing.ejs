@@ -1,0 +1,33 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>Leasing</h1><div class="quick"><a class="btn btn-small" href="/app/prospects/new">+ Guest card</a><a class="btn btn-small btn-ghost" href="/app/prospects">All prospects</a></div></div>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Lead funnel <span class="muted small">last <%= funnel.days %> days</span></h2>
+    <% if (funnel.total) { const max = Math.max(...funnel.stages.map(s => s.count), 1); %>
+      <ul class="funnel"><% funnel.stages.forEach((s, i) => { %><li><span class="funnel-label"><%= s.stage.replace('_', ' ') %></span><span class="meter"><span class="meter-fill" data-pct="<%= Math.round(s.count / max * 100) %>"></span></span><span class="funnel-n"><%= s.count %><% if (i > 0 && funnel.stages[i - 1].count) { %> <span class="muted small">(<%= Math.round(s.count / funnel.stages[i - 1].count * 100) %>%)</span><% } %></span></li><% }) %></ul>
+      <p class="muted small"><%= funnel.lost %> lost. Percent = share of the stage before.</p>
+      <h3>By source</h3>
+      <table class="table"><thead><tr><th>Source</th><th>Leads</th><th>Leased</th></tr></thead><tbody><% funnel.sources.forEach(s => { %><tr><td><%= s.source.replace('_', ' ') %></td><td><%= s.leads %></td><td><%= s.leased %></td></tr><% }) %></tbody></table>
+    <% } else { %><p class="muted">No leads yet. Leads arrive from the application form, the listing chat and guest cards.</p><% } %>
+  </section>
+  <section class="panel">
+    <h2>Online applications</h2>
+    <p class="muted small">Share each property's application link. Set the written screening criteria first; the same criteria apply to every applicant.</p>
+    <ul class="people"><% props.forEach(p => { %><li><strong><%= p.name %></strong> <code class="small"><%= publicBaseUrl %>/apply/<%= p.id %></code> <a class="small" href="/app/leasing/policy/<%= p.id %>">Criteria</a></li><% }) %></ul>
+    <h3>Tours</h3>
+    <% if (tours.length) { %><ul><% tours.forEach(t => { %><li><%= t.tour_at %> · <a href="/app/prospects/<%= t.id %>"><%= t.first_name %> <%= t.last_name %></a> · <%= t.property_name %></li><% }) %></ul><% } else { %><p class="muted small">No upcoming tours. Set a tour time on a guest card.</p><% } %>
+  </section>
+</div>
+<section class="panel mt">
+  <h2>Applications to review</h2>
+  <% if (apps.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Applicant</th><th>Property</th><th>Unit</th><th>Status</th><th>Received</th></tr></thead><tbody>
+  <% apps.forEach(a => { const ev = a.evaluation_json ? JSON.parse(a.evaluation_json) : null; %><tr><td data-label="Applicant"><a href="/app/leasing/applications/<%= a.id %>"><%= a.first_name %> <%= a.last_name %></a></td><td data-label="Property"><%= a.property_name %></td><td data-label="Unit"><%= a.unit_number || '—' %></td>
+    <td data-label="Status"><span class="pill pill-pending"><%= a.status %></span><% if (ev) { %> <span class="small muted"><%= ev.summary.replace(/_/g, ' ') %></span><% } %></td><td data-label="Received"><%= a.created_at %></td></tr><% }) %>
+  </tbody></table></div><% } else { %><p class="muted">No open applications.</p><% } %>
+</section>
+<section class="panel mt">
+  <h2>Vacancy forecast <span class="muted small">next <%= forecast.days %> days</span></h2>
+  <p><%= forecast.vacant_now %> of <%= forecast.total_units %> units vacant now · <%= forecast.upcoming.length %> lease(s) ending without a renewal · average <%= forecast.avg_days_to_lease === null ? '— (not enough history)' : forecast.avg_days_to_lease + ' days' %> between leases · rent at risk ≈ <%= usd(forecast.rent_at_risk_cents) %></p>
+  <% if (forecast.upcoming.length) { %><ul><% forecast.upcoming.forEach(l => { %><li><%= l.end_date %> · <%= l.property_name %> unit <%= l.unit_number %> <a class="small" href="/app/leases/<%= l.lease_id %>">lease #<%= l.lease_id %></a></li><% }) %></ul><% } %>
+</section>
+<%- include('../app/_close') %>

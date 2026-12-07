@@ -1,0 +1,17 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/leasing">Leasing</a></p>
+<h1>Screening criteria · <%= property.name %></h1>
+<% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+<section class="panel">
+<form class="form" method="post">
+  <label>Income at least … × monthly rent (0 = not used) <input name="income_multiple" inputmode="decimal" value="<%= policy.income_multiple %>"></label>
+  <label>Minimum credit score (blank = not used) <input name="min_credit_score" inputmode="numeric" value="<%= policy.min_credit_score ?? '' %>"></label>
+  <label>No eviction judgments within … years (blank = not used) <input name="eviction_lookback_years" inputmode="numeric" value="<%= policy.eviction_lookback_years ?? '' %>"></label>
+  <label>Application fee ($) <input name="application_fee" inputmode="decimal" value="<%= (policy.application_fee_cents / 100).toFixed(2) %>"></label>
+  <label>Written criteria shown to applicants <textarea name="criteria_text" rows="6"><%= policy.criteria_text %></textarea></label>
+  <button class="btn">Save criteria</button>
+</form>
+</section>
+<div class="alert alert-error small mt">Fair housing: apply the same criteria to everyone and let a person decide every application. Criminal history is not screened here; blanket bans can violate the Fair Housing Act (HUD 2016 guidance), and many cities limit it further. Some states cap application fees or require accepting housing vouchers. Check local rules (Settings → Local rules) and get legal advice for your criteria.</div>
+<p class="small">Public link: <code><%= publicBaseUrl %>/apply/<%= property.id %></code></p>
+<%- include('../app/_close') %>

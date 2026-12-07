@@ -1,0 +1,41 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>Maintenance</h1><div class="quick"><a class="btn btn-small" href="/app/work_orders/new">+ Work order</a><a class="btn btn-small btn-ghost" href="/app/inspections/new">+ Inspection</a><a class="btn btn-small btn-ghost" href="/app/pm_schedules/new">+ PM schedule</a><a class="btn btn-small btn-ghost" href="/app/assets/new">+ Asset</a></div></div>
+<% if (done) { %><div class="alert alert-success"><%= done %></div><% } %>
+<section class="panel" id="triage">
+  <h2>Triage queue</h2>
+  <p class="muted small">New requests get a suggested category, priority and vendor. Nothing changes on the work order until someone accepts it.</p>
+  <% if (triage.length) { %><ul class="insight-list"><% triage.forEach(t => { %><li>
+    <div><a href="/app/work_orders/<%= t.work_order_id %>"><strong><%= t.title %></strong></a> <span class="muted small"><%= t.property_name %></span></div>
+    <div class="small">Suggests <span class="pill <%= t.priority === 'emergency' ? 'pill-danger' : t.priority === 'high' ? 'pill-pending' : '' %>"><%= t.priority %></span> · <%= t.category %><%= t.vendor_name ? ' · ' + t.vendor_name : '' %> <span class="muted">(<%= t.method === 'ai' ? 'AI' : 'rules' %>, <%= Math.round(t.confidence * 100) %>% sure; now <%= t.current_priority %> · <%= t.current_category %>)</span></div>
+    <% if (t.reasons.length) { %><div class="muted small"><%= t.reasons.join(' · ') %></div><% } %>
+    <form class="inline-form" method="post" action="/app/maintenance/triage/<%= t.work_order_id %>"><button class="btn btn-small" name="action" value="accept">Accept</button><% if (aiEnabled && t.method !== 'ai') { %><button class="btn btn-small btn-ghost" name="action" value="ai">Ask AI</button><% } %><button class="link" name="action" value="dismiss">Dismiss</button></form>
+  </li><% }) %></ul><% } else { %><p class="muted">Nothing waiting.</p><% } %>
+</section>
+<section class="panel mt" id="board">
+  <h2>Make-ready board</h2>
+  <% if (board.length) { %><div class="board"><% board.forEach(u => { %><article class="board-card <%= u.late ? 'late' : '' %>">
+    <h3><%= u.property_name %> · <%= u.unit_number %></h3>
+    <p class="small muted"><%= u.status.replace('_', ' ') %><%= u.move_out ? ' · out ' + u.move_out : '' %><%= u.next_move_in ? ' · next move-in ' + u.next_move_in : '' %><%= u.late ? ' · late' : '' %></p>
+    <% if (u.tasks.length) { %><span class="meter" aria-label="<%= u.pct %>% done"><span class="meter-fill" data-pct="<%= u.pct %>"></span></span>
+    <ul class="tasks"><% u.tasks.forEach(t => { %><li><form class="inline-form" method="post" action="/app/maintenance/turn-task/<%= t.id %>"><select name="status" aria-label="<%= t.title %>" class="autosubmit"><% ['todo', 'doing', 'done'].forEach(s => { %><option <%= t.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select> <span class="task-title <%= t.status === 'done' ? 'muted' : '' %>"><%= t.title %><% if (t.due_on) { %> <span class="small muted"><%= t.due_on.slice(5) %></span><% } %></span><noscript><button class="link">Save</button></noscript></form></li><% }) %></ul>
+    <% } else { %><form class="inline-form" method="post" action="/app/maintenance/turn/<%= u.id %>"><input type="date" name="due_on" aria-label="Ready by"><button class="btn btn-small">Start turn</button></form><% } %>
+  </article><% }) %></div><% } else { %><p class="muted">No units turning over.</p><% } %>
+</section>
+<div class="detail-grid mt">
+  <section class="panel">
+    <h2>Equipment risk</h2>
+    <p class="muted small">Score from age against expected life, time since service and recent repairs. Use it to plan service, not as a prediction of failure.</p>
+    <% if (risk.length) { %><table class="table"><thead><tr><th>Asset</th><th>Score</th><th>Why</th></tr></thead><tbody><% risk.forEach(a => { %><tr><td><a href="/app/assets/<%= a.id %>"><%= a.name %></a> <span class="muted small"><%= a.property_name %><%= a.unit_number ? ' · ' + a.unit_number : '' %></span></td><td><strong><%= a.score %></strong></td><td class="small"><%= a.factors.join('; ') %></td></tr><% }) %></tbody></table>
+    <% } else { %><p class="muted">Add equipment (assets) with install dates to see risk.</p><% } %>
+  </section>
+  <section class="panel">
+    <h2>Preventive maintenance</h2>
+    <% if (pmDue.length) { %><ul><% pmDue.forEach(s => { %><li><a href="/app/pm_schedules/<%= s.id %>"><%= s.title %></a> · <%= s.property_name %> · due <%= s.next_due_on %></li><% }) %></ul><% } else { %><p class="muted">No schedules.</p><% } %>
+    <% if (ax.isAdmin) { %><form method="post" action="/app/maintenance/pm-run"><button class="btn btn-small btn-ghost">Create due work orders now</button></form><% } %>
+    <h3>Repeat repairs</h3>
+    <% if (repeats.length) { %><ul><% repeats.forEach(x => { %><li><strong><%= x.jobs %>×</strong> <%= x.category %> · <%= x.property_name %><%= x.unit_number ? ' unit ' + x.unit_number : ' (common area)' %> <span class="muted small">last <%= x.last_at.slice(0, 10) %></span></li><% }) %></ul><p class="muted small">3 or more jobs of one kind in 180 days: worth a root-cause look.</p><% } else { %><p class="muted small">None in the last 180 days.</p><% } %>
+    <h3>Billing flags</h3>
+    <% if (anomalies.length) { %><ul><% anomalies.slice(0, 8).forEach(i => { %><li><%= i.title %> <span class="muted small"><%= i.detail %></span></li><% }) %></ul><a class="small" href="/app/insights?kind=billing_anomaly">All flags</a><% } else { %><p class="muted small">No billing flags.</p><% } %>
+  </section>
+</div>
+<%- include('../app/_close') %>

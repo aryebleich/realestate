@@ -1,0 +1,628 @@
+'use strict';
+// Workspace pages for the operations modules (mounted inside /app, after
+// sign-in, with req.ax set). Every page limits data to the properties the
+// user manages (admins: all; owners: their own, read-only).
+
+const express = require('express');
+const multer = require('multer');
+const R = require('../lib/resources');
+const store = require('../db');
+const accounting = require('../lib/accounting');
+const leasing = require('../lib/leasing');
+const maintenance = require('../lib/maintenance');
+const marketing = require('../lib/marketing');
+const insights = require('../lib/insights');
+const reports = require('../lib/reports');
+const workflows = require('../lib/workflows');
+const notify = require('../lib/notify');
+const platform = require('../lib/platform');
+const aiTools = require('../lib/ai-tools');
+const ai = require('../lib/ai');
+const jobs = require('../lib/jobs');
+
+const { db } = store;
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const id = (v) => (/^\d{1,15}$/.test(String(v)) ? Number(v) : null);
+const isStaff = (ax) => ax.isAdmin || ax.roles.has('property_manager');
+
+/** Properties a user manages (admin: all). */
+function managedIds(ax) {
+  if (ax.isAdmin) return db.prepare('SELECT id FROM properties ORDER BY name').all().map((r) => r.id);
+  if (!ax.roles.has('property_manager')) return [];
+  return db.prepare('SELECT property_id AS id FROM property_staff WHERE user_id = ?').all(ax.userId).map((r) => r.id);
+}
+function ownedIds(ax) {
+  return db.prepare('SELECT po.property_id AS id FROM property_ownerships po JOIN owners o ON o.id = po.owner_id WHERE o.user_id = ?').all(ax.userId).map((r) => r.id);
+}
+const propsList = (ids) => (ids.length ? db.prepare(`SELECT id, name FROM properties WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY name`).all(...ids) : []);
+
+module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBaseUrl = '' } = {}) {
+  const r = express.Router();
+  const staffOnly = (req, res, next) => (isStaff(req.ax) ? next() : next('route'));
+  const fail = (req, res, err, back) => {
+    if (err.status && err.status < 500) {
+      res.status(err.status);
+      return res.render('ops/message', { title: 'Something needs fixing', message: err.message, errors: err.errors || [err.message], back });
+    }
+    throw err;
+  };
+  const wrap = (fn) => (req, res, next) => new Promise((resolve) => resolve(fn(req, res, next))).catch((e) => { try { fail(req, res, e, req.get('referer') || '/app'); } catch (x) { next(x); } });
+
+  r.use((req, res, next) => {
+    res.locals.usd = (c) => (c === null || c === undefined ? '—' : usd.format(c / 100));
+    res.locals.hubs = hubsFor(req.ax);
+    res.locals.unread = notify.unreadCount(req.ax.userId);
+    res.locals.aiEnabled = ai.enabled();
+    next();
+  });
+
+  // ------------------------------------------------------------------ KPIs
+  r.get('/dashboard', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const k = reports.kpis(req.ax);
+    res.render('ops/dashboard', {
+      title: 'KPI dashboard', k,
+      financeChart: { format: 'money', labels: k.finance.map((x) => x.month), series: [{ name: 'Income', values: k.finance.map((x) => x.income) }, { name: 'Expenses', values: k.finance.map((x) => x.expenses) }] },
+      woChart: { format: 'count', labels: k.workOrders.map((x) => x.month), series: [{ name: 'Opened', values: k.workOrders.map((x) => x.opened) }, { name: 'Completed', values: k.workOrders.map((x) => x.completed) }] },
+      insights: insights.list(reports.propertyIdsFor(req.ax), { isAdmin: req.ax.isAdmin }).slice(0, 8),
+    });
+  });
+
+  // ------------------------------------------------------------ Accounting
+  r.get('/accounting', staffOnly, (req, res) => {
+    const ids = managedIds(req.ax);
+    const ph = ids.map(() => '?').join(',') || 'NULL';
+    res.render('ops/accounting', {
+      title: 'Accounting', aging: accounting.arAging({ propertyIds: ids }),
+      bills: db.prepare(`SELECT b.*, p.name AS property_name, v.company_name FROM bills b JOIN properties p ON p.id = b.property_id LEFT JOIN vendors v ON v.id = b.vendor_id
+        WHERE b.property_id IN (${ph}) AND b.status IN ('draft', 'pending_approval', 'approved') ORDER BY COALESCE(b.due_date, b.bill_date)`).all(...ids),
+      banks: R.list(req.ax, 'bank_accounts', { per_page: 50 }).data,
+      props: propsList(ids), owners: R.list(req.ax, 'owners', { per_page: 100 }).data, done: req.query.done || '',
+      lastJobs: jobs.recent(10).filter((j) => ['post_rent', 'late_fees', 'rent_reminders'].includes(j.job)),
+      stripe: platform.stripeEnabled(),
+    });
+  });
+
+  // Running billing for every property is an admin action; managers get it automatically each day.
+  r.post('/accounting/run', staffOnly, wrap(async (req, res) => {
+    if (!req.ax.isAdmin) throw Object.assign(new Error('Billing runs automatically every day; only admins run it by hand.'), { status: 403 });
+    let msg = '';
+    if (req.body.job === 'rent') msg = `${accounting.postRentCharges()} rent charge(s) posted.`;
+    else if (req.body.job === 'late') msg = `${accounting.applyLateFees()} late fee(s) applied.`;
+    else if (req.body.job === 'reminders') msg = `${jobs.rentReminders()} reminder(s) queued.`;
+    res.redirect(303, `/app/accounting?done=${encodeURIComponent(msg)}`);
+  }));
+
+  r.get('/leases/:id/ledger', (req, res, next) => {
+    const lease = R.get(req.ax, 'leases', id(req.params.id));
+    if (!lease) return next();
+    const ctx = accounting.leaseContext(lease.id);
+    res.render('ops/lease-ledger', {
+      title: `Ledger · lease #${lease.id}`, lease, ctx, rows: accounting.leaseLedger(lease.id), balance: accounting.leaseBalance(lease.id),
+      canManage: R.manages(req.ax, ctx.property_id), kinds: R.ENUMS.charge_kind, abstracts: R.manages(req.ax, ctx.property_id) ? aiTools.abstractsFor(lease.id) : [],
+      signature: leasing.signatureStatus('lease', lease.id), links: req.query.links ? JSON.parse(Buffer.from(String(req.query.links), 'base64url').toString()) : null,
+    });
+  });
+  r.post('/leases/:id/charges', wrap((req, res, next) => {
+    const lease = R.get(req.ax, 'leases', id(req.params.id));
+    if (!lease) return next();
+    R.create(req.ax, 'charges', { lease_id: lease.id, kind: req.body.kind, amount_cents: req.body.amount, due_date: req.body.due_date, description: req.body.description || '' }, { source: 'form' });
+    res.redirect(303, `/app/leases/${lease.id}/ledger`);
+  }));
+  r.post('/charges/:id/void', wrap((req, res, next) => {
+    const c = R.get(req.ax, 'charges', id(req.params.id));
+    if (!c || !R.manages(req.ax, R.getDef('charges').propertyOf(c))) return next();
+    accounting.voidCharge(c.id, req.ax.userId);
+    res.redirect(303, `/app/leases/${c.lease_id}/ledger`);
+  }));
+  r.post('/leases/:id/sign', wrap((req, res, next) => {
+    const lease = R.get(req.ax, 'leases', id(req.params.id));
+    if (!lease || !R.manages(req.ax, accounting.leaseContext(lease.id).property_id)) return next();
+    const out = leasing.requestSignatures(lease.id, req.ax, { siteName });
+    for (const l of out.links) require('../lib/mailer').queue({ to: l.email, kind: 'signature_request', subject: `Please sign: lease for ${accounting.leaseContext(lease.id).property_name}`, body: `Hi ${l.name},\n\nYour lease is ready to review and sign:\n${publicBaseUrl}/sign/${l.token}\n\nThe link is personal; do not forward it.` });
+    const links = Buffer.from(JSON.stringify(out.links.map((l) => ({ name: l.name, role: l.role, url: `${publicBaseUrl}/sign/${l.token}` })))).toString('base64url');
+    res.redirect(303, `/app/leases/${lease.id}/ledger?links=${links}`);
+  }));
+  r.post('/leases/:id/abstract', upload.single('file'), wrap(async (req, res, next) => {
+    const lease = R.get(req.ax, 'leases', id(req.params.id));
+    if (!lease || !R.manages(req.ax, accounting.leaseContext(lease.id).property_id)) return next();
+    if (!req.file) throw Object.assign(new Error('Choose the signed lease file.'), { status: 400 });
+    await aiTools.abstractLease({ file: req.file, leaseId: lease.id, ax: req.ax });
+    res.redirect(303, `/app/leases/${lease.id}/ledger#abstract`);
+  }));
+  r.post('/lease-abstracts/:id/review', wrap((req, res, next) => {
+    const a = db.prepare('SELECT * FROM lease_abstracts WHERE id = ?').get(id(req.params.id));
+    if (!a || !R.manages(req.ax, accounting.leaseContext(a.lease_id).property_id)) return next();
+    db.prepare("UPDATE lease_abstracts SET reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?").run(req.ax.userId, a.id);
+    res.redirect(303, `/app/leases/${a.lease_id}/ledger#abstract`);
+  }));
+  r.get('/attachments/:id', (req, res, next) => {
+    const a = db.prepare('SELECT * FROM attachments WHERE id = ?').get(id(req.params.id));
+    if (!a) return next();
+    const allowed = (a.entity_type === 'bill' && R.get(req.ax, 'bills', a.entity_id)) || (a.entity_type === 'lease' && R.get(req.ax, 'leases', a.entity_id) && (a.visibility === 'shared' || R.manages(req.ax, accounting.leaseContext(a.entity_id).property_id)));
+    if (!allowed) return next();
+    res.set('Content-Disposition', `inline; filename="${a.original_name.replace(/[^\w.-]/g, '_')}"`).type(a.mime_type).sendFile(aiTools.attachmentPath(a));
+  });
+
+  // Bills: workflow actions
+  r.post('/bills/:id/:action(submit|approve|reject|pay|void)', wrap((req, res, next) => {
+    const bill = R.get(req.ax, 'bills', id(req.params.id));
+    if (!bill || !R.manages(req.ax, bill.property_id)) return next();
+    const a = req.params.action;
+    if (a === 'submit') accounting.submitBill(bill.id, req.ax);
+    else if (a === 'pay') accounting.payBill(bill.id, { paid_on: req.body.paid_on || accounting.today(), method: req.body.method || 'ach', reference: req.body.reference || '' }, req.ax);
+    else if (a === 'void') accounting.voidBill(bill.id, req.ax);
+    else {
+      const ap = db.prepare("SELECT * FROM approvals WHERE entity_type = 'bill' AND entity_id = ? AND status = 'pending' ORDER BY id").all(bill.id).find((x) => workflows.canDecide(req.ax, x));
+      if (!ap) throw Object.assign(new Error('There is no approval waiting for you on this bill.'), { status: 403 });
+      workflows.decide(ap.id, req.ax, a === 'approve', req.body.note || '');
+    }
+    res.redirect(303, `/app/bills/${bill.id}`);
+  }));
+  r.post('/bills/extract', staffOnly, upload.single('file'), wrap(async (req, res) => {
+    const pid = id(req.body.property_id);
+    if (!pid || !R.manages(req.ax, pid)) throw Object.assign(new Error('Choose a property you manage.'), { status: 400 });
+    if (!req.file) throw Object.assign(new Error('Choose the invoice file.'), { status: 400 });
+    const out = await aiTools.extractInvoice({ file: req.file, propertyId: pid, ax: req.ax });
+    res.redirect(303, `/app/bills/${out.billId}?saved=1`);
+  }));
+
+  r.get('/approvals', (req, res) => {
+    const rows = workflows.pendingFor(req.ax).map((a) => ({ ...a, bill: a.entity_type === 'bill' ? accounting.getBill(a.entity_id) : null }));
+    res.render('ops/approvals', { title: 'Approvals', rows });
+  });
+  r.post('/approvals/:id', wrap((req, res, next) => {
+    const out = workflows.decide(id(req.params.id), req.ax, req.body.decision === 'approve', req.body.note || '');
+    if (!out) return next();
+    res.redirect(303, '/app/approvals');
+  }));
+
+  // Statements
+  r.get('/accounting/statements', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const ids = reports.propertyIdsFor(req.ax);
+    const y = new Date().getUTCFullYear();
+    const pick = id(req.query.property_id);
+    const sel = pick && ids.includes(pick) ? [pick] : ids;
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : `${y}-01-01`;
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : accounting.today();
+    const year = Number.parseInt(req.query.year, 10) || y;
+    res.render('ops/statements', {
+      title: 'Financial statements', props: propsList(ids), pick, from, to, year,
+      income: accounting.incomeStatement({ propertyIds: sel, from, to }),
+      trial: accounting.trialBalance({ propertyIds: sel, asOf: to }),
+      budget: pick && ids.includes(pick) ? accounting.budgetVsActual(pick, year) : null,
+    });
+  });
+  r.get('/accounting/owner-statement', (req, res, next) => {
+    const ownersVisible = R.list(req.ax, 'owners', { per_page: 100 }).data;
+    if (!ownersVisible.length) return next('route');
+    const ownerId = id(req.query.owner_id) || ownersVisible[0].id;
+    if (!ownersVisible.some((o) => o.id === ownerId)) return next();
+    const d = new Date();
+    const period = /^\d{4}-\d{2}$/.test(req.query.period || '') ? req.query.period : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+    const st = accounting.ownerStatement(ownerId, period);
+    if (req.query.format === 'csv') {
+      const lines = [['Property', 'Ownership %', 'Receipts', 'Expenses', 'Management fee', 'Owner share', 'Reserve', 'Suggested distribution', 'Distributed']];
+      for (const p of st.properties) lines.push([p.property.name, p.property.ownership_pct, ...[p.receipts_cents, p.expenses_cents, p.management_fee_cents, p.owner_share_cents, p.reserve_cents, p.suggested_distribution_cents, p.distributed_cents].map((c) => (c / 100).toFixed(2))]);
+      return res.type('text/csv').set('Content-Disposition', `attachment; filename="owner-statement-${ownerId}-${period}.csv"`).send(lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n'));
+    }
+    res.render('ops/owner-statement', { title: `Owner statement · ${st.owner.name} · ${period}`, st, owners: ownersVisible, ownerId, period, canPay: isStaff(req.ax) });
+  });
+  r.post('/accounting/distributions', staffOnly, wrap((req, res) => {
+    const ownerId = id(req.body.owner_id), pid = id(req.body.property_id);
+    if (!pid || !R.manages(req.ax, pid) || !R.get(req.ax, 'owners', ownerId)) throw Object.assign(new Error('Choose an owner of a property you manage.'), { status: 403 });
+    accounting.recordDistribution({ ownerId, propertyId: pid, period: String(req.body.period), amount_cents: R.dollarsToCents(req.body.amount), feeCents: Number(req.body.fee_cents) || 0 }, req.ax);
+    res.redirect(303, `/app/accounting/owner-statement?owner_id=${ownerId}&period=${encodeURIComponent(req.body.period)}`);
+  }));
+  r.get('/accounting/1099', staffOnly, (req, res) => {
+    const year = Number.parseInt(req.query.year, 10) || new Date().getUTCFullYear() - 1;
+    const out = accounting.vendor1099(year, { propertyIds: req.ax.isAdmin ? null : managedIds(req.ax) });
+    const override = req.query.threshold ? R.dollarsToCents(req.query.threshold) : null;
+    if (Number.isSafeInteger(override) && override > 0) { out.threshold_cents = override; out.vendors.forEach((v) => { v.reportable = v.paid_cents >= override; }); }
+    res.render('ops/tax1099', { title: `1099-NEC review · ${year}`, out, year });
+  });
+
+  // Banking
+  r.get('/bank_accounts/:id/reconcile', staffOnly, (req, res, next) => {
+    const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
+    if (!bank) return next();
+    const recs = db.prepare('SELECT * FROM reconciliations WHERE bank_account_id = ? ORDER BY statement_date DESC').all(bank.id);
+    const open = recs.find((x) => x.status === 'open');
+    const txs = db.prepare('SELECT * FROM bank_transactions WHERE bank_account_id = ? ORDER BY posted_on DESC, id DESC LIMIT 300').all(bank.id);
+    res.render('ops/bank', { title: `Banking · ${bank.name}`, bank, recs, view: open ? accounting.reconciliationView(open.id) : null, txs, book: accounting.bookBalance(bank), result: req.query.result || '' });
+  });
+  r.post('/bank_accounts/:id/import', staffOnly, upload.single('file'), wrap((req, res, next) => {
+    const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
+    if (!bank || !bank.gl_account_id || !R.getDef('bank_accounts').canUpdate(req.ax, bank)) return next();
+    if (!req.file) throw Object.assign(new Error('Choose a CSV file from your bank.'), { status: 400 });
+    const out = accounting.importBankCsv(bank.id, req.file.buffer.toString('utf8'));
+    res.redirect(303, `/app/bank_accounts/${bank.id}/reconcile?result=${encodeURIComponent(`Imported ${out.added}, skipped ${out.skipped} already imported, ${out.bad} unreadable; ${out.matched} matched automatically.`)}`);
+  }));
+  r.post('/bank_accounts/:id/tx/:tx', staffOnly, wrap((req, res, next) => {
+    const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
+    const tx = bank && db.prepare('SELECT * FROM bank_transactions WHERE id = ? AND bank_account_id = ?').get(id(req.params.tx), bank.id);
+    if (!tx || !R.getDef('bank_accounts').canUpdate(req.ax, bank)) return next();
+    if (req.body.action === 'ignore') accounting.ignoreTx(tx.id);
+    else if (req.body.action === 'unmatch') accounting.unmatch(tx.id);
+    else if (req.body.action === 'match') {
+      const [type, mid] = String(req.body.target || '').split(':');
+      if (!['payment', 'bill'].includes(type) || !id(mid) || !R.get(req.ax, type === 'payment' ? 'payments' : 'bills', id(mid))) throw Object.assign(new Error('Choose a payment or bill to match.'), { status: 400 });
+      accounting.setMatch(tx.id, type, id(mid));
+    }
+    res.redirect(303, `/app/bank_accounts/${bank.id}/reconcile`);
+  }));
+  r.post('/bank_accounts/:id/reconciliations', staffOnly, wrap((req, res, next) => {
+    const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
+    if (!bank || !R.getDef('bank_accounts').canUpdate(req.ax, bank)) return next();
+    if (req.body.close) accounting.closeReconciliation(id(req.body.close), req.ax);
+    else {
+      const bal = R.dollarsToCents(req.body.statement_balance);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(req.body.statement_date || '') || !Number.isSafeInteger(bal)) throw Object.assign(new Error('Enter the statement date and ending balance.'), { status: 400 });
+      if (db.prepare("SELECT 1 FROM reconciliations WHERE bank_account_id = ? AND status = 'open'").get(bank.id)) throw Object.assign(new Error('Finish the open reconciliation first.'), { status: 400 });
+      db.prepare('INSERT INTO reconciliations (bank_account_id, statement_date, statement_balance_cents) VALUES (?, ?, ?)').run(bank.id, req.body.statement_date, bal);
+    }
+    res.redirect(303, `/app/bank_accounts/${bank.id}/reconcile`);
+  }));
+
+  // --------------------------------------------------------------- Leasing
+  r.get('/leasing', staffOnly, (req, res) => {
+    const ids = managedIds(req.ax);
+    const ph = ids.map(() => '?').join(',') || 'NULL';
+    res.render('ops/leasing', {
+      title: 'Leasing', funnel: leasing.funnel(ids, { days: Number(req.query.days) || 90 }), props: propsList(ids),
+      apps: db.prepare(`SELECT a.*, p.name AS property_name, u.unit_number FROM applications a JOIN properties p ON p.id = a.property_id LEFT JOIN units u ON u.id = a.unit_id
+        WHERE a.property_id IN (${ph}) AND a.status IN ('submitted', 'screening', 'review', 'approved') ORDER BY a.id DESC LIMIT 100`).all(...ids),
+      tours: db.prepare(`SELECT pr.*, p.name AS property_name FROM prospects pr JOIN properties p ON p.id = pr.property_id WHERE pr.property_id IN (${ph}) AND pr.tour_at >= datetime('now', '-1 day') ORDER BY pr.tour_at LIMIT 50`).all(...ids),
+      forecast: marketing.vacancyForecast(ids), publicBaseUrl,
+    });
+  });
+  r.get('/leasing/policy/:pid', staffOnly, (req, res, next) => {
+    const pid = id(req.params.pid);
+    if (!R.manages(req.ax, pid)) return next();
+    res.render('ops/policy', { title: 'Screening criteria', policy: leasing.policy(pid), property: db.prepare('SELECT * FROM properties WHERE id = ?').get(pid), saved: req.query.saved === '1', publicBaseUrl });
+  });
+  r.post('/leasing/policy/:pid', staffOnly, wrap((req, res, next) => {
+    const pid = id(req.params.pid);
+    if (!R.manages(req.ax, pid)) return next();
+    leasing.savePolicy(pid, req.body);
+    res.redirect(303, `/app/leasing/policy/${pid}?saved=1`);
+  }));
+  r.get('/leasing/applications/:id', staffOnly, (req, res, next) => {
+    const a = R.get(req.ax, 'applications', id(req.params.id));
+    if (!a) return next();
+    const unit = a.unit_id ? db.prepare('SELECT * FROM units WHERE id = ?').get(a.unit_id) : null;
+    res.render('ops/application', {
+      title: `Application #${a.id}`, a, unit, policy: leasing.policy(a.property_id), evaluation: a.evaluation_json ? JSON.parse(a.evaluation_json) : leasing.evaluate(a.id),
+      screening: a.screening_json ? JSON.parse(a.screening_json) : {}, details: JSON.parse(a.details_json || '{}'), units: leasing.openUnits(a.property_id),
+      property: db.prepare('SELECT * FROM properties WHERE id = ?').get(a.property_id), canManage: R.manages(req.ax, a.property_id),
+    });
+  });
+  r.post('/leasing/applications/:id/:action(screening|decide|convert|unit|withdraw)', staffOnly, wrap((req, res, next) => {
+    const a = R.get(req.ax, 'applications', id(req.params.id));
+    if (!a || !R.manages(req.ax, a.property_id)) return next();
+    const act = req.params.action;
+    if (act === 'screening') leasing.recordScreening(a.id, req.body, req.ax);
+    else if (act === 'decide') leasing.decide(a.id, { decision: req.body.decision, reason: req.body.reason, conditions: req.body.conditions }, req.ax, { siteName });
+    else if (act === 'unit') { R.update(req.ax, 'applications', a.id, { unit_id: req.body.unit_id || null }, { source: 'form' }); leasing.evaluate(a.id); }
+    else if (act === 'withdraw') db.prepare("UPDATE applications SET status = 'withdrawn', updated_at = datetime('now') WHERE id = ? AND status NOT IN ('converted')").run(a.id);
+    else if (act === 'convert') {
+      const out = leasing.convertToLease(a.id, {
+        start_date: req.body.start_date, end_date: req.body.end_date || null, rent_cents: R.dollarsToCents(req.body.rent),
+        deposit_cents: req.body.deposit ? R.dollarsToCents(req.body.deposit) : 0, rent_due_day: Number(req.body.rent_due_day) || 1,
+      }, req.ax, { siteName });
+      for (const l of out.links) require('../lib/mailer').queue({ to: l.email, kind: 'signature_request', subject: 'Please sign your lease', body: `Hi ${l.name},\n\nYour lease is ready to review and sign:\n${publicBaseUrl}/sign/${l.token}\n\nThe link is personal; do not forward it.` });
+      const links = Buffer.from(JSON.stringify(out.links.map((l) => ({ name: l.name, role: l.role, url: `${publicBaseUrl}/sign/${l.token}` })))).toString('base64url');
+      return res.redirect(303, `/app/leases/${out.lease.id}/ledger?links=${links}`);
+    }
+    res.redirect(303, `/app/leasing/applications/${a.id}`);
+  }));
+
+  // ----------------------------------------------------------- Maintenance
+  r.get('/maintenance', staffOnly, (req, res) => {
+    const ids = managedIds(req.ax);
+    res.render('ops/maintenance', {
+      title: 'Maintenance', triage: maintenance.triageQueue(ids), board: maintenance.makeReadyBoard(ids), risk: maintenance.assetRisk(ids).slice(0, 15),
+      repeats: maintenance.repeatRepairs(ids), vendors: R.list(req.ax, 'vendors', { per_page: 100 }).data, done: req.query.done || '',
+      pmDue: ids.length ? db.prepare(`SELECT s.*, p.name AS property_name FROM pm_schedules s JOIN properties p ON p.id = s.property_id WHERE s.active = 1 AND s.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY s.next_due_on LIMIT 20`).all(...ids) : [],
+      anomalies: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: 'billing_anomaly' }),
+    });
+  });
+  r.post('/maintenance/triage/:wo', staffOnly, wrap(async (req, res, next) => {
+    const wo = R.get(req.ax, 'work_orders', id(req.params.wo));
+    if (!wo || !R.manages(req.ax, wo.property_id)) return next();
+    const t = db.prepare('SELECT * FROM work_order_triage WHERE work_order_id = ?').get(wo.id);
+    if (req.body.action === 'ai') await maintenance.triageAi(wo.id, req.ax.userId);
+    else if (req.body.action === 'accept' && t) {
+      R.update(req.ax, 'work_orders', wo.id, { category: t.category, priority: t.priority, ...(t.vendor_id && !wo.vendor_id ? { vendor_id: t.vendor_id } : {}) });
+      db.prepare("UPDATE work_order_triage SET decision = 'accepted' WHERE work_order_id = ?").run(wo.id);
+    } else if (req.body.action === 'dismiss') db.prepare("UPDATE work_order_triage SET decision = 'dismissed' WHERE work_order_id = ?").run(wo.id);
+    res.redirect(303, '/app/maintenance#triage');
+  }));
+  r.post('/maintenance/turn/:unit', staffOnly, wrap((req, res, next) => {
+    const unit = R.get(req.ax, 'units', id(req.params.unit));
+    if (!unit || !R.manages(req.ax, unit.property_id)) return next();
+    maintenance.startTurn(unit.id, req.ax.userId, /^\d{4}-\d{2}-\d{2}$/.test(req.body.due_on || '') ? req.body.due_on : null);
+    res.redirect(303, '/app/maintenance#board');
+  }));
+  r.post('/maintenance/turn-task/:id', staffOnly, wrap((req, res, next) => {
+    const t = R.get(req.ax, 'turn_tasks', id(req.params.id));
+    if (!t) return next();
+    R.update(req.ax, 'turn_tasks', t.id, { status: req.body.status });
+    const left = db.prepare("SELECT COUNT(*) AS n FROM turn_tasks WHERE unit_id = ? AND status != 'done'").get(t.unit_id).n;
+    if (left === 0) db.prepare("UPDATE units SET status = 'vacant', updated_at = datetime('now') WHERE id = ? AND status = 'make_ready'").run(t.unit_id);
+    res.redirect(303, '/app/maintenance#board');
+  }));
+  r.post('/maintenance/pm-run', staffOnly, wrap((req, res) => {
+    if (!req.ax.isAdmin) throw Object.assign(new Error('Preventive maintenance runs automatically every day; only admins run it by hand.'), { status: 403 });
+    res.redirect(303, `/app/maintenance?done=${encodeURIComponent(`${maintenance.runPm()} work order(s) created from PM schedules.`)}`);
+  }));
+  r.get('/work_orders/:id/bids/compare', (req, res, next) => {
+    const wo = R.get(req.ax, 'work_orders', id(req.params.id));
+    if (!wo || !R.manages(req.ax, wo.property_id)) return next();
+    res.render('ops/bids', { title: `Bids · ${wo.title}`, wo, bids: maintenance.compareBids(wo.id) });
+  });
+  r.post('/bids/:id/accept', wrap((req, res, next) => {
+    const b = R.get(req.ax, 'bids', id(req.params.id));
+    if (!b || !R.manages(req.ax, b.property_id)) return next();
+    maintenance.acceptBid(b.id, req.ax.userId);
+    res.redirect(303, `/app/work_orders/${b.work_order_id}`);
+  }));
+  r.get('/inspections/:id/checklist', (req, res, next) => {
+    const insp = R.get(req.ax, 'inspections', id(req.params.id));
+    if (!insp) return next();
+    res.render('ops/inspection', { title: `Inspection #${insp.id}`, insp, items: maintenance.inspectionItems(insp.id), canManage: R.manages(req.ax, insp.property_id), saved: req.query.saved || '' });
+  });
+  r.post('/inspections/:id/checklist', wrap((req, res, next) => {
+    const insp = R.get(req.ax, 'inspections', id(req.params.id));
+    if (!insp || !R.manages(req.ax, insp.property_id)) return next();
+    const items = maintenance.inspectionItems(insp.id).map((it) => ({ id: it.id, condition: req.body[`c_${it.id}`] || it.condition, notes: req.body[`n_${it.id}`] ?? it.notes }));
+    const opened = maintenance.saveInspection(insp.id, items, { createWorkOrders: Boolean(req.body.create_work_orders), userId: req.ax.userId });
+    if (req.body.complete) R.update(req.ax, 'inspections', insp.id, { status: 'completed' });
+    res.redirect(303, `/app/inspections/${insp.id}/checklist?saved=${opened}`);
+  }));
+
+  // ------------------------------------------------------------- Marketing
+  r.get('/marketing', staffOnly, (req, res) => {
+    const ids = managedIds(req.ax);
+    const listings = req.ax.isAdmin ? db.prepare("SELECT id, title FROM listings ORDER BY id DESC LIMIT 200").all() : db.prepare('SELECT id, title FROM listings WHERE owner_id = ? ORDER BY id DESC LIMIT 200').all(req.ax.userId);
+    res.render('ops/marketing', {
+      title: 'Marketing', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: req.query.feed || '',
+      chats: db.prepare(`SELECT c.*, l.title AS listing_title FROM chat_sessions c LEFT JOIN listings l ON l.id = c.listing_id ORDER BY c.last_at DESC LIMIT 20`).all()
+        .filter((c) => req.ax.isAdmin || !c.prospect_id || R.get(req.ax, 'prospects', c.prospect_id)),
+      units: ids.length ? db.prepare(`SELECT u.id, u.unit_number, p.name AS property_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY p.name, u.unit_number LIMIT 300`).all(...ids) : [],
+      result: null, check: null, pricing: null, publicBaseUrl,
+    });
+  });
+  r.post('/marketing/:tool(describe|check|price)', staffOnly, wrap(async (req, res) => {
+    const ids = managedIds(req.ax);
+    const tool = req.params.tool;
+    let result = null, check = null, pricing = null;
+    if (tool === 'describe') {
+      const l = db.prepare('SELECT * FROM listings WHERE id = ?').get(id(req.body.listing_id));
+      if (!l || (!req.ax.isAdmin && l.owner_id !== req.ax.userId)) throw Object.assign(new Error('Choose one of your listings.'), { status: 400 });
+      result = { listing: l, ...(await marketing.describe(l, { tone: req.body.tone, highlights: req.body.highlights, useAi: req.body.method !== 'template' }, req.ax.userId)) };
+      if (req.body.apply === '1') {
+        db.prepare("UPDATE listings SET title = ?, description = ? WHERE id = ?").run(String(req.body.title).slice(0, 200), String(req.body.description).slice(0, 10000), l.id);
+        return res.redirect(303, `/listings/${l.id}`);
+      }
+    } else if (tool === 'check') check = { text: String(req.body.text || '').slice(0, 20000), ...marketing.fairHousingCheck(req.body.text) };
+    else if (tool === 'price') {
+      const u = R.get(req.ax, 'units', id(req.body.unit_id));
+      if (!u || !ids.includes(u.property_id)) throw Object.assign(new Error('Choose a unit you manage.'), { status: 400 });
+      pricing = marketing.rentSuggestion(u.id);
+    }
+    const listings = req.ax.isAdmin ? db.prepare('SELECT id, title FROM listings ORDER BY id DESC LIMIT 200').all() : db.prepare('SELECT id, title FROM listings WHERE owner_id = ? ORDER BY id DESC LIMIT 200').all(req.ax.userId);
+    res.render('ops/marketing', {
+      title: 'Marketing', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: '', chats: [],
+      units: ids.length ? db.prepare(`SELECT u.id, u.unit_number, p.name AS property_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY p.name, u.unit_number LIMIT 300`).all(...ids) : [],
+      result, check, pricing, publicBaseUrl,
+    });
+  }));
+  r.post('/marketing/feeds', wrap((req, res) => {
+    if (!req.ax.isAdmin) throw Object.assign(new Error('Only admins create syndication feeds.'), { status: 403 });
+    if (req.body.revoke) { db.prepare("UPDATE ils_feeds SET revoked_at = datetime('now') WHERE id = ?").run(id(req.body.revoke)); return res.redirect(303, '/app/marketing#feeds'); }
+    const token = marketing.createFeed(req.body.name, req.ax.userId);
+    res.redirect(303, `/app/marketing?feed=${encodeURIComponent(token)}#feeds`);
+  }));
+  r.post('/listing-images/:id/tag', staffOnly, wrap(async (req, res, next) => {
+    const img = db.prepare('SELECT i.*, l.owner_id FROM listing_images i JOIN listings l ON l.id = i.listing_id WHERE i.id = ?').get(id(req.params.id));
+    if (!img || (!req.ax.isAdmin && img.owner_id !== req.ax.userId)) return next();
+    await marketing.tagPhoto(img.id, req.ax.userId);
+    res.redirect(303, `/listings/${img.listing_id}`);
+  }));
+  r.post('/listings/:id/tag-photos', staffOnly, wrap(async (req, res, next) => {
+    const l = db.prepare('SELECT * FROM listings WHERE id = ?').get(id(req.params.id));
+    if (!l || (!req.ax.isAdmin && l.owner_id !== req.ax.userId)) return next();
+    for (const img of db.prepare('SELECT id FROM listing_images WHERE listing_id = ? ORDER BY position LIMIT 20').all(l.id)) await marketing.tagPhoto(img.id, req.ax.userId);
+    res.redirect(303, '/app/marketing?done=tagged');
+  }));
+
+  // --------------------------------------------------------------- Reports
+  const renderReports = (req, res, extra = {}) => res.render('ops/reports', {
+    title: 'Reports', catalog: reports.catalog(req.ax), saved: reports.savedFor(req.ax.userId), result: null, definition: null, explanation: '', question: '', ...extra,
+  });
+  r.get('/reports', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    if (req.query.saved_id) {
+      const s = reports.getSaved(id(req.query.saved_id), req.ax.userId);
+      if (!s) return next();
+      const def = JSON.parse(s.definition_json);
+      const result = reports.run(def, req.ax);
+      if (req.query.format === 'csv') return res.type('text/csv').set('Content-Disposition', `attachment; filename="report-${s.id}.csv"`).send(reports.toCsv(result));
+      return renderReports(req, res, { result, definition: result.definition, explanation: s.name });
+    }
+    renderReports(req, res);
+  });
+  r.post('/reports', wrap(async (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    let definition, explanation = '', question = '';
+    if (req.body.mode === 'ask') {
+      question = String(req.body.question || '');
+      const q = await reports.fromQuestion(question, req.ax);
+      definition = q.definition; explanation = `${q.explanation} (${q.method === 'ai' ? 'written by AI' : 'keyword match'})`;
+    } else {
+      const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+      const filters = arr(req.body.f_column).map((c, i) => ({ column: c, op: arr(req.body.f_op)[i], value: arr(req.body.f_value)[i] })).filter((f) => f.column && f.value !== undefined && f.value !== '');
+      definition = {
+        dataset: req.body.dataset, columns: arr(req.body.columns), filters, group_by: req.body.group_by || null,
+        aggregates: req.body.agg_fn ? [{ fn: req.body.agg_fn, column: req.body.agg_fn === 'count' ? null : req.body.agg_column }] : [],
+        sort: req.body.sort_column ? { column: req.body.sort_column, dir: req.body.sort_dir } : null,
+      };
+      if (req.body.definition_json) definition = JSON.parse(req.body.definition_json);
+    }
+    const result = reports.run(definition, req.ax);
+    if (req.body.format === 'csv') return res.type('text/csv').set('Content-Disposition', 'attachment; filename="report.csv"').send(reports.toCsv(result));
+    if (req.body.save_name) {
+      reports.save(req.ax.userId, req.body.save_name, result.definition, req.body.schedule || 'none');
+      return res.redirect(303, '/app/reports');
+    }
+    renderReports(req, res, { result, definition: result.definition, explanation, question });
+  }));
+  r.post('/reports/:id/delete', (req, res) => {
+    db.prepare('DELETE FROM saved_reports WHERE id = ? AND user_id = ?').run(id(req.params.id), req.ax.userId);
+    res.redirect(303, '/app/reports');
+  });
+
+  // -------------------------------------------------------------- Insights
+  r.get('/insights', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const ids = reports.propertyIdsFor(req.ax);
+    const allowed = new Set(ids);
+    const filt = (rows) => (req.ax.isAdmin ? rows : rows.filter((x) => allowed.has(x.property_id)));
+    res.render('ops/insights', {
+      title: 'Insights', items: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: req.query.kind || null }), kind: req.query.kind || '',
+      delinquency: isStaff(req.ax) ? filt(insights.delinquencyScores()).slice(0, 20) : [], churn: isStaff(req.ax) ? filt(insights.churnScores()).slice(0, 20) : [],
+      lastScan: db.prepare("SELECT * FROM job_runs WHERE job = 'insights_scan' ORDER BY id DESC LIMIT 1").get(), done: req.query.done || '',
+    });
+  });
+  r.post('/insights/scan', staffOnly, wrap((req, res) => {
+    const out = insights.scan();
+    res.redirect(303, `/app/insights?done=${encodeURIComponent(`Scan finished: ${out.found} open item(s), ${out.resolved} resolved.`)}`);
+  }));
+  r.post('/insights/:id', staffOnly, (req, res, next) => {
+    const it = db.prepare('SELECT * FROM insights WHERE id = ?').get(id(req.params.id));
+    if (!it || !(req.ax.isAdmin || (it.property_id && R.manages(req.ax, it.property_id)))) return next();
+    db.prepare('UPDATE insights SET status = ? WHERE id = ?').run(req.body.status === 'open' ? 'open' : 'dismissed', it.id);
+    res.redirect(303, '/app/insights');
+  });
+
+  // ------------------------------------------------- Messages, notifications
+  r.get('/messages', (req, res) => {
+    const leases = isStaff(req.ax) ? leaseOptions(req.ax) : [];
+    res.render('ops/messages', { title: 'Messages', threads: notify.threadsFor(req.ax.userId), contacts: notify.contactsFor(req.ax), leases, draft: null, templates: Object.keys(aiTools.MESSAGE_TEMPLATES) });
+  });
+  r.post('/messages', wrap((req, res) => {
+    const allowed = new Set(notify.contactsFor(req.ax).map((c) => c.id));
+    const to = (Array.isArray(req.body.to) ? req.body.to : [req.body.to]).map(id).filter((x) => x && allowed.has(x));
+    const tid = notify.startThread({ subject: req.body.subject, fromUserId: req.ax.userId, toUserIds: to, body: req.body.body });
+    res.redirect(303, `/app/messages/${tid}`);
+  }));
+  r.post('/messages/draft', staffOnly, wrap(async (req, res) => {
+    const lease = R.get(req.ax, 'leases', id(req.body.lease_id));
+    if (!lease) throw Object.assign(new Error('Choose a lease.'), { status: 400 });
+    const me = db.prepare('SELECT display_name FROM users WHERE id = ?').get(req.ax.userId).display_name;
+    const draft = await aiTools.draftMessage({ leaseId: lease.id, purpose: req.body.purpose, notes: req.body.notes, ax: req.ax, senderName: me });
+    res.render('ops/messages', {
+      title: 'Messages', threads: notify.threadsFor(req.ax.userId), contacts: notify.contactsFor(req.ax),
+      leases: leaseOptions(req.ax), draft: { ...draft, purpose: req.body.purpose, lease_id: lease.id }, templates: Object.keys(aiTools.MESSAGE_TEMPLATES),
+    });
+  }));
+  r.get('/messages/:id', (req, res, next) => {
+    const t = notify.thread(id(req.params.id), req.ax.userId);
+    if (!t) return next();
+    res.render('ops/thread', { title: t.subject, t });
+  });
+  r.post('/messages/:id', wrap((req, res, next) => {
+    if (!notify.reply(id(req.params.id), req.ax.userId, req.body.body)) return next();
+    res.redirect(303, `/app/messages/${req.params.id}`);
+  }));
+  r.get('/notifications', (req, res) => {
+    const rows = notify.list(req.ax.userId);
+    res.render('ops/notifications', { title: 'Notifications', rows });
+  });
+  r.post('/notifications/read', (req, res) => {
+    notify.markRead(req.ax.userId, id(req.body.id));
+    const n = req.body.id ? db.prepare('SELECT link FROM notifications WHERE id = ? AND user_id = ?').get(id(req.body.id), req.ax.userId) : null;
+    res.redirect(303, n?.link && n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/app/notifications');
+  });
+
+  // ---------------------------------------------------------------- Portal
+  r.get('/portal', (req, res) => {
+    const ax = req.ax;
+    const leases = ax.roles.has('resident') ? db.prepare(`SELECT l.*, u.unit_number, p.name AS property_name FROM leases l JOIN units u ON u.id = l.unit_id JOIN properties p ON p.id = u.property_id
+      WHERE l.id IN (SELECT lr.lease_id FROM lease_residents lr JOIN residents r ON r.id = lr.resident_id WHERE r.user_id = ?) ORDER BY l.start_date DESC`).all(ax.userId)
+      .map((l) => ({ ...l, balance: accounting.leaseBalance(l.id), open: accounting.openCharges(l.id), ledger: accounting.leaseLedger(l.id).slice(-12).reverse(), signature: leasing.signatureStatus('lease', l.id), insurance: db.prepare('SELECT * FROM insurance_policies WHERE lease_id = ? ORDER BY expires_on DESC LIMIT 1').get(l.id) })) : [];
+    const resident = leases.length ? {
+      workOrders: R.list(ax, 'work_orders', { per_page: 10 }).data,
+      announcements: R.list(ax, 'announcements', { per_page: 5 }).data,
+    } : null;
+    const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
+    const vendor = ax.roles.has('vendor') ? {
+      jobs: R.list(ax, 'work_orders', { per_page: 50 }).data.filter((w) => !['completed', 'cancelled'].includes(w.status)),
+      bills: R.list(ax, 'bills', { per_page: 20 }).data, bids: R.list(ax, 'bids', { per_page: 20 }).data,
+      vendorIds: db.prepare('SELECT id, company_name FROM vendors WHERE user_id = ?').all(ax.userId),
+    } : null;
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1' });
+  });
+  r.post('/portal/pay', wrap(async (req, res, next) => {
+    const lease = R.get(req.ax, 'leases', id(req.body.lease_id));
+    if (!lease || !req.ax.roles.has('resident')) return next();
+    const amount = R.dollarsToCents(req.body.amount);
+    const url = await platform.startCheckout({ leaseId: lease.id, userId: req.ax.userId, amountCents: amount, publicBaseUrl });
+    res.redirect(303, url);
+  }));
+
+  // ---------------------------------------------------------- Integrations
+  r.get('/integrations', (req, res) => {
+    res.render('ops/integrations', {
+      title: 'Integrations', tokens: platform.tokensFor(req.ax.userId), newToken: req.query.token || '', newSecret: req.query.secret || '',
+      webhooks: req.ax.isAdmin ? platform.webhooks() : [], aiSettings: ai.settings(), aiUsage: req.ax.isAdmin ? ai.usageSummary(30) : [],
+      stripe: platform.stripeEnabled(), smtp: Boolean(process.env.SMTP_URL), outbox: require('../lib/mailer').pending(),
+      jobs: req.ax.isAdmin ? jobs.recent(25) : [], publicBaseUrl, events: R.ENUMS.wf_event.concat(['bill.approved', 'bill.paid']),
+    });
+  });
+  r.post('/integrations/tokens', wrap((req, res) => {
+    if (req.body.revoke) { platform.revokeToken(req.ax.userId, id(req.body.revoke)); return res.redirect(303, '/app/integrations'); }
+    const token = platform.createToken(req.ax.userId, { name: req.body.name, scope: req.body.scope, days: req.body.days });
+    res.redirect(303, `/app/integrations?token=${encodeURIComponent(token)}#tokens`);
+  }));
+  r.post('/integrations/webhooks', wrap((req, res) => {
+    if (!req.ax.isAdmin) throw Object.assign(new Error('Only admins manage webhooks.'), { status: 403 });
+    if (req.body.toggle) { db.prepare('UPDATE webhook_subscriptions SET active = 1 - active WHERE id = ?').run(id(req.body.toggle)); return res.redirect(303, '/app/integrations#webhooks'); }
+    if (req.body.remove) { db.prepare('DELETE FROM webhook_subscriptions WHERE id = ?').run(id(req.body.remove)); return res.redirect(303, '/app/integrations#webhooks'); }
+    const secret = platform.addWebhook(req.ax.userId, { url: req.body.url, events: req.body.events });
+    res.redirect(303, `/app/integrations?secret=${encodeURIComponent(secret)}#webhooks`);
+  }));
+  r.post('/integrations/jobs', wrap(async (req, res) => {
+    if (!req.ax.isAdmin) throw Object.assign(new Error('Only admins run jobs by hand.'), { status: 403 });
+    await jobs.daily({ force: true });
+    await jobs.frequent();
+    res.redirect(303, '/app/integrations#jobs');
+  }));
+
+  return r;
+};
+
+/** Active leases the user can see, labelled with property and unit. */
+function leaseOptions(ax) {
+  const rows = R.list(ax, 'leases', { status: 'active', per_page: 100 }).data;
+  const q = db.prepare('SELECT u.unit_number, p.name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.id = ?');
+  return rows.map((l) => { const u = q.get(l.unit_id); return { ...l, unit_label: u ? `${u.name} · ${u.unit_number}` : `unit ${l.unit_id}` }; });
+}
+
+/** Which hub pages a user's roles open. */
+function hubsFor(ax) {
+  const staff = isStaff(ax);
+  const out = [];
+  if (staff || ax.roles.has('owner')) out.push(['/app/dashboard', 'KPI dashboard']);
+  if (ax.roles.has('resident') || ax.roles.has('owner') || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
+  if (staff) out.push(['/app/accounting', 'Accounting'], ['/app/leasing', 'Leasing'], ['/app/maintenance', 'Maintenance'], ['/app/marketing', 'Marketing']);
+  if (staff || ax.roles.has('owner')) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights'], ['/app/accounting/statements', 'Statements']);
+  if (staff || ax.roles.has('owner')) out.push(['/app/accounting/owner-statement', 'Owner statements']);
+  out.push(['/app/messages', 'Messages'], ['/app/notifications', 'Notifications'], ['/app/approvals', 'Approvals'], ['/app/integrations', 'API & integrations']);
+  return out;
+}
+module.exports.hubsFor = hubsFor;
+module.exports.managedIds = managedIds;

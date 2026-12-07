@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<% const { signer, request } = found; %>
+<section class="container section narrow">
+  <h1><%= request.title %></h1>
+  <% if (done) { %><div class="alert alert-success">Signed. <%= completed ? 'Everyone has signed; the lease is complete.' : 'We will email you when everyone has signed.' %></div><% } %>
+  <% if (errors.length) { %><div class="alert alert-error"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+  <p class="small muted">Signers: <%= others.map(o => `${o.name} (${o.role}${o.signed_at ? ', signed' : ''})`).join(' · ') %></p>
+  <article class="panel doc"><pre class="doc-text"><%= request.document_text %></pre></article>
+  <p class="small muted">Document fingerprint (SHA-256): <code><%= request.document_sha256.slice(0, 16) %>…</code></p>
+  <% if (signer.signed_at) { %>
+    <p>You signed as <strong><%= signer.signed_name %></strong> on <%= signer.signed_at %> UTC.</p>
+  <% } else if (request.status === 'pending') { %>
+  <form class="form panel" method="post">
+    <input type="hidden" name="document_sha256" value="<%= request.document_sha256 %>">
+    <label class="check"><input type="checkbox" name="consent" value="1" required> I agree to sign electronically. My typed name is my signature and has the same effect as signing on paper. I can ask for a paper copy.</label>
+    <label>Type your full name: <strong><%= signer.name %></strong> <input name="signed_name" required autocomplete="name" maxlength="120"></label>
+    <button class="btn">Sign</button>
+  </form>
+  <p class="small muted">We record the time, your IP address and browser with your signature.</p>
+  <% } else { %><p>This document is no longer open for signing.</p><% } %>
+</section>
+<%- include('../partials/foot') %>

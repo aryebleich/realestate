@@ -1,0 +1,5 @@
+<%- include('../app/_open') %>
+<h1><%= title %></h1>
+<div class="alert alert-error"><% (errors.length ? errors : [message]).forEach(e => { %><div><%= e %></div><% }) %></div>
+<p><a class="btn btn-ghost" href="<%= back && back.startsWith('/') && !back.startsWith('//') ? back : '/app' %>">← Go back</a></p>
+<%- include('../app/_close') %>

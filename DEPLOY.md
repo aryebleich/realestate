@@ -177,3 +177,18 @@ repository **secrets** (`MLS_CLIENT_ID`, `MLS_CLIENT_SECRET` or `MLS_ACCESS_TOKE
 `MLS_WEBHOOK_SECRET`) and the rest as **variables** (`MLS_PROVIDER`, `MLS_NAME`, `MLS_BOARD`,
 `MLS_BASE_URL`, `MLS_DATASET`, `MLS_TOKEN_URL`, `MLS_SCOPE`, `MLS_SYNC_MINUTES`,
 `MLS_FULL_SYNC_DAYS`), then run the deploy again. Details: [docs/MLS.md](docs/MLS.md).
+
+## Operations features (optional)
+
+Everything works without these; each one switches on when its settings are present.
+Add them in GitHub under **Settings → Secrets and variables → Actions**, then redeploy.
+
+- **Secrets:** `ANTHROPIC_API_KEY` (AI features), `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+  (online rent payments; in Stripe, point a webhook at `https://YOUR-SITE/webhooks/stripe` for the
+  `checkout.session.*` events), `SMTP_URL` (email, e.g. `smtps://user:password@smtp.example.com:465`).
+- **Variables:** `MAIL_FROM`, `ANTHROPIC_MODEL`, `AI_PROVIDER` (`off` to disable AI), `JOBS` (`off`
+  to stop scheduled jobs).
+
+The site's status of each service is on **API & integrations** in the workspace. See
+[docs/OPERATIONS.md](docs/OPERATIONS.md) for what each feature does and what to review before using it.
+

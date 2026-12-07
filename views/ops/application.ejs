@@ -1,0 +1,66 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/leasing">Leasing</a> · <%= property.name %></p>
+<div class="app-head"><h1><%= a.first_name %> <%= a.last_name %></h1><span class="pill pill-pending"><%= a.status %></span></div>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Application</h2>
+    <dl class="facts-list">
+      <dt>email</dt><dd><%= a.email %></dd><dt>phone</dt><dd><%= a.phone || '—' %></dd><dt>current address</dt><dd><%= a.current_address || '—' %></dd>
+      <dt>employer</dt><dd><%= a.employer || '—' %></dd><dt>monthly income</dt><dd><%= usd(a.monthly_income_cents) %></dd><dt>move-in</dt><dd><%= a.requested_move_in || '—' %></dd>
+      <dt>occupants</dt><dd><%= a.occupants %></dd><dt>pets</dt><dd><%= a.pets || 'none' %></dd><dt>references</dt><dd><%= details.references || '—' %></dd><dt>notes</dt><dd><%= details.notes || '—' %></dd>
+      <dt>consent</dt><dd><%= a.consent_at %> UTC</dd><dt>unit</dt><dd><%= unit ? unit.unit_number + ' (' + usd(unit.market_rent_cents) + ')' : 'not chosen' %></dd>
+    </dl>
+    <% if (canManage && !['converted', 'withdrawn'].includes(a.status)) { %>
+    <form class="inline-form" method="post" action="/app/leasing/applications/<%= a.id %>/unit">
+      <select name="unit_id" aria-label="Unit"><option value="">No unit</option><% units.forEach(u => { %><option value="<%= u.id %>" <%= a.unit_id === u.id ? 'selected' : '' %>><%= u.unit_number %> · <%= usd(u.market_rent_cents) %></option><% }) %></select>
+      <button class="btn btn-small btn-ghost">Set unit</button>
+    </form>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Criteria check</h2>
+    <p class="muted small">A checklist against this property's written criteria. It does not decide; a person does.</p>
+    <ul class="plain-list"><% evaluation.checks.forEach(c => { %><li><span class="pill <%= c.result === 'pass' ? '' : c.result === 'fail' ? 'pill-danger' : 'pill-pending' %>"><%= c.result === 'pass' ? '✓ meets' : c.result === 'fail' ? '✗ does not meet' : '? needs info' %></span> <%= c.criterion %> <span class="muted small"><%= c.detail %></span></li><% }) %></ul>
+    <% if (!evaluation.checks.length) { %><p class="muted">No criteria set. <a href="/app/leasing/policy/<%= a.property_id %>">Set criteria</a>.</p><% } %>
+    <% if (canManage && ['submitted', 'screening', 'review'].includes(a.status)) { %>
+    <h3>Screening results</h3>
+    <form class="form" method="post" action="/app/leasing/applications/<%= a.id %>/screening">
+      <label>Credit score <input name="credit_score" inputmode="numeric" value="<%= screening.credit_score ?? '' %>"></label>
+      <label>Eviction judgments in the lookback period <input name="evictions_in_lookback" inputmode="numeric" value="<%= screening.evictions_in_lookback ?? '' %>"></label>
+      <label class="check"><input type="checkbox" name="income_verified" value="1" <%= screening.income_verified ? 'checked' : '' %>> Income verified (pay stubs, offer letter or bank statements)</label>
+      <label class="check"><input type="checkbox" name="identity_verified" value="1" <%= screening.identity_verified ? 'checked' : '' %>> Identity verified</label>
+      <label>Screening report reference <input name="report_reference" value="<%= screening.report_reference || '' %>" maxlength="120"></label>
+      <button class="btn btn-small">Save results</button>
+    </form>
+    <p class="muted small">Get reports from a consumer reporting agency with the applicant's consent (FCRA). No provider is connected yet, so enter results here.</p>
+    <% } %>
+  </section>
+</div>
+<% if (canManage && ['submitted', 'screening', 'review'].includes(a.status)) { %>
+<section class="panel mt">
+  <h2>Decision</h2>
+  <form class="form" method="post" action="/app/leasing/applications/<%= a.id %>/decide">
+    <label>Reason (required to deny; sent in the adverse action notice) <input name="reason" maxlength="1000"></label>
+    <label>Conditions, if approving with conditions (e.g. a larger deposit or a cosigner) <input name="conditions" maxlength="500"></label>
+    <div class="quick"><button class="btn" name="decision" value="approved">Approve</button><button class="btn btn-ghost danger" name="decision" value="denied">Deny</button></div>
+  </form>
+  <p class="muted small">Denials and conditional approvals send an adverse action notice with the applicant's FCRA rights.</p>
+</section>
+<% } %>
+<% if (canManage && a.status === 'approved') { %>
+<section class="panel mt">
+  <h2>Create the lease</h2>
+  <form class="form" method="post" action="/app/leasing/applications/<%= a.id %>/convert">
+    <label>Start date <input type="date" name="start_date" required value="<%= a.requested_move_in || '' %>"></label>
+    <label>End date <input type="date" name="end_date"></label>
+    <label>Monthly rent <input name="rent" required value="<%= unit && unit.market_rent_cents ? (unit.market_rent_cents / 100).toFixed(2) : '' %>"></label>
+    <label>Security deposit <input name="deposit" value=""></label>
+    <label>Rent due day <input name="rent_due_day" type="number" min="1" max="28" value="1"></label>
+    <button class="btn">Create lease and send for signature</button>
+  </form>
+  <p class="muted small">Creates the resident, a draft lease from the template, the deposit charge, and personal signing links.</p>
+</section>
+<% } %>
+<% if (a.lease_id) { %><p><a class="btn btn-ghost" href="/app/leases/<%= a.lease_id %>/ledger">Open lease #<%= a.lease_id %> →</a></p><% } %>
+<% if (canManage && !['converted', 'withdrawn', 'denied'].includes(a.status)) { %><form method="post" action="/app/leasing/applications/<%= a.id %>/withdraw" class="confirm" data-confirm="Mark as withdrawn by the applicant?"><button class="link">Applicant withdrew</button></form><% } %>
+<%- include('../app/_close') %>

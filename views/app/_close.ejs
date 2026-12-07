@@ -2,6 +2,12 @@
 </div>
 <nav class="app-tabbar" aria-label="Workspace">
   <a href="/app" class="<%= path === '/app' ? 'active' : '' %>"><span aria-hidden="true">◎</span>Overview</a>
+  <% if (typeof hubs !== 'undefined' && hubs.some(([h]) => h === '/app/portal') && !(ax.isAdmin || ax.roles.has('property_manager'))) { %>
+    <a href="/app/portal" class="<%= path === '/app/portal' ? 'active' : '' %>"><span aria-hidden="true">☰</span>Portal</a>
+  <% } %>
+  <% if (typeof hubs !== 'undefined') { %>
+    <a href="/app/messages" class="<%= path.startsWith('/app/messages') ? 'active' : '' %>"><span aria-hidden="true">✉</span>Messages</a>
+  <% } %>
   <% [['properties','⌂','Properties'],['leases','✎','Leases'],['work_orders','⚒','Repairs'],['payments','$','Payments']].forEach(([n, icon, label]) => { %>
     <% if (nav.some(([, names]) => names.includes(n))) { %>
       <a href="/app/<%= n %>" class="<%= path.startsWith('/app/' + n) ? 'active' : '' %>"><span aria-hidden="true"><%= icon %></span><%= label %></a>

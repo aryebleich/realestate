@@ -1,0 +1,7 @@
+<div class="fh-check">
+<% if (check.ok) { %><p class="small"><span class="pill">✓ no flagged phrases</span></p><% } else { %>
+  <p class="small"><span class="pill pill-danger"><%= check.findings.length %> phrase(s) to review</span></p>
+  <ul class="small"><% check.findings.forEach(f => { %><li><strong>“<%= f.phrase %>”</strong> (<%= f.protected_class %>): <%= f.advice %></li><% }) %></ul>
+<% } %>
+<p class="muted small"><%= check.notice %></p>
+</div>

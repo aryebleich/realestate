@@ -2,6 +2,12 @@
 <div class="app-shell">
   <aside class="app-side" aria-label="Workspace">
     <a class="app-side-link <%= path === '/app' ? 'active' : '' %>" href="/app">Overview</a>
+    <% if (typeof hubs !== 'undefined' && hubs.length) { %>
+      <div class="app-side-group">Workspaces</div>
+      <% hubs.forEach(([href, label]) => { %>
+        <a class="app-side-link <%= path === href.replace(/^\/app/, '/app') && (path === href || path.startsWith(href + '/')) ? 'active' : '' %>" href="<%= href %>"><%= label %><% if (href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a>
+      <% }) %>
+    <% } %>
     <% nav.forEach(([group, names]) => { %>
       <div class="app-side-group"><%= group %></div>
       <% names.forEach(n => { const d = R.getDef(n); %>

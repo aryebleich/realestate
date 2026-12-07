@@ -1,0 +1,55 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>Accounting</h1>
+  <div class="quick"><a class="btn btn-small" href="/app/bills/new">+ Bill</a><a class="btn btn-small btn-ghost" href="/app/payments/new">+ Payment</a><a class="btn btn-small btn-ghost" href="/app/accounting/statements">Statements</a><a class="btn btn-small btn-ghost" href="/app/accounting/owner-statement">Owner statements</a><a class="btn btn-small btn-ghost" href="/app/accounting/1099">1099s</a></div>
+</div>
+<% if (done) { %><div class="alert alert-success"><%= done %></div><% } %>
+<p class="muted small">Double-entry ledger: rent posts automatically each month (prorated for partial months), late fees after each property's grace period, and every payment is applied to the oldest open charges. Entries are never edited; corrections are reversals.</p>
+
+<section class="panel">
+  <h2>Receivables aging</h2>
+  <% if (aging.length) { %>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Lease</th><th>Residents</th><th>Current</th><th>1–30</th><th>31–60</th><th>61–90</th><th>90+</th><th>Total</th></tr></thead><tbody>
+    <% aging.forEach(a => { %><tr><td data-label="Lease"><a href="/app/leases/<%= a.lease_id %>/ledger"><%= a.property_name %> · <%= a.unit_number %></a></td><td data-label="Residents"><%= a.residents || '—' %></td>
+      <td data-label="Current"><%= usd(a.current) %></td><td data-label="1–30"><%= usd(a.d30) %></td><td data-label="31–60"><%= usd(a.d60) %></td><td data-label="61–90"><%= usd(a.d90) %></td><td data-label="90+"><%= usd(a.over90) %></td><td data-label="Total"><strong><%= usd(a.total) %></strong></td></tr><% }) %>
+  </tbody></table></div>
+  <% } else { %><p class="muted">No open balances.</p><% } %>
+</section>
+
+<section class="panel mt">
+  <h2>Payables</h2>
+  <% if (bills.length) { %>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Bill</th><th>Property</th><th>Vendor</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead><tbody>
+    <% bills.forEach(b => { %><tr><td data-label="Bill"><a href="/app/bills/<%= b.id %>">#<%= b.id %> <%= b.invoice_number %></a></td><td data-label="Property"><%= b.property_name %></td><td data-label="Vendor"><%= b.company_name || '—' %></td><td data-label="Amount"><%= usd(b.amount_cents) %></td><td data-label="Due"><%= b.due_date || '—' %></td><td data-label="Status"><span class="pill <%= b.status === 'approved' ? '' : 'pill-pending' %>"><%= b.status.replace('_', ' ') %></span></td></tr><% }) %>
+  </tbody></table></div>
+  <% } else { %><p class="muted">No bills waiting.</p><% } %>
+  <% if (aiEnabled && props.length) { %>
+  <form class="inline-form mt" method="post" action="/app/bills/extract" enctype="multipart/form-data">
+    <strong>Read an invoice with AI:</strong>
+    <select name="property_id" required aria-label="Property"><% props.forEach(p => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select>
+    <input type="file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp" required aria-label="Invoice file">
+    <button class="btn btn-small" type="submit">Create draft bill</button>
+    <span class="muted small">You review the draft before it is submitted.</span>
+  </form>
+  <% } %>
+</section>
+
+<div class="detail-grid mt">
+  <section class="panel">
+    <h2>Bank accounts</h2>
+    <% if (banks.length) { %><ul class="people"><% banks.forEach(b => { %><li><a href="/app/bank_accounts/<%= b.id %>/reconcile"><strong><%= b.name %></strong></a> <span class="muted small"><%= b.institution %> <%= b.last4 ? '····' + b.last4 : '' %></span></li><% }) %></ul><% } else { %><p class="muted">No bank accounts yet.</p><% } %>
+    <a class="btn btn-small btn-ghost" href="/app/bank_accounts/new">+ Bank account</a>
+  </section>
+  <section class="panel">
+    <h2>Billing runs</h2>
+    <p class="muted small">These run automatically every day.<% if (!stripe) { %> Online rent payments turn on when the payment provider keys are added (see Integrations).<% } %></p>
+    <% if (ax.isAdmin) { %>
+    <div class="quick">
+      <form method="post" action="/app/accounting/run"><input type="hidden" name="job" value="rent"><button class="btn btn-small">Post rent now</button></form>
+      <form method="post" action="/app/accounting/run"><input type="hidden" name="job" value="late"><button class="btn btn-small btn-ghost">Apply late fees</button></form>
+      <form method="post" action="/app/accounting/run"><input type="hidden" name="job" value="reminders"><button class="btn btn-small btn-ghost">Send reminders</button></form>
+    </div>
+    <% } %>
+    <% if (lastJobs.length) { %><ul class="small muted"><% lastJobs.forEach(j => { %><li><%= j.job.replace('_', ' ') %>: <%= j.status %> at <%= j.started_at %> (<%= j.detail %>)</li><% }) %></ul><% } %>
+  </section>
+</div>
+<%- include('../app/_close') %>

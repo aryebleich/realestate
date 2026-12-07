@@ -1,0 +1,9 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>Notifications</h1><% if (rows.some(n => !n.read_at)) { %><form method="post" action="/app/notifications/read"><button class="btn btn-small btn-ghost">Mark all read</button></form><% } %></div>
+<section class="panel">
+<% if (rows.length) { %><ul class="insight-list"><% rows.forEach(n => { %><li class="<%= n.read_at ? 'muted' : '' %>">
+  <form class="inline-form" method="post" action="/app/notifications/read"><input type="hidden" name="id" value="<%= n.id %>"><button class="link"><strong><%= n.title %></strong></button></form>
+  <% if (n.body) { %><div class="small"><%= n.body %></div><% } %><div class="small muted"><%= n.created_at %><%= n.read_at ? '' : ' · new' %></div></li><% }) %></ul>
+<% } else { %><p class="muted">Nothing yet.</p><% } %>
+</section>
+<%- include('../app/_close') %>

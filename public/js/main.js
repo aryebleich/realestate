@@ -26,6 +26,19 @@
     requestAnimationFrame(function () { el.style.width = pct + '%'; });
   });
 
+  // Selects that save on change
+  document.querySelectorAll('select.autosubmit').forEach(function (sel) {
+    sel.addEventListener('change', function () { sel.form.submit(); });
+  });
+
+  // Report writer: show the columns of the chosen dataset
+  var ds = document.getElementById('ds');
+  if (ds) {
+    ds.addEventListener('change', function () {
+      document.querySelectorAll('.ds-cols').forEach(function (fs) { var on = fs.dataset.ds === ds.value; fs.hidden = !on; fs.disabled = !on; });
+    });
+  }
+
   // Confirm before destructive admin actions
   document.querySelectorAll('form.confirm').forEach(function (form) {
     form.addEventListener('submit', function (e) {

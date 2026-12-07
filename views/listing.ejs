@@ -52,6 +52,15 @@
       <h3>Interested? Contact an agent</h3>
       <%- include('partials/inquiry-form', { defaultMessage: `Hi, I'm interested in "${listing.title}". Please get in touch.` }) %>
     </aside>
+    <% if (listing.status === 'active') { %>
+    <aside class="panel chat-box" id="chat" data-listing="<%= listing.id %>" hidden>
+      <h3>Questions? Chat with us</h3>
+      <ol class="chat-log" aria-live="polite"></ol>
+      <form class="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" maxlength="1000" autocomplete="off" placeholder="Is parking included?" required><button class="btn btn-small">Send</button></form>
+      <p class="small muted">Answers come from an automated assistant using this listing's details; our team follows up on anything else. Don't share sensitive information here.</p>
+    </aside>
+    <script src="/js/chat.js" defer></script>
+    <% } %>
   </div>
 
   <% if (similar.length) { %>

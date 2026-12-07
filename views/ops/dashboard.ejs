@@ -1,0 +1,38 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>KPI dashboard</h1><a class="btn btn-ghost btn-small" href="/app/reports">Report writer →</a></div>
+<p class="muted small">Live figures for the properties you can see. Collections are for charges due in <%= k.month %>.</p>
+<div class="kpis">
+  <div class="kpi panel"><strong><%= k.occupancy_pct === null ? '—' : k.occupancy_pct + '%' %></strong><span>Occupancy (<%= k.occupied %> of <%= k.units %> units)</span></div>
+  <div class="kpi panel"><strong><%= k.collection_rate_pct === null ? '—' : k.collection_rate_pct + '%' %></strong><span>Collected of <%= usd(k.billed_cents) %> billed this month</span></div>
+  <a class="kpi panel" href="/app/accounting"><strong><%= usd(k.delinquent_cents) %></strong><span>Past due (<%= k.delinquent_leases %> leases)</span></a>
+  <a class="kpi panel" href="/app/maintenance"><strong><%= k.open_work_orders %></strong><span>Open work orders<% if (k.emergencies) { %> · <%= k.emergencies %> emergency<% } %></span></a>
+  <div class="kpi panel"><strong><%= k.avg_days_to_complete === null ? '—' : k.avg_days_to_complete %></strong><span>Avg days to complete (90 days)</span></div>
+  <a class="kpi panel" href="/app/leases?status=active"><strong><%= k.expiring_60 %></strong><span>Leases ending in 60 days</span></a>
+  <a class="kpi panel" href="/app/leasing"><strong><%= k.leads_30 %></strong><span>New leads (30 days), <%= k.leased_30 %> leased</span></a>
+  <a class="kpi panel" href="/app/bills"><strong><%= usd(k.ap_pending_cents) %></strong><span>Payables waiting (<%= k.ap_pending %>)</span></a>
+</div>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Income and expenses</h2>
+    <p class="muted small">Ledger totals by month, last 12 months.</p>
+    <figure class="viz" data-title="Income and expenses by month" data-chart="<%= JSON.stringify(financeChart) %>"></figure>
+    <details><summary>Table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Net operating income</th></tr></thead><tbody>
+      <% k.finance.forEach(m => { %><tr><td><%= m.month %></td><td><%= usd(m.income) %></td><td><%= usd(m.expenses) %></td><td><%= usd(m.noi) %></td></tr><% }) %>
+    </tbody></table></div></details>
+  </section>
+  <section class="panel">
+    <h2>Work orders</h2>
+    <p class="muted small">Opened and completed by month.</p>
+    <figure class="viz" data-title="Work orders opened and completed by month" data-chart="<%= JSON.stringify(woChart) %>"></figure>
+    <details><summary>Table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th>Opened</th><th>Completed</th></tr></thead><tbody>
+      <% k.workOrders.forEach(m => { %><tr><td><%= m.month %></td><td><%= m.opened %></td><td><%= m.completed %></td></tr><% }) %>
+    </tbody></table></div></details>
+  </section>
+</div>
+<section class="panel mt">
+  <div class="app-head"><h2>Needs attention</h2><a class="small" href="/app/insights">All insights →</a></div>
+  <% if (insights.length) { %><ul class="insight-list"><% insights.forEach(i => { %><li><span class="pill <%= i.severity === 'high' ? 'pill-danger' : i.severity === 'warn' ? 'pill-pending' : 'pill-sold' %>"><%= i.severity === 'high' ? '! high' : i.severity === 'warn' ? '▲ check' : 'i info' %></span> <%= i.title %></li><% }) %></ul>
+  <% } else { %><p class="muted">Nothing flagged. Insights are refreshed daily.</p><% } %>
+</section>
+<script src="/js/charts.js" defer></script>
+<%- include('../app/_close') %>

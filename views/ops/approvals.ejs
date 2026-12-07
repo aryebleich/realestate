@@ -1,0 +1,15 @@
+<%- include('../app/_open') %>
+<h1>Approvals</h1>
+<p class="muted small">Items held by workflow rules (Settings → Workflow rules) until someone with the right role decides.</p>
+<% if (rows.length) { rows.forEach(a => { %>
+  <section class="panel mt">
+    <p><strong><%= a.reason %></strong> <span class="pill pill-pending">needs <%= a.approver_role.replace('_', ' ') %></span> <span class="muted small"><%= a.property_name || '' %> · <%= a.created_at %> UTC</span></p>
+    <% if (a.bill) { %><p><a href="/app/bills/<%= a.bill.id %>">Bill #<%= a.bill.id %></a>: <%= usd(a.bill.amount_cents) %> <%= a.bill.description %></p><% } else { %><p><%= a.entity_type %> #<%= a.entity_id %></p><% } %>
+    <form class="inline-form" method="post" action="/app/approvals/<%= a.id %>">
+      <input name="note" placeholder="Note (optional)" maxlength="500" aria-label="Note">
+      <button class="btn btn-small" name="decision" value="approve">Approve</button>
+      <button class="btn btn-small btn-ghost danger" name="decision" value="reject">Reject</button>
+    </form>
+  </section>
+<% }) } else { %><p class="muted">Nothing is waiting for you.</p><% } %>
+<%- include('../app/_close') %>

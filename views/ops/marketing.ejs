@@ -1,0 +1,52 @@
+<%- include('../app/_open') %>
+<h1>Marketing</h1>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Listing description</h2>
+    <form class="form" method="post" action="/app/marketing/describe">
+      <label>Listing <select name="listing_id" required><% listings.forEach(l => { %><option value="<%= l.id %>" <%= result && result.listing.id === l.id ? 'selected' : '' %>><%= l.title %></option><% }) %></select></label>
+      <label>Tone <select name="tone"><option>warm</option><option>concise</option><option>luxury</option><option>family</option></select></label>
+      <label>Highlights to mention <input name="highlights" maxlength="300" placeholder="renovated kitchen, near the park"></label>
+      <% if (aiEnabled) { %><label class="check"><input type="radio" name="method" value="ai" checked> Write with AI</label><label class="check"><input type="radio" name="method" value="template"> Use the template</label><% } else { %><input type="hidden" name="method" value="template"><p class="muted small">AI is off; the template uses the listing's facts.</p><% } %>
+      <button class="btn btn-small">Draft</button>
+    </form>
+    <% if (result) { %>
+    <form class="form mt" method="post" action="/app/marketing/describe">
+      <input type="hidden" name="listing_id" value="<%= result.listing.id %>"><input type="hidden" name="apply" value="1">
+      <label>Title <input name="title" value="<%= result.title %>" maxlength="200"></label>
+      <label>Description <textarea name="description" rows="8"><%= result.description %></textarea></label>
+      <p class="small muted">Drafted by <%= result.method === 'ai' ? 'AI' : 'template' %>. Read it before publishing.</p>
+      <%- include('_fhcheck', { check: result.check }) %>
+      <button class="btn btn-small">Save to the listing</button>
+    </form>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Fair-housing check</h2>
+    <form class="form" method="post" action="/app/marketing/check"><label>Ad or message text <textarea name="text" rows="6" required><%= check ? check.text : '' %></textarea></label><button class="btn btn-small">Check</button></form>
+    <% if (check) { %><%- include('_fhcheck', { check }) %><% } %>
+    <h2 class="mt">Rent suggestion</h2>
+    <form class="inline-form" method="post" action="/app/marketing/price"><select name="unit_id" required aria-label="Unit"><% units.forEach(u => { %><option value="<%= u.id %>"><%= u.property_name %> · <%= u.unit_number %></option><% }) %></select><button class="btn btn-small">Suggest</button></form>
+    <% if (pricing) { %><div class="mt">
+      <p><%= pricing.unit.property_name %> · <%= pricing.unit.unit_number %>: now <strong><%= pricing.current_cents ? usd(pricing.current_cents) : '—' %></strong>, suggested <strong><%= pricing.suggested_cents ? usd(pricing.suggested_cents) : '—' %></strong></p>
+      <% if (pricing.basis) { %><p class="small">Basis: <%= pricing.basis %><%= pricing.adjustment ? ', −2% for vacancies of this type' : '' %>. <%= pricing.comps.length %> own lease(s), <%= pricing.mls_comps %> MLS rental(s).</p><% } %>
+      <% if (pricing.comps.length) { %><table class="table small"><thead><tr><th>Comp</th><th>Rent</th><th>Sq ft</th><th>Start</th></tr></thead><tbody><% pricing.comps.forEach(c => { %><tr><td><%= c.property_name %> <%= c.unit_number %></td><td><%= usd(c.rent_cents) %></td><td><%= c.area_sqft || '—' %></td><td><%= c.start_date %></td></tr><% }) %></tbody></table><% } %>
+      <p class="muted small"><%= pricing.note %></p></div><% } %>
+  </section>
+</div>
+<% if (ax.isAdmin) { %>
+<section class="panel mt" id="feeds">
+  <h2>Listing syndication (ILS feeds)</h2>
+  <p class="muted small">An XML feed of your active rental listings for listing sites. Give each partner its own feed so you can revoke it. Partners usually need an agreement before they accept a feed.</p>
+  <% if (newFeed) { %><div class="alert alert-success">Feed URL (shown once): <code><%= publicBaseUrl %>/feeds/ils/<%= newFeed %>.xml</code></div><% } %>
+  <form class="inline-form" method="post" action="/app/marketing/feeds"><input name="name" placeholder="Partner name" required maxlength="80" aria-label="Partner name"><button class="btn btn-small">Create feed</button></form>
+  <% if (feeds.length) { %><table class="table mt"><thead><tr><th>Partner</th><th>Token</th><th>Fetches</th><th>Last fetched</th><th></th></tr></thead><tbody><% feeds.forEach(f => { %><tr><td><%= f.name %></td><td><code><%= f.token_prefix %>…</code></td><td><%= f.fetch_count %></td><td><%= f.last_fetched_at || '—' %></td><td><% if (f.revoked_at) { %><span class="muted small">revoked</span><% } else { %><form method="post" action="/app/marketing/feeds" class="confirm" data-confirm="Revoke this feed?"><input type="hidden" name="revoke" value="<%= f.id %>"><button class="link danger">Revoke</button></form><% } %></td></tr><% }) %></tbody></table><% } %>
+</section>
+<% } %>
+<% if (chats.length) { %>
+<section class="panel mt">
+  <h2>Recent listing chats</h2>
+  <table class="table"><thead><tr><th>Listing</th><th>Messages</th><th>Last</th><th>Lead</th></tr></thead><tbody><% chats.forEach(c => { %><tr><td><%= c.listing_title || '—' %></td><td><%= c.message_count %></td><td><%= c.last_at %></td><td><%- c.prospect_id ? `<a href="/app/prospects/${c.prospect_id}">guest card</a>` : '<span class="muted">no contact yet</span>' %></td></tr><% }) %></tbody></table>
+</section>
+<% } %>
+<%- include('../app/_close') %>

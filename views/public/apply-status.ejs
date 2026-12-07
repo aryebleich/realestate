@@ -1,0 +1,12 @@
+<%- include('../partials/head') %>
+<% const labels = { submitted: 'Received', screening: 'Being screened', review: 'Under review', approved: 'Approved', denied: 'Not approved', withdrawn: 'Withdrawn', converted: 'Lease prepared' }; %>
+<section class="container section narrow">
+  <% if (isNew) { %><div class="alert alert-success">Thank you, <%= a.first_name %>. Your application is in. Bookmark this page to check its status; the link is private.</div><% } %>
+  <h1>Your application</h1>
+  <p class="muted"><%= p ? p.name : '' %> · submitted <%= a.created_at.slice(0, 10) %></p>
+  <div class="panel"><p>Status: <strong><%= labels[a.status] || a.status %></strong></p>
+    <% if (a.status === 'denied') { %><p class="small">We emailed you a notice with the reason and your rights under the Fair Credit Reporting Act, including a free copy of any consumer report we used.</p><% } %>
+    <% if (a.status === 'converted') { %><p class="small">Check your email for the link to review and sign your lease.</p><% } %>
+    <p class="small muted">Questions? <a href="/contact">Contact us</a>.</p></div>
+</section>
+<%- include('../partials/foot') %>

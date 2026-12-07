@@ -14,6 +14,13 @@ A real estate listings site and property-management platform:
 - **MLS listings (`/mls`):** listings synced from your MLS through Bridge, Trestle, Spark or any
   RESO Web API, shown with IDX attribution, saved searches with email alerts, a sync-health
   dashboard (`/app/mls`) and market analytics with comps. See [docs/MLS.md](docs/MLS.md).
+- **Operations suite:** double-entry accounting (rent posting, late fees, payables with approvals,
+  bank reconciliation, owner statements, 1099s, budgets), leasing (online applications, written
+  screening criteria, human decisions, e-signature), maintenance (triage, bids, inspections,
+  make-ready board, preventive maintenance, equipment risk), marketing (listing copy, fair-housing
+  check, rent suggestions, ILS feeds, listing chat), KPI dashboard, report writer with plain-language
+  questions, insights, messaging, portals for residents, owners and vendors, API tokens, webhooks
+  and an MCP server. AI features are optional; each has a non-AI fallback. See [docs/OPERATIONS.md](docs/OPERATIONS.md).
 - **ROI calculator (`/roi`):** cap rate, cash-on-cash, cash flow, DSCR, break-even occupancy and
   total return over a hold period. Works without JavaScript; updates live with it.
 - **Mobile and desktop:** responsive layouts (bottom tab bar and card tables on phones) and an
@@ -94,6 +101,10 @@ See [.env.example](.env.example).
 | `SITE_NAME` | `Terrastone Realty` | Name shown across the site |
 | `GEOCODER_URL` | OpenStreetMap Nominatim | Address search for map pins; `off` disables it |
 | `PORT` / `HOST` / `DATA_DIR` | `3000` / `127.0.0.1` / `./data` | Where it listens and stores data |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` / `AI_PROVIDER` | *(none: AI off)* | AI features; `AI_PROVIDER=off` turns them off with a key set |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(none: online payments off)* | Stripe Checkout for rent; both are required |
+| `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
+| `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
 
 ## Layout
 

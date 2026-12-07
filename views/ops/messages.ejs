@@ -1,0 +1,32 @@
+<%- include('../app/_open') %>
+<h1>Messages</h1>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Conversations</h2>
+    <% if (threads.length) { %><ul class="threads"><% threads.forEach(t => { %><li><a href="/app/messages/<%= t.id %>"><strong><%= t.subject %></strong></a><% if (t.unread) { %> <span class="pill pill-pending"><%= t.unread %> new</span><% } %>
+      <div class="small muted"><%= (t.last_body || '').slice(0, 120) %> · <%= t.last_message_at %></div></li><% }) %></ul>
+    <% } else { %><p class="muted">No messages yet.</p><% } %>
+  </section>
+  <section class="panel">
+    <h2>New message</h2>
+    <% if (contacts.length) { %>
+    <form class="form" method="post" action="/app/messages">
+      <label>To <select name="to" multiple size="<%= Math.min(6, contacts.length) %>" required><% contacts.forEach(c => { %><option value="<%= c.id %>" <%= draft && draft.residentUserId === c.id ? 'selected' : '' %>><%= c.display_name %> (<%= c.kind %>)</option><% }) %></select></label>
+      <label>Subject <input name="subject" required maxlength="200" value="<%= draft ? draft.purpose.replace(/_/g, ' ') : '' %>"></label>
+      <label>Message <textarea name="body" rows="7" required maxlength="10000"><%= draft ? draft.text : '' %></textarea></label>
+      <% if (draft) { %><p class="small muted">Drafted by <%= draft.method === 'ai' ? 'AI' : 'template' %>. Edit before sending.</p><% } %>
+      <button class="btn btn-small">Send</button>
+    </form>
+    <% } else { %><p class="muted">No one to message yet.</p><% } %>
+    <% if (leases.length) { %>
+    <h3>Draft for a resident</h3>
+    <form class="form" method="post" action="/app/messages/draft">
+      <label>Lease <select name="lease_id"><% leases.forEach(l => { %><option value="<%= l.id %>" <%= draft && draft.lease_id === l.id ? 'selected' : '' %>>#<%= l.id %> · <%= l.unit_label || ('unit ' + l.unit_id) %></option><% }) %></select></label>
+      <label>Purpose <select name="purpose"><% templates.forEach(t => { %><option value="<%= t %>"><%= t.replace(/_/g, ' ') %></option><% }) %></select></label>
+      <% if (aiEnabled) { %><label>Notes for the draft <input name="notes" maxlength="500" placeholder="mention the pool reopening"></label><% } %>
+      <button class="btn btn-small btn-ghost">Draft</button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../app/_close') %>
