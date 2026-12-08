@@ -1,5 +1,5 @@
 /* ===================================================================
-   2027 theme layer. Loaded after style.css: it retunes the design tokens
+   Theme layer. Loaded after style.css: it retunes the design tokens
    and restyles shared components (glass surfaces, glow buttons, aurora
    backgrounds). Text colors keep WCAG AA contrast in light and dark mode;
    motion is removed for people who ask for reduced motion.
@@ -286,4 +286,20 @@ input[type=checkbox], input[type=radio] { accent-color: var(--brand); }
 @media print {
   .aurora::before, .aurora-grid, .site-header::after, .btn-glow::after { display: none; }
   .aurora { background: #fff; color: #000; }
+}
+
+/* ---------- icons, trust section, mobile KPIs ---------- */
+.module-icon svg { width: 22px; height: 22px; }
+.trust-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-top: 1.5rem; }
+.trust-grid > div { padding-top: 1rem; border-top: 2px solid transparent; border-image: linear-gradient(90deg, var(--glow-1), transparent) 1; }
+.trust-grid h3 { font-size: 1.02rem; margin: 0 0 .4rem; }
+.trust-grid p { margin: 0; font-size: .93rem; }
+.auth-points span { font-weight: 800; }
+@media (max-width: 1000px) { .trust-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .trust-grid { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .6rem; }
+  .kpis .panel { padding: 1rem; }
+  .kpis .panel strong { font-size: 1.35rem; }
+  .kpis .panel span, .kpis .panel p { font-size: .8rem; }
 }

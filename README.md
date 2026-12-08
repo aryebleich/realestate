@@ -146,9 +146,9 @@ tests/                 node:test suites
 deploy/                Oracle server setup + deploy scripts
 ```
 
-## 2027 theme
+## Theme
 
-`public/css/theme-2027.css` loads after `style.css` and retunes the design tokens: glass header and
+`public/css/theme.css` loads after `style.css` and retunes the design tokens: glass header and
 panels, gradient buttons with a soft glow (`btn-glow` adds a moving sheen), glowing focus rings and
 card hovers, an aurora hero (`aurora`, `aurora-grid`, `grad-text`) and the sign-in layout
 (`auth-shell`, `auth-card`, `auth-aside`). Light and dark modes keep AA text contrast; animation

@@ -4,22 +4,21 @@
   <div class="aurora-grid" aria-hidden="true"></div>
   <div class="container hero-grid">
     <div>
-      <p class="hero-badge"><span class="dot" aria-hidden="true"></span> Property operations platform · 2027 edition</p>
+      <p class="hero-badge"><span class="dot" aria-hidden="true"></span> Property management software</p>
       <h1>Run every property, lease and dollar <span class="grad-text">from one platform</span></h1>
       <p class="lead">Listings, leasing, accounting, maintenance, owner reporting and resident portals, with AI that drafts and flags while your team stays in control.</p>
       <div class="hero-ctas">
         <% if (typeof user !== 'undefined' && user) { %>
           <a class="btn btn-glow btn-lg" href="/app">Open your workspace →</a>
         <% } else { %>
-          <a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Create free account</a>
-          <a class="btn btn-glass btn-lg" href="/login?next=%2Fapp">Sign in</a>
+          <a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Get started</a>
         <% } %>
         <a class="btn btn-glass btn-lg" href="/roi">Run the numbers</a>
       </div>
       <%- include('partials/search') %>
     </div>
     <aside class="hero-card glass-dark" aria-label="Sample investment analysis">
-      <div class="hero-card-top"><span class="live-dot" aria-hidden="true"></span><span class="small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</span></div>
+      <div class="hero-card-top"><span class="small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</span></div>
       <div class="hero-card-grid">
         <div><span class="small">Cash flow</span><strong class="<%= roi.monthlyCashFlow < 0 ? 'neg' : 'pos' %>"><%= usd(roi.monthlyCashFlow) %>/mo</strong></div>
         <div><span class="small">Cap rate</span><strong><%= pct(roi.capRate) %></strong></div>
@@ -33,8 +32,13 @@
 
 <section class="stats-band">
   <div class="container stats">
-    <div><strong><%= stats.listings %></strong><span>active listings</span></div>
+    <% if (stats.listings > 0) { %>
+    <div><strong><%= stats.listings.toLocaleString('en-US') %></strong><span>active listings</span></div>
     <div><strong><%= stats.cities %></strong><span><%= stats.cities === 1 ? 'city' : 'cities' %></span></div>
+    <% } else { %>
+    <div><strong>8</strong><span>integrated modules</span></div>
+    <div><strong>1</strong><span>double-entry ledger</span></div>
+    <% } %>
     <div><strong>5</strong><span>role-based portals</span></div>
     <div><strong>100%</strong><span>of money changes audited</span></div>
   </div>
@@ -46,18 +50,20 @@
     <h2 class="section-title">Everything a growing portfolio needs</h2>
     <p class="lead section-lead">One ledger, one workspace, and a portal for everyone involved, from a single duplex to thousands of doors across many ownership entities.</p>
     <div class="module-grid">
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">$</span><h3>Accounting</h3><p>Automated rent posting and reminders, receivables and payables with approvals, bank reconciliation, owner statements, budgets and 1099s on a double-entry ledger.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">✎</span><h3>Leasing</h3><p>Online applications, written screening criteria, human approvals, adverse-action notices and electronic lease signing, posted straight to accounting.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">⚒</span><h3>Maintenance</h3><p>Work-order triage, vendor bids, scheduling, inspections, make-ready boards, preventive maintenance and equipment risk.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">◎</span><h3>Marketing</h3><p>Listing syndication feeds, guest cards, web chat that captures leads, rent suggestions, and a fair-housing check for every ad.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">▤</span><h3>Reporting</h3><p>KPI dashboards, a report writer that understands plain-English questions, scheduled email reports and CSV exports.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">✦</span><h3>AI assistance</h3><p>Listing copy, message drafts, invoice reading, lease abstraction and daily insights on anomalies and risk. It suggests; people decide.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">☰</span><h3>Portals &amp; messaging</h3><p>Residents pay rent and request repairs; owners see statements; vendors manage jobs and invoices. Messages and notifications in one place.</p></article>
-      <article class="module glow-card"><span class="module-icon" aria-hidden="true">{ }</span><h3>Open platform</h3><p>REST API, signed webhooks, an MCP server for AI assistants, online payments, and an installable mobile app.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 6.5c-.8-1.2-2.6-2-5-2-3 0-4.5 1.4-4.5 3.2 0 4.3 9.5 2.3 9.5 6.8 0 1.9-1.8 3.5-5 3.5-2.6 0-4.4-.9-5.2-2.3"/></svg></span><h3>Accounting</h3><p>Automated rent posting and reminders, receivables and payables with approvals, bank reconciliation, owner statements, budgets and 1099s on a double-entry ledger.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></span><h3>Leasing</h3><p>Online applications, written screening criteria, human approvals, adverse-action notices and electronic lease signing, posted straight to accounting.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.6-.6-.6-2.6z"/></svg></span><h3>Maintenance</h3><p>Work-order triage, vendor bids, scheduling, inspections, make-ready boards, preventive maintenance and equipment risk.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><h3>Marketing</h3><p>Listing syndication feeds, guest cards, web chat that captures leads, rent suggestions, and a fair-housing check for every ad.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span><h3>Reporting</h3><p>KPI dashboards, a report writer that understands plain-English questions, scheduled email reports and CSV exports.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><h3>AI assistance</h3><p>Listing copy, message drafts, invoice reading, lease abstraction and daily insights on anomalies and risk. It suggests; people decide.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></svg></span><h3>Portals &amp; messaging</h3><p>Residents pay rent and request repairs; owners see statements; vendors manage jobs and invoices. Messages and notifications in one place.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m14 5-4 14"/></svg></span><h3>Open platform</h3><p>REST API, signed webhooks, an MCP server for AI assistants, online payments, and an installable mobile app.</p></article>
     </div>
   </div>
 </section>
 
+<% const isAdmin = typeof user !== 'undefined' && user && user.role === 'admin'; %>
+<% if (featured.length || isAdmin) { %>
 <section class="container section">
   <div class="section-head">
     <h2>Featured properties</h2>
@@ -69,6 +75,7 @@
     <p class="muted">No properties listed yet. Add your first one from the <a href="/admin">admin panel</a>.</p>
   <% } %>
 </section>
+<% } %>
 
 <% if (cities.length) { %>
 <section class="container section">
@@ -88,6 +95,17 @@
     <a class="role-card" href="/app/work_orders"><h3>Residents</h3><p class="muted">Check your lease and payments and request repairs any time.</p><span>Request a repair →</span></a>
     <a class="role-card" href="/app/work_orders"><h3>Vendors</h3><p class="muted">See only the jobs assigned to you and update them as you go.</p><span>See my jobs →</span></a>
     <a class="role-card" href="/listings"><h3>Buyers &amp; renters</h3><p class="muted">Search, save favorites and contact the listing agent.</p><span>Browse listings →</span></a>
+  </div>
+</section>
+
+<section class="container section">
+  <p class="eyebrow">Security &amp; control</p>
+  <h2 class="section-title">Built for money that has to reconcile</h2>
+  <div class="trust-grid">
+    <div><h3>Tamper-evident audit trail</h3><p class="muted">Every change to payments, leases and ownership is written to an append-only, hash-chained log.</p></div>
+    <div><h3>Least-privilege access</h3><p class="muted">Managers, owners, residents and vendors each see only their own properties, leases and jobs.</p></div>
+    <div><h3>Protected accounts</h3><p class="muted">Google sign-in or scrypt-hashed passwords, verified email, rate limiting and single-use reset links.</p></div>
+    <div><h3>People approve, AI assists</h3><p class="muted">Drafts and suggestions never post money, approve applicants or send messages on their own.</p></div>
   </div>
 </section>
 
@@ -112,10 +130,10 @@
     <div class="aurora-grid" aria-hidden="true"></div>
     <div class="cta-inner">
       <h2>Ready to run your portfolio from one place?</h2>
-      <p class="lead">Create your account in under a minute. Bring your properties, invite your team, and open the portals for residents, owners and vendors.</p>
+      <p class="lead">Set up takes minutes. Bring your properties, invite your team, and open the portals for residents, owners and vendors.</p>
       <div class="hero-ctas">
         <% if (typeof user !== 'undefined' && user) { %><a class="btn btn-glow btn-lg" href="/app">Open your workspace →</a>
-        <% } else { %><a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Create free account</a><a class="btn btn-glass btn-lg" href="/contact">Talk to us</a><% } %>
+        <% } else { %><a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Create your account</a><a class="btn btn-glass btn-lg" href="/contact">Talk to us</a><% } %>
       </div>
     </div>
   </div>
