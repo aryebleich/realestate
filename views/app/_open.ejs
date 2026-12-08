@@ -3,16 +3,21 @@
   <aside class="app-side" aria-label="Workspace">
     <a class="app-side-link <%= path === '/app' ? 'active' : '' %>" href="/app">Overview</a>
     <% if (typeof hubs !== 'undefined' && hubs.length) { %>
-      <div class="app-side-group">Workspaces</div>
-      <% hubs.forEach(([href, label]) => { %>
-        <a class="app-side-link <%= path === href.replace(/^\/app/, '/app') && (path === href || path.startsWith(href + '/')) ? 'active' : '' %>" href="<%= href %>"><%= label %><% if (href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a>
-      <% }) %>
+      <details class="side-section" open>
+        <summary class="app-side-group">Workspaces</summary>
+        <% hubs.forEach(([href, label]) => { %>
+          <a class="app-side-link <%= path === href.replace(/^\/app/, '/app') && (path === href || path.startsWith(href + '/')) ? 'active' : '' %>" href="<%= href %>"><%= label %><% if (href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a>
+        <% }) %>
+      </details>
     <% } %>
-    <% nav.forEach(([group, names]) => { %>
-      <div class="app-side-group"><%= group %></div>
-      <% names.forEach(n => { const d = R.getDef(n); %>
-        <a class="app-side-link <%= path.startsWith('/app/' + n) ? 'active' : '' %>" href="/app/<%= n %>"><%= d.label %></a>
-      <% }) %>
+    <% const fewGroups = nav.reduce((a, [, ns]) => a + ns.length, 0) <= 8; %>
+    <% nav.forEach(([group, names]) => { const here = names.some(n => path.startsWith('/app/' + n)); %>
+      <details class="side-section"<% if (here || fewGroups) { %> open<% } %>>
+        <summary class="app-side-group"><%= group %></summary>
+        <% names.forEach(n => { const d = R.getDef(n); %>
+          <a class="app-side-link <%= path.startsWith('/app/' + n) ? 'active' : '' %>" href="/app/<%= n %>"><%= d.label %></a>
+        <% }) %>
+      </details>
     <% }) %>
     <% if (typeof mlsNav !== 'undefined' && (mlsNav.staff || mlsNav.market)) { %>
       <div class="app-side-group">MLS</div>

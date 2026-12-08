@@ -1,23 +1,47 @@
 <%- include('../app/_open') %>
-<div class="app-head"><h1>KPI dashboard</h1><a class="btn btn-ghost btn-small" href="/app/reports">Report writer →</a></div>
-<p class="muted small">Live figures for the properties you can see. Collections are for charges due in <%= k.month %>.</p>
-<div class="kpis">
-  <div class="kpi panel"><strong><%= k.occupancy_pct === null ? '—' : k.occupancy_pct + '%' %></strong><span>Occupancy (<%= k.occupied %> of <%= k.units %> units)</span></div>
-  <div class="kpi panel"><strong><%= k.collection_rate_pct === null ? '—' : k.collection_rate_pct + '%' %></strong><span>Collected of <%= usd(k.billed_cents) %> billed this month</span></div>
-  <a class="kpi panel" href="/app/accounting"><strong><%= usd(k.delinquent_cents) %></strong><span>Past due (<%= k.delinquent_leases %> leases)</span></a>
-  <a class="kpi panel" href="/app/maintenance"><strong><%= k.open_work_orders %></strong><span>Open work orders<% if (k.emergencies) { %> · <%= k.emergencies %> emergency<% } %></span></a>
-  <div class="kpi panel"><strong><%= k.avg_days_to_complete === null ? '—' : k.avg_days_to_complete %></strong><span>Avg days to complete (90 days)</span></div>
-  <a class="kpi panel" href="/app/leases?status=active"><strong><%= k.expiring_60 %></strong><span>Leases ending in 60 days</span></a>
-  <a class="kpi panel" href="/app/leasing"><strong><%= k.leads_30 %></strong><span>New leads (30 days), <%= k.leased_30 %> leased</span></a>
-  <a class="kpi panel" href="/app/bills"><strong><%= usd(k.ap_pending_cents) %></strong><span>Payables waiting (<%= k.ap_pending %>)</span></a>
+<%
+const usd = (c) => (c === null || c === undefined) ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(c / 100);
+const noi12 = k.finance.reduce((a, m) => a + m.noi, 0);
+const inc12 = k.finance.reduce((a, m) => a + m.income, 0);
+const margin = inc12 > 0 ? Math.round((noi12 / inc12) * 100) : null;
+const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(k.month + '-01T00:00:00Z'));
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Portfolio performance · <%= monthName %></p>
+    <h1>KPI dashboard</h1>
+    <p class="muted">Live figures for the properties you can see. Collections count charges due this month.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-small" href="/app/insights">Insights</a>
+    <a class="btn btn-glow btn-small" href="/app/reports"><%- include('../partials/icon', { name: 'chart' }) %> Report writer</a>
+  </div>
+</header>
+<h2 class="group-title">Revenue</h2>
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Collection rate', value: k.collection_rate_pct === null ? '—' : k.collection_rate_pct + '%', pct: k.collection_rate_pct, sub: usd(k.collected_cents) + ' of ' + usd(k.billed_cents) + ' billed', tone: k.collection_rate_pct === null ? '' : k.collection_rate_pct >= 95 ? 'good' : k.collection_rate_pct >= 85 ? 'warn' : 'bad' }) %>
+  <%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: usd(k.delinquent_cents), sub: k.delinquent_leases + (k.delinquent_leases === 1 ? ' lease' : ' leases') + ' behind', href: '/app/accounting', tone: k.delinquent_cents > 0 ? 'bad' : 'good' }) %>
+  <%- include('../partials/stat', { icon: 'chart', label: 'Net operating income', value: usd(noi12), sub: 'last 12 months' + (margin === null ? '' : ' · ' + margin + '% margin'), tone: noi12 < 0 ? 'bad' : '' }) %>
+  <%- include('../partials/stat', { icon: 'receipt', label: 'Payables waiting', value: usd(k.ap_pending_cents), sub: k.ap_pending + (k.ap_pending === 1 ? ' bill' : ' bills') + ' to approve or pay', href: '/app/bills', tone: k.ap_pending ? 'warn' : '' }) %>
 </div>
-<div class="detail-grid">
+<h2 class="group-title">Occupancy &amp; leasing</h2>
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'gauge', label: 'Occupancy', value: k.occupancy_pct === null ? '—' : k.occupancy_pct + '%', pct: k.occupancy_pct, sub: k.occupied + ' of ' + k.units + ' units · ' + k.vacant + ' vacant', tone: k.occupancy_pct === null ? '' : k.occupancy_pct >= 93 ? 'good' : k.occupancy_pct >= 85 ? 'warn' : 'bad' }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'Leases ending', value: k.expiring_60, sub: 'in the next 60 days', href: '/app/leases?status=active', tone: k.expiring_60 ? 'warn' : '' }) %>
+  <%- include('../partials/stat', { icon: 'users', label: 'New leads', value: k.leads_30, sub: k.leased_30 + ' leased · last 30 days', href: '/app/leasing' }) %>
+</div>
+<h2 class="group-title">Maintenance</h2>
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'wrench', label: 'Open work orders', value: k.open_work_orders, sub: k.emergencies ? k.emergencies + ' emergency' : 'no emergencies', href: '/app/maintenance', tone: k.emergencies ? 'bad' : '' }) %>
+  <%- include('../partials/stat', { icon: 'clock', label: 'Avg days to complete', value: k.avg_days_to_complete === null ? '—' : k.avg_days_to_complete, sub: 'work orders, last 90 days', tone: k.avg_days_to_complete === null ? '' : k.avg_days_to_complete <= 3 ? 'good' : k.avg_days_to_complete <= 7 ? 'warn' : 'bad' }) %>
+</div>
+<div class="chart-grid">
   <section class="panel">
     <h2>Income and expenses</h2>
     <p class="muted small">Ledger totals by month, last 12 months.</p>
     <figure class="viz" data-title="Income and expenses by month" data-chart="<%= JSON.stringify(financeChart) %>"></figure>
     <details><summary>Table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Net operating income</th></tr></thead><tbody>
-      <% k.finance.forEach(m => { %><tr><td><%= m.month %></td><td><%= usd(m.income) %></td><td><%= usd(m.expenses) %></td><td><%= usd(m.noi) %></td></tr><% }) %>
+      <% k.finance.forEach(m => { %><tr><td><%= m.month %></td><td><%= locals.usd(m.income) %></td><td><%= locals.usd(m.expenses) %></td><td><%= locals.usd(m.noi) %></td></tr><% }) %>
     </tbody></table></div></details>
   </section>
   <section class="panel">
@@ -31,8 +55,8 @@
 </div>
 <section class="panel mt">
   <div class="app-head"><h2>Needs attention</h2><a class="small" href="/app/insights">All insights →</a></div>
-  <% if (insights.length) { %><ul class="insight-list"><% insights.forEach(i => { %><li><span class="pill <%= i.severity === 'high' ? 'pill-danger' : i.severity === 'warn' ? 'pill-pending' : 'pill-sold' %>"><%= i.severity === 'high' ? '! high' : i.severity === 'warn' ? '▲ check' : 'i info' %></span> <%= i.title %></li><% }) %></ul>
-  <% } else { %><p class="muted">Nothing flagged. Insights are refreshed daily.</p><% } %>
+  <% if (insights.length) { %><ul class="feed"><% insights.forEach(i => { %><li><span class="feed-dot sev-<%= i.severity %>" aria-hidden="true"></span><div><strong><%= i.title %></strong><span class="muted small"><span class="pill <%= i.severity === 'high' ? 'pill-danger' : i.severity === 'warn' ? 'pill-pending' : 'pill-sold' %>"><%= i.severity === 'high' ? 'High' : i.severity === 'warn' ? 'Check' : 'Info' %></span> <%= i.detail || '' %></span></div></li><% }) %></ul>
+  <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'check' }) %><p>Nothing flagged. Insights are refreshed daily.</p></div><% } %>
 </section>
 <script src="/js/charts.js" defer></script>
 <%- include('../app/_close') %>

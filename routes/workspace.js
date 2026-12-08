@@ -20,6 +20,45 @@ const NAV = [
   ['Settings', ['workflow_rules', 'jurisdiction_rules']],
 ];
 
+/**
+ * Extra panels for the overview page, all inside the person's scope: KPIs,
+ * flagged items, leases ending soon, recent activity and a setup checklist.
+ */
+function homeData(ax) {
+  const reports = require('../lib/reports');
+  const insights = require('../lib/insights');
+  const staff = ax.isAdmin || ax.roles.has('property_manager');
+  const out = { staff, canReport: reports.canReport(ax), kpis: null, attention: [], ending: [], recentWork: [], recentPay: [], setup: null };
+  const total = (n) => R.list(ax, n, { per_page: 1 }).total;
+  if (out.canReport) {
+    out.kpis = reports.kpis(ax);
+    const ids = reports.propertyIdsFor(ax);
+    out.attention = insights.list(ids, { isAdmin: ax.isAdmin }).slice(0, 5);
+    const ph = ids.map(() => '?').join(',') || 'NULL';
+    out.ending = store.db.prepare(`SELECT l.id, l.end_date, u.unit_number, p.name AS property_name,
+        (SELECT r.first_name || ' ' || r.last_name FROM lease_residents lr JOIN residents r ON r.id = lr.resident_id WHERE lr.lease_id = l.id ORDER BY lr.role = 'primary' DESC LIMIT 1) AS resident
+      FROM leases l JOIN units u ON u.id = l.unit_id JOIN properties p ON p.id = u.property_id
+      WHERE u.property_id IN (${ph}) AND l.status IN ('active', 'notice') AND l.end_date BETWEEN date('now') AND date('now', '+60 days')
+      ORDER BY l.end_date LIMIT 5`).all(...ids);
+  }
+  if (staff || ax.roles.size) {
+    out.recentWork = R.list(ax, 'work_orders', { per_page: 5 }).data;
+    out.recentPay = R.list(ax, 'payments', { per_page: 5 }).data;
+  }
+  if (staff) {
+    const steps = [
+      ['Add your first property', '/app/properties/new', total('properties') > 0],
+      ['Add units to it', '/app/units/new', total('units') > 0],
+      ['Add residents and a lease', '/app/leases/new', total('leases') > 0],
+      ['Record a payment', '/app/payments/new', total('payments') > 0],
+      ['Add a vendor for repairs', '/app/vendors/new', total('vendors') > 0],
+    ];
+    const done = steps.filter((x) => x[2]).length;
+    if (done < steps.length) out.setup = { steps, done };
+  }
+  return out;
+}
+
 module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmails, siteName }) {
   const r = express.Router();
   r.use(requireUser, (req, res, next) => {
@@ -59,7 +98,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   }
 
   r.get('/', (req, res) => {
-    res.render('app/overview', { title: 'Workspace', overview: R.overview(req.ax) });
+    res.render('app/overview', { title: 'Overview', overview: R.overview(req.ax), home: homeData(req.ax) });
   });
 
   r.param('resource', (req, res, next, name) => {

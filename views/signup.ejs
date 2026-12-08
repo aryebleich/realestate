@@ -1,21 +1,28 @@
 <%- include('partials/head') %>
 <section class="auth-shell">
   <div class="auth-card glass">
-    <h1>Create your account</h1>
-    <p class="muted">Free to start. Save searches, list properties, and open your workspace.</p>
+    <%- include('partials/auth-tabs', { active: 'signup', next }) %>
+    <div>
+      <h1>Create your account</h1>
+      <p class="muted">Save searches, list properties and open your workspace.</p>
+    </div>
     <% if (errors.length) { %><div class="alert alert-error" role="alert"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
     <%- include('partials/google-button', { next }) %>
-    <form class="form" method="post" action="/signup">
+    <form class="form auth-form" method="post" action="/signup" data-busy-label="Creating account…">
       <input type="hidden" name="next" value="<%= next %>">
       <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <label>Full name <input name="name" autocomplete="name" required maxlength="100" value="<%= form.name || '' %>"></label>
-      <label>Email <input type="email" name="email" autocomplete="email" required maxlength="254" value="<%= form.email || '' %>"></label>
-      <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="<%= minLen %>" maxlength="200" aria-describedby="pw-help">
-        <span id="pw-help" class="small muted">At least <%= minLen %> characters. A short phrase of a few words works well.</span></label>
-      <button class="btn btn-block btn-glow" type="submit">Create account</button>
+      <label for="su-name">Full name</label>
+      <input id="su-name" name="name" autocomplete="name" required maxlength="100" value="<%= form.name || '' %>" autofocus>
+      <label for="su-email">Work or personal email</label>
+      <input id="su-email" type="email" name="email" autocomplete="email" inputmode="email" required maxlength="254" value="<%= form.email || '' %>">
+      <label for="su-password">Password</label>
+      <%- include('partials/password-input', { id: 'su-password', name: 'password', autocomplete: 'new-password', minLen, describedby: 'pw-help', meter: true }) %>
+      <span id="pw-help" class="small muted">At least <%= minLen %> characters. A short phrase of a few words works well.</span>
+      <button class="btn btn-block btn-glow btn-lg" type="submit">Create account</button>
     </form>
-    <p class="small center">Already have an account? <a href="/login?next=<%= encodeURIComponent(next) %>">Sign in</a></p>
+    <p class="secure-note small muted"><%- include('partials/icon', { name: 'lock' }) %> Passwords are stored as salted scrypt hashes, never in plain text</p>
   </div>
   <%- include('partials/auth-aside') %>
 </section>
+<script src="/js/auth.js" defer></script>
 <%- include('partials/foot') %>

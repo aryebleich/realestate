@@ -1,21 +1,26 @@
 <%- include('partials/head') %>
 <section class="auth-shell">
   <div class="auth-card glass">
-    <h1>Welcome back</h1>
-    <p class="muted">Sign in to your workspace.</p>
+    <%- include('partials/auth-tabs', { active: 'login', next }) %>
+    <div>
+      <h1>Welcome back</h1>
+      <p class="muted">Sign in to your workspace.</p>
+    </div>
     <% if (notice) { %><div class="alert alert-success" role="status"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
     <%- include('partials/google-button', { next }) %>
-    <form class="form" method="post" action="/login" novalidate>
+    <form class="form auth-form" method="post" action="/login" data-busy-label="Signing in…">
       <input type="hidden" name="next" value="<%= next %>">
-      <label>Email <input type="email" name="email" autocomplete="email" required value="<%= email %>" autofocus></label>
-      <label><span class="label-row">Password <a class="small" href="/forgot-password">Forgot password?</a></span>
-        <input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="btn btn-block btn-glow" type="submit">Sign in</button>
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" name="email" autocomplete="username" inputmode="email" required value="<%= email %>"<% if (!email) { %> autofocus<% } %>>
+      <span class="label-row"><label for="login-password">Password</label><a class="small" href="/forgot-password">Forgot password?</a></span>
+      <%- include('partials/password-input', { id: 'login-password', name: 'password', autocomplete: 'current-password', autofocus: Boolean(email) }) %>
+      <button class="btn btn-block btn-glow btn-lg" type="submit">Sign in</button>
     </form>
-    <p class="small center">New here? <a href="/signup?next=<%= encodeURIComponent(next) %>">Create an account</a></p>
+    <p class="secure-note small muted"><%- include('partials/icon', { name: 'lock' }) %> Encrypted connection · sessions end when you sign out</p>
     <% if (passwordLoginEnabled) { %><p class="small center muted"><a href="/login/password?next=<%= encodeURIComponent(next) %>">Site owner admin login</a></p><% } %>
   </div>
   <%- include('partials/auth-aside') %>
 </section>
+<script src="/js/auth.js" defer></script>
 <%- include('partials/foot') %>

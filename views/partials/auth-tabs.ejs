@@ -1,0 +1,4 @@
+<nav class="auth-tabs" aria-label="Account">
+  <a href="/login?next=<%= encodeURIComponent(next) %>"<% if (active === 'login') { %> aria-current="page" class="on"<% } %>>Sign in</a>
+  <a href="/signup?next=<%= encodeURIComponent(next) %>"<% if (active === 'signup') { %> aria-current="page" class="on"<% } %>>Create account</a>
+</nav>

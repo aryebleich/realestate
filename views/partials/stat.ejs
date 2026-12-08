@@ -1,0 +1,11 @@
+<%
+// A KPI tile. Locals: icon, label, value, sub (optional), href (optional),
+// tone: 'good' | 'warn' | 'bad' | '' (optional), pct (0-100, optional meter), delta (optional text), deltaTone.
+const tag = (typeof href !== 'undefined' && href) ? 'a' : 'div';
+const t = typeof tone !== 'undefined' && tone ? ' stat-' + tone : '';
+%><<%= tag %> class="stat panel<%= t %>"<% if (tag === 'a') { %> href="<%= href %>"<% } %>>
+  <span class="stat-top"><span class="stat-icon"><%- include('icon', { name: icon }) %></span><span class="stat-label"><%= label %></span></span>
+  <strong class="stat-value"><%= value %></strong>
+  <% if (typeof pct !== 'undefined' && pct !== null) { %><span class="meter" role="img" aria-label="<%= label %> <%= pct %>%"><span class="meter-fill" data-pct="<%= Math.round(pct) %>"></span></span><% } %>
+  <% if ((typeof sub !== 'undefined' && sub) || (typeof delta !== 'undefined' && delta)) { %><span class="stat-sub"><% if (typeof delta !== 'undefined' && delta) { %><span class="delta delta-<%= typeof deltaTone !== 'undefined' && deltaTone ? deltaTone : 'flat' %>"><%= delta %></span> <% } %><%= typeof sub !== 'undefined' ? sub : '' %></span><% } %>
+</<%= tag %>>
