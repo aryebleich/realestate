@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<section class="auth-shell single">
+  <div class="auth-card glass center">
+    <div class="auth-icon" aria-hidden="true">✉</div>
+    <h1>Check your email</h1>
+    <% if (kind === 'reset') { %>
+      <p>If an account exists for <strong><%= email %></strong>, we sent a link to choose a new password. It works for 1 hour.</p>
+    <% } else { %>
+      <p>We sent a confirmation link to <strong><%= email %></strong>. Open it to finish setting up your account. It works for 48 hours.</p>
+      <p class="small muted">Already have an account with this email? We sent sign-in help there instead.</p>
+    <% } %>
+    <p class="small muted">Nothing after a few minutes? Check spam, or <a href="<%= kind === 'reset' ? '/forgot-password' : '/login' %>">try again</a>.</p>
+    <a class="btn btn-glow" href="/login">Go to sign in</a>
+  </div>
+</section>
+<%- include('partials/foot') %>

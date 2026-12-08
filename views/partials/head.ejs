@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> · <%= siteName %></title>
   <meta name="description" content="<%= siteName %> — listings, property management and investment analysis.">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=2027">
+  <link rel="stylesheet" href="/css/theme-2027.css?v=2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -41,9 +42,17 @@
           </div>
         </details>
       <% } else { %>
-        <a href="/login?next=<%= encodeURIComponent(path === '/login' ? '/dashboard' : path) %>" class="btn btn-small gradient-border">Sign in</a>
+        <% const nx = ['/login', '/signup', '/forgot-password', '/reset-password', '/verify-email'].includes(path) || path === '/' ? '/app' : path; %>
+        <a href="/login?next=<%= encodeURIComponent(nx) %>" class="nav-signin <%= path === '/login' ? 'active' : '' %>">Sign in</a>
+        <a href="/signup?next=<%= encodeURIComponent(nx) %>" class="btn btn-small btn-glow">Create account</a>
       <% } %>
     </nav>
   </div>
 </header>
+<% if (typeof user !== 'undefined' && user && !user.email_verified_at && !['/verify-email', '/signup'].includes(path)) { %>
+<div class="verify-banner" role="status"><div class="container">
+  <span>Confirm your email (<strong><%= user.email %></strong>) to connect your lease, owner or vendor records.</span>
+  <form method="post" action="/verify-email/resend"><button class="link" type="submit">Resend link</button></form>
+</div></div>
+<% } %>
 <main>

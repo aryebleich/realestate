@@ -75,7 +75,8 @@ test('the homepage, ROI page and app manifest are served', async () => {
     const anon = client(srv.base);
     const home = await anon('/');
     assert.equal(home.status, 200);
-    assert.match(home.text, /one real estate platform/);
+    assert.match(home.text, /from one platform/);
+    assert.match(home.text, /href="\/signup\?/, "sign-up is offered on the homepage");
     assert.match(home.text, /name="q"|class="search/, 'listing search is still on the homepage');
     assert.match(home.text, /href="\/roi"/);
     assert.match(home.text, /rel="manifest"/);

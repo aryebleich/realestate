@@ -1,28 +1,30 @@
 <%- include('partials/head') %>
 <% const usd = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US'); const pct = (v) => v === null ? '—' : (v * 100).toFixed(1) + '%'; %>
-<section class="hero hero-platform">
+<section class="hero hero-platform aurora">
+  <div class="aurora-grid" aria-hidden="true"></div>
   <div class="container hero-grid">
     <div>
-      <p class="eyebrow eyebrow-light">Listings · Property management · Investment analysis</p>
-      <h1>Find it, lease it, run it — one real estate platform</h1>
-      <p class="lead">Search homes and commercial space, then manage the properties, units, leases, residents, maintenance and payments behind them, with each person seeing exactly what their role allows.</p>
-      <%- include('partials/search') %>
+      <p class="hero-badge"><span class="dot" aria-hidden="true"></span> Property operations platform · 2027 edition</p>
+      <h1>Run every property, lease and dollar <span class="grad-text">from one platform</span></h1>
+      <p class="lead">Listings, leasing, accounting, maintenance, owner reporting and resident portals, with AI that drafts and flags while your team stays in control.</p>
       <div class="hero-ctas">
         <% if (typeof user !== 'undefined' && user) { %>
-          <a class="btn btn-light" href="/app">Open your workspace →</a>
+          <a class="btn btn-glow btn-lg" href="/app">Open your workspace →</a>
         <% } else { %>
-          <a class="btn btn-light gradient-border" href="/login?next=%2Fapp">Sign in to your workspace</a>
+          <a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Create free account</a>
+          <a class="btn btn-glass btn-lg" href="/login?next=%2Fapp">Sign in</a>
         <% } %>
-        <a class="btn btn-outline-light" href="/roi">Run the numbers</a>
+        <a class="btn btn-glass btn-lg" href="/roi">Run the numbers</a>
       </div>
+      <%- include('partials/search') %>
     </div>
-    <aside class="hero-card" aria-label="Sample investment analysis">
-      <p class="muted small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</p>
+    <aside class="hero-card glass-dark" aria-label="Sample investment analysis">
+      <div class="hero-card-top"><span class="live-dot" aria-hidden="true"></span><span class="small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</span></div>
       <div class="hero-card-grid">
-        <div><span class="muted small">Cash flow</span><strong class="<%= roi.monthlyCashFlow < 0 ? 'neg' : 'pos' %>"><%= usd(roi.monthlyCashFlow) %>/mo</strong></div>
-        <div><span class="muted small">Cap rate</span><strong><%= pct(roi.capRate) %></strong></div>
-        <div><span class="muted small">Cash-on-cash</span><strong><%= pct(roi.cashOnCash) %></strong></div>
-        <div><span class="muted small"><%= roi.hold.years %>-yr ROI</span><strong><%= pct(roi.hold.totalRoi) %></strong></div>
+        <div><span class="small">Cash flow</span><strong class="<%= roi.monthlyCashFlow < 0 ? 'neg' : 'pos' %>"><%= usd(roi.monthlyCashFlow) %>/mo</strong></div>
+        <div><span class="small">Cap rate</span><strong><%= pct(roi.capRate) %></strong></div>
+        <div><span class="small">Cash-on-cash</span><strong><%= pct(roi.cashOnCash) %></strong></div>
+        <div><span class="small"><%= roi.hold.years %>-yr ROI</span><strong><%= pct(roi.hold.totalRoi) %></strong></div>
       </div>
       <a href="/roi" class="small">Try your own numbers →</a>
     </aside>
@@ -35,6 +37,24 @@
     <div><strong><%= stats.cities %></strong><span><%= stats.cities === 1 ? 'city' : 'cities' %></span></div>
     <div><strong>5</strong><span>role-based portals</span></div>
     <div><strong>100%</strong><span>of money changes audited</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p class="eyebrow">The platform</p>
+    <h2 class="section-title">Everything a growing portfolio needs</h2>
+    <p class="lead section-lead">One ledger, one workspace, and a portal for everyone involved, from a single duplex to thousands of doors across many ownership entities.</p>
+    <div class="module-grid">
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">$</span><h3>Accounting</h3><p>Automated rent posting and reminders, receivables and payables with approvals, bank reconciliation, owner statements, budgets and 1099s on a double-entry ledger.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">✎</span><h3>Leasing</h3><p>Online applications, written screening criteria, human approvals, adverse-action notices and electronic lease signing, posted straight to accounting.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">⚒</span><h3>Maintenance</h3><p>Work-order triage, vendor bids, scheduling, inspections, make-ready boards, preventive maintenance and equipment risk.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">◎</span><h3>Marketing</h3><p>Listing syndication feeds, guest cards, web chat that captures leads, rent suggestions, and a fair-housing check for every ad.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">▤</span><h3>Reporting</h3><p>KPI dashboards, a report writer that understands plain-English questions, scheduled email reports and CSV exports.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">✦</span><h3>AI assistance</h3><p>Listing copy, message drafts, invoice reading, lease abstraction and daily insights on anomalies and risk. It suggests; people decide.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">☰</span><h3>Portals &amp; messaging</h3><p>Residents pay rent and request repairs; owners see statements; vendors manage jobs and invoices. Messages and notifications in one place.</p></article>
+      <article class="module glow-card"><span class="module-icon" aria-hidden="true">{ }</span><h3>Open platform</h3><p>REST API, signed webhooks, an MCP server for AI assistants, online payments, and an installable mobile app.</p></article>
+    </div>
   </div>
 </section>
 
@@ -59,21 +79,6 @@
 </section>
 <% } %>
 
-<section class="section section-alt">
-  <div class="container">
-    <p class="eyebrow">The platform</p>
-    <h2>Everything a portfolio needs, in one place</h2>
-    <div class="feature-grid">
-      <article><span class="feature-icon" aria-hidden="true">▦</span><h3>Portfolio</h3><p class="muted">Properties, buildings, floor plans and units with occupancy at a glance.</p></article>
-      <article><span class="feature-icon" aria-hidden="true">✎</span><h3>Leasing</h3><p class="muted">Leases, residents and co-signers, with rent, deposits and terms validated on every save.</p></article>
-      <article><span class="feature-icon" aria-hidden="true">⚒</span><h3>Maintenance</h3><p class="muted">Residents file work orders, managers assign vendors, vendors update status from their phone.</p></article>
-      <article><span class="feature-icon" aria-hidden="true">$</span><h3>Payments</h3><p class="muted">Payments are recorded in cents and never deleted — corrections are voids, so the books always reconcile.</p></article>
-      <article><span class="feature-icon" aria-hidden="true">⛨</span><h3>Audit trail</h3><p class="muted">Every change to leases, payments, ownership and listings is logged in a tamper-evident chain.</p></article>
-      <article><span class="feature-icon" aria-hidden="true">{ }</span><h3>Open API</h3><p class="muted">A self-describing REST API enforces the same permissions as the screens.</p></article>
-    </div>
-  </div>
-</section>
-
 <section class="container section">
   <p class="eyebrow">Built for every role</p>
   <h2>One sign-in, the right view for each person</h2>
@@ -92,7 +97,7 @@
       <p class="eyebrow">Return on investment</p>
       <h2>Know the numbers before you buy</h2>
       <p class="muted">Cap rate, cash-on-cash return, debt coverage, break-even occupancy and total return over your hold period — on any device, with no sign-in.</p>
-      <a class="btn" href="/roi">Open the ROI calculator</a>
+      <a class="btn btn-glow" href="/roi">Open the ROI calculator</a>
     </div>
     <ul class="checks">
       <li>Financing with any down payment, rate and term</li>
@@ -100,6 +105,19 @@
       <li>Loan paydown and appreciation over the hold</li>
       <li>Installable on your phone or desktop as an app</li>
     </ul>
+  </div>
+</section>
+<section class="container section">
+  <div class="cta-band aurora">
+    <div class="aurora-grid" aria-hidden="true"></div>
+    <div class="cta-inner">
+      <h2>Ready to run your portfolio from one place?</h2>
+      <p class="lead">Create your account in under a minute. Bring your properties, invite your team, and open the portals for residents, owners and vendors.</p>
+      <div class="hero-ctas">
+        <% if (typeof user !== 'undefined' && user) { %><a class="btn btn-glow btn-lg" href="/app">Open your workspace →</a>
+        <% } else { %><a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Create free account</a><a class="btn btn-glass btn-lg" href="/contact">Talk to us</a><% } %>
+      </div>
+    </div>
   </div>
 </section>
 <%- include('partials/foot') %>

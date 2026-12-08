@@ -86,13 +86,20 @@ function upsertGoogleUser({ sub, email, name }, { adminEmails = [] } = {}) {
     if (user.google_sub && user.google_sub !== sub) {
       throw new Error('This email is linked to a different Google account.');
     }
+    // An unverified password account with this email may have been created by
+    // someone else. Google proves who owns the address, so that password and
+    // any sessions made with it stop working.
+    if (user.password_hash && !user.email_verified_at) {
+      db.prepare('UPDATE users SET password_hash = NULL WHERE id = ?').run(user.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    }
     db.prepare(
       `UPDATE users SET google_sub = ?, display_name = CASE WHEN display_name IN ('', 'Site owner') THEN ? ELSE display_name END,
-       role = CASE WHEN ? THEN 'admin' ELSE role END WHERE id = ?`
+       role = CASE WHEN ? THEN 'admin' ELSE role END, email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?`
     ).run(sub, name || normalized, makeAdmin ? 1 : 0, user.id);
   } else {
     user = db
-      .prepare('INSERT INTO users (email, display_name, role, google_sub) VALUES (?, ?, ?, ?) RETURNING *')
+      .prepare("INSERT INTO users (email, display_name, role, google_sub, email_verified_at) VALUES (?, ?, ?, ?, datetime('now')) RETURNING *")
       .get(normalized, name || normalized.split('@')[0], makeAdmin ? 'admin' : 'user', sub);
     db.prepare('INSERT INTO user_settings (user_id) VALUES (?)').run(user.id);
   }

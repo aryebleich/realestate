@@ -18,6 +18,7 @@ const mlsStore = require('./lib/mls/store');
 const mlsSync = require('./lib/mls/sync');
 const mlsRoutes = require('./routes/mls');
 const publicOps = require('./routes/public-ops');
+const accountRoutes = require('./routes/accounts');
 const platform = require('./lib/platform');
 const jobs = require('./lib/jobs');
 
@@ -227,11 +228,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.use(publicOps.routes({ publicBaseUrl: config.publicBaseUrl, siteName: config.siteName }));
 
   // ---------- sign in / sign out ----------
-  app.get('/login', (req, res) => {
-    const next = safeReturnTo(req.query.next || '/dashboard');
-    if (req.user) return res.redirect(303, next);
-    res.render('login', { title: 'Sign in', next, error: req.query.error || '' });
-  });
+  app.use(accountRoutes({ auth, publicBaseUrl: config.publicBaseUrl, siteName: config.siteName, adminEmails: config.adminEmails }));
 
   app.get('/auth/google', (req, res) => {
     if (!google.enabled) return res.redirect(303, '/login?error=Google+sign-in+is+not+configured');
@@ -310,7 +307,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   app.get('/settings', auth.requireUser, (req, res) => {
-    res.render('settings', { title: 'Settings', settings: store.getSettings(req.user.id), saved: req.query.saved === '1' });
+    res.render('settings', { title: 'Settings', settings: store.getSettings(req.user.id), saved: req.query.saved === '1', passwordSaved: req.query.password === '1', passwordErrors: [], minLen: 10 });
   });
 
   app.post('/settings', auth.requireUser, (req, res) => {

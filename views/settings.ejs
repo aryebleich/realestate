@@ -14,5 +14,15 @@
     </label>
     <button class="btn" type="submit">Save settings</button>
   </form>
+  <h2 class="mt">Password</h2>
+  <% if (passwordSaved) { %><div class="alert alert-success">Password saved. Other devices were signed out.</div><% } %>
+  <% if (passwordErrors.length) { %><div class="alert alert-error"><ul><% passwordErrors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+  <form class="form panel" method="post" action="/settings/password">
+    <% if (user.password_hash) { %><label>Current password <input type="password" name="current_password" autocomplete="current-password" required></label>
+    <% } else { %><p class="small muted">You sign in with Google. Add a password to also sign in with your email.</p><% } %>
+    <label>New password <input type="password" name="password" autocomplete="new-password" required minlength="<%= minLen %>" maxlength="200">
+      <span class="small muted">At least <%= minLen %> characters.</span></label>
+    <button class="btn" type="submit"><%= user.password_hash ? 'Change password' : 'Add password' %></button>
+  </form>
 </section>
 <%- include('partials/foot') %>

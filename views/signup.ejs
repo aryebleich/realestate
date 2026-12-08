@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<section class="auth-shell">
+  <div class="auth-card glass">
+    <h1>Create your account</h1>
+    <p class="muted">Free to start. Save searches, list properties, and open your workspace.</p>
+    <% if (errors.length) { %><div class="alert alert-error" role="alert"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <%- include('partials/google-button', { next }) %>
+    <form class="form" method="post" action="/signup">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label>Full name <input name="name" autocomplete="name" required maxlength="100" value="<%= form.name || '' %>"></label>
+      <label>Email <input type="email" name="email" autocomplete="email" required maxlength="254" value="<%= form.email || '' %>"></label>
+      <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="<%= minLen %>" maxlength="200" aria-describedby="pw-help">
+        <span id="pw-help" class="small muted">At least <%= minLen %> characters. A short phrase of a few words works well.</span></label>
+      <button class="btn btn-block btn-glow" type="submit">Create account</button>
+    </form>
+    <p class="small center">Already have an account? <a href="/login?next=<%= encodeURIComponent(next) %>">Sign in</a></p>
+  </div>
+  <%- include('partials/auth-aside') %>
+</section>
+<%- include('partials/foot') %>

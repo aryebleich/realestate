@@ -36,7 +36,22 @@ A real estate listings site and property-management platform:
 | resident | linked by email to a resident on a lease | their leases, units, payments; files work orders |
 | vendor | linked by email to a vendor record | work orders assigned to them; may change only status |
 
-People are linked to records by verified Google email, at sign-in and when the record is
+## Accounts
+
+Anyone can **create an account** at `/signup` with name, email and password, or use
+**Continue with Google**. Passwords are hashed with scrypt (at least 10 characters; common
+passwords and ones containing the person's name or email are refused). Sign-up sends a
+verification link (valid 48 hours); `/forgot-password` sends a single-use reset link (valid 1 hour,
+at most 3 an hour) and signs the account out everywhere. Sign-in, sign-up and reset are rate
+limited and never reveal whether an email is registered. Signed-in people can change or add a
+password under **Settings → Password**.
+
+Until an email is verified the account can sign in and browse, but it is **not** linked to any
+owner, resident or vendor record and never gets admin from `ADMIN_EMAILS`. Verification and reset
+emails need `SMTP_URL`; without it they wait in the outbox. Google sign-in onto an unverified
+password account removes that password, so nobody can pre-register someone else's email.
+
+People are linked to records by verified email (Google or confirmed link), at sign-in and when the record is
 created. Anything outside a person's scope answers 404. Creates, updates and deletes of
 payments, leases, lease residents, property ownerships, listings and listing images are written
 to `audit_log` by database triggers: append-only and hash-chained, so tampering is detectable.
@@ -130,6 +145,15 @@ public/                CSS (themes, animated gradient border), JS, images
 tests/                 node:test suites
 deploy/                Oracle server setup + deploy scripts
 ```
+
+## 2027 theme
+
+`public/css/theme-2027.css` loads after `style.css` and retunes the design tokens: glass header and
+panels, gradient buttons with a soft glow (`btn-glow` adds a moving sheen), glowing focus rings and
+card hovers, an aurora hero (`aurora`, `aurora-grid`, `grad-text`) and the sign-in layout
+(`auth-shell`, `auth-card`, `auth-aside`). Light and dark modes keep AA text contrast; animation
+stops under `prefers-reduced-motion`, and `forced-colors` falls back to plain text. Bump the
+`?v=` query in `views/partials/head.ejs` when the CSS changes (static files cache for a day).
 
 ## Animated gradient border
 
