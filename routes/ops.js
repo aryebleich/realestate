@@ -111,6 +111,39 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       signature: leasing.signatureStatus('lease', lease.id), links: req.query.links ? JSON.parse(Buffer.from(String(req.query.links), 'base64url').toString()) : null,
     });
   });
+  // Lease terms: rent schedule (escalations, steps, free rent), recurring charges (NNN, CAM...) and critical dates.
+  const commercial = require('../lib/commercial');
+  const leaseFor = (req) => {
+    const lease = R.get(req.ax, 'leases', id(req.params.id));
+    return lease ? { lease, ctx: accounting.leaseContext(lease.id) } : null;
+  };
+  r.get('/leases/:id/terms', (req, res, next) => {
+    const found = leaseFor(req);
+    if (!found || !(isStaff(req.ax) || req.ax.roles.has('owner'))) return next();
+    const { lease, ctx } = found;
+    res.render('ops/lease-terms', {
+      title: `Lease terms · ${ctx.property_name} unit ${ctx.unit_number}`, lease, ctx, C: commercial,
+      schedule: commercial.schedule(lease), recurring: commercial.recurringFor(lease.id), critical: commercial.criticalFor(lease.id),
+      monthlyRecurring: commercial.monthlyRecurring(lease.id), canEdit: R.manages(req.ax, ctx.property_id), saved: req.query.saved,
+    });
+  });
+  const termsAction = (fn) => wrap((req, res, next) => {
+    const found = leaseFor(req);
+    if (!found || !R.manages(req.ax, found.ctx.property_id)) return next();
+    fn(found.lease, req);
+    res.redirect(303, `/app/leases/${found.lease.id}/terms?saved=1`);
+  });
+  r.post('/leases/:id/terms/steps', termsAction((lease, req) => commercial.addStep(lease.id, req.body, req.ax.userId)));
+  r.post('/leases/:id/terms/escalations', termsAction((lease, req) => commercial.addAnnualEscalations(lease, { method: req.body.method === 'amount' ? 'amount' : 'percent', value: req.body.value, every_months: req.body.every_months }, req.ax.userId)));
+  r.post('/leases/:id/terms/steps/:sid/delete', termsAction((lease, req) => db.prepare('DELETE FROM lease_rent_steps WHERE id = ? AND lease_id = ? AND applied_at IS NULL').run(id(req.params.sid), lease.id)));
+  r.post('/leases/:id/terms/recurring', termsAction((lease, req) => commercial.addRecurring(lease.id, req.body, req.ax.userId)));
+  r.post('/leases/:id/terms/recurring/:rid/:state(stop|resume)', termsAction((lease, req) => {
+    if (db.prepare('SELECT 1 FROM lease_recurring_charges WHERE id = ? AND lease_id = ?').get(id(req.params.rid), lease.id)) commercial.setRecurringActive(id(req.params.rid), req.params.state === 'resume');
+  }));
+  r.post('/leases/:id/terms/dates', termsAction((lease, req) => commercial.addCriticalDate(lease.id, req.body, req.ax.userId)));
+  r.post('/leases/:id/terms/dates/:did/:state(done|waived|open)', termsAction((lease, req) => {
+    if (db.prepare('SELECT 1 FROM lease_critical_dates WHERE id = ? AND lease_id = ?').get(id(req.params.did), lease.id)) commercial.setCriticalStatus(id(req.params.did), req.params.state);
+  }));
   r.post('/leases/:id/charges', wrap((req, res, next) => {
     const lease = R.get(req.ax, 'leases', id(req.params.id));
     if (!lease) return next();

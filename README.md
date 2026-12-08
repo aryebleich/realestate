@@ -83,6 +83,20 @@ Admins manage staff under **Settings → Team & roles** (`/app/settings/team`).
 
 Each role applies to the workspace, the REST API and the operations pages. The plan and decisions are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Commercial lease terms
+
+Each lease has a **Terms** page (`/app/leases/:id/terms`):
+
+- **Lease type:** residential fixed term, month to month, gross, modified gross, NNN or percentage. Also rentable square feet and the tenant's pro-rata share.
+- **Rent schedule:**
+  - Annual escalations by % or $, generated for each anniversary month.
+  - Stepped rent and free-rent months.
+  - Changes apply automatically on the 1st of the month. Rent for earlier months keeps the old amount.
+- **Recurring charges:** CAM, property tax, insurance, parking, storage, pets, utilities and more, billed monthly, quarterly or yearly. They post to recovery income accounts (4400–4430).
+- **Critical dates:** renewal and termination options, notice deadlines, rent reviews and COI due dates. Staff get a reminder once, a chosen number of days ahead. The dates also appear on the property page.
+
+Posting runs in the daily job and never posts twice.
+
 ## Property overview (for landlords)
 
 Owners and property managers who open a property see one page with everything about it:

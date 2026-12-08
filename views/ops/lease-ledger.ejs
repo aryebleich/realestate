@@ -1,5 +1,5 @@
 <%- include('../app/_open') %>
-<p class="crumbs"><a href="/app/leases/<%= lease.id %>">Lease #<%= lease.id %></a> · <%= ctx.property_name %> unit <%= ctx.unit_number %></p>
+<p class="crumbs"><a href="/app/leases/<%= lease.id %>">Lease #<%= lease.id %></a> · <%= ctx.property_name %> unit <%= ctx.unit_number %> · <a href="/app/leases/<%= lease.id %>/terms">Lease terms</a></p>
 <div class="app-head"><h1>Resident ledger</h1><div class="kpi"><strong><%= usd(balance) %></strong><span><%= balance > 0 ? 'owed' : balance < 0 ? 'credit' : 'balance' %></span></div></div>
 <% if (links) { %><div class="alert alert-success"><strong>Signature links</strong> (also emailed through the outbox; each is personal):<ul><% links.forEach(l => { %><li><%= l.name %> (<%= l.role %>): <code><%= l.url %></code></li><% }) %></ul></div><% } %>
 <section class="panel">

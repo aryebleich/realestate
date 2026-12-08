@@ -10,7 +10,7 @@
     <% if (row.attachment_id) { %><a class="small" href="/app/attachments/<%= row.attachment_id %>" target="_blank" rel="noopener">Invoice file</a><% } %>
   </div>
 <% } else if (n === 'leases') { %>
-  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leases/<%= row.id %>/ledger">Ledger &amp; charges</a><% if (canManage && ['draft', 'pending_signature'].includes(row.status)) { %><form class="inline-form" method="post" action="/app/leases/<%= row.id %>/sign"><button class="btn btn-small btn-ghost">Send for e-signature</button></form><% } %></div>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leases/<%= row.id %>/ledger">Ledger &amp; charges</a> <a class="btn btn-small btn-ghost" href="/app/leases/<%= row.id %>/terms">Terms: rent schedule, recurring charges &amp; dates</a><% if (canManage && ['draft', 'pending_signature'].includes(row.status)) { %><form class="inline-form" method="post" action="/app/leases/<%= row.id %>/sign"><button class="btn btn-small btn-ghost">Send for e-signature</button></form><% } %></div>
 <% } else if (n === 'work_orders' && staff) { %>
   <div class="panel subtle actions"><a class="btn btn-small btn-ghost" href="/app/work_orders/<%= row.id %>/bids/compare">Compare bids</a><a class="btn btn-small btn-ghost" href="/app/maintenance#triage">Triage queue</a></div>
 <% } else if (n === 'inspections') { %>

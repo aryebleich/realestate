@@ -23,6 +23,105 @@ The owner asked us to make these calls. Each can be revisited.
 | Hosting | Stay on the current Oracle VM with SQLite in WAL mode (comfortable for several thousand units). Nightly backups with rotation, a monthly restore test, and data export on request. Off-site copies go to object storage once a bucket is configured. | Lowest cost and risk now; the data layer can move to Postgres later. |
 | Virus scanning | ClamAV on the server when it is installed. Until then, uploads are limited to safe file types and checked by content type. | ClamAV needs about 1 GB of memory, which the VM may not have. |
 
+## Feature checklist (owner's list, December 2026)
+
+✅ working · 🟡 partly there · ⬜ not built yet. "Adapter" means it works without the outside service and switches on when its keys are added.
+
+### Accounting & financial management
+| Feature | Status | Notes |
+|---|---|---|
+| Double-entry general ledger | ✅ | Every charge, payment, bill and distribution posts a balanced entry; tests check the books balance |
+| Customizable chart of accounts | 🟡 | Accounts exist; adding and renaming them in the app is queued |
+| Accounts payable / receivable | ✅ | Bills with approvals and payment; receivables aging |
+| Corporate accounting & budgeting | 🟡 | Budget vs actual exists; separate books per LLC are queued (Phase 4) |
+| Bank feeds & reconciliation | 🟡 | CSV import, auto-matching, reconciliation; live bank feed adapter queued |
+| Online rent: eCheck, ACH, credit, debit | 🟡 | Card checkout via Stripe adapter; ACH and autopay queued (Phase 4) |
+| Automated late fees, recurring transactions | ✅ | Late fees by rule with state caps; recurring charges (new) |
+| Owner contributions, distributions, cash flow statements | 🟡 | Distributions and owner statements exist; contributions and a cash flow statement are queued |
+| PDF invoice scanning to draft bills | ✅ | Needs the AI key |
+| Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
+| Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
+| Online 1099 e-filing | 🟡 | 1099 report exists; e-file adapter queued |
+
+### Commercial & association
+| Feature | Status | Notes |
+|---|---|---|
+| CAM tracking and OpEx reconciliation | 🟡 | CAM estimates bill automatically (new); year-end reconciliation is next |
+| Triple net (NNN) charges | ✅ | Lease type, CAM / tax / insurance recurring charges to recovery accounts (new) |
+| Automated rent escalations | ✅ | % or $ on each anniversary, applied automatically (new) |
+| Staggered and percentage rent | 🟡 | Stepped and free rent ✅ (new); percentage rent with sales reports is next |
+| Critical dates and renewals | ✅ | Options, notice deadlines, reviews with reminders (new); renewal tasks |
+| Certificates of insurance (COI) | 🟡 | Vendor COI expiry exists; tenant COIs and certificate files queued |
+| HOA / association violations | ⬜ | Queued |
+
+### Marketing & leasing
+| Feature | Status | Notes |
+|---|---|---|
+| Property marketing websites | 🟡 | Public listing pages and map; a page per property is queued |
+| Listing syndication | 🟡 | Listing feed (XML) exists; each listing site needs a partner agreement |
+| Owner lead generation network | ⬜ | Needs a partner network |
+| Leasing dashboard, CRM, signals | ✅ | Leasing hub, guest cards, funnel |
+| Rent comparison | ✅ | Rent suggestions from comparables; MLS market analytics |
+| Showings and guest cards | 🟡 | Guest cards ✅; showing scheduling queued (Phase 12) |
+| Online applications | ✅ | With status page |
+| Lease generation, templates, e-signature | ✅ | Built-in e-signature with audit trail |
+
+### Screening & risk
+| Feature | Status | Notes |
+|---|---|---|
+| Income verification | 🟡 | Income multiple rule; automated verification via the screening adapter queued |
+| Credit, criminal, eviction reports | 🟡 | Screening policy and result entry; provider adapter queued. Criminal-history rules differ by city: needs attorney review |
+| Liability-to-landlord insurance | ⬜ | Needs an insurance partner |
+| Renters and property insurance | 🟡 | Renters insurance tracking ✅; property policies on each property ✅; offering policies needs a partner |
+| Tenant debt collection | ⬜ | Queued (collections status, payment plans, letters marked for attorney review) |
+
+### Maintenance & inspections
+| Feature | Status | Notes |
+|---|---|---|
+| Online work orders with photo/video | 🟡 | Work orders ✅; photo and video attachments queued |
+| Vendor dispatch and payment | ✅ | Assignment, bids, bill payment; vendor ACH payouts via the payments adapter later |
+| 24/7 maintenance contact center | ⬜ | After-hours AI intake planned; a staffed call center is an outside service |
+| Mobile field access | 🟡 | Installable web app; offline mode queued (Phase 6) |
+| Recurring scheduled maintenance | ✅ | Preventive schedules |
+| Custom inspection checklists | ✅ | |
+| Unit turn tracking | ✅ | Make-ready board |
+
+### Portals & communication
+| Feature | Status | Notes |
+|---|---|---|
+| Tenant and owner portals | 🟡 | Tenant portal ✅; owner portal is basic (Phase 7) |
+| Mobile apps | 🟡 | Installable web app for everyone; native store apps not planned yet |
+| Automated rent and renewal reminders | ✅ | |
+| Bulk email and SMS | 🟡 | Email ✅ (needs SMTP or Postmark); SMS adapter queued |
+| Document sharing | ✅ | Shared attachments, property documents |
+| Physical mail | ⬜ | Mail adapter (e.g. Lob) queued |
+
+### AI, automation & integrations
+| Feature | Status | Notes |
+|---|---|---|
+| AI assistants (leasing, maintenance, accounting) | 🟡 | Ticket triage, invoice reading, lease abstraction, report questions, leasing chat (needs the AI key); 24/7 agent mode queued |
+| Workflow automation | ✅ | Rules, approvals, tasks, webhooks |
+| App marketplace integrations | 🟡 | REST API, webhooks, AI connector (MCP); named app connectors queued |
+| Custom fields | ⬜ | Queued |
+| Read-only and read-write APIs | ✅ | API tokens with read or write scope |
+
+## Build queue
+
+The scheduled runs take the first unfinished item:
+
+1. ✅ Commercial lease engine: lease types, recurring NNN / CAM / tax / insurance charges, escalations, stepped and free rent, critical dates with reminders
+2. ⬜ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
+3. ⬜ Certificates of insurance for tenants and vendors, with files and expiry alerts
+4. ⬜ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
+5. ⬜ Custom fields on properties, units, leases, tenants and vendors
+6. ⬜ Work order photo and video attachments, tenant submission with media
+7. ⬜ HOA and association violations: notices, fines, hearings, cure tracking
+8. ⬜ Owner contributions and cash flow statement; customizable chart of accounts
+9. ⬜ Tenant debt collection: collections status, payment plans
+10. ⬜ Two-factor sign-in, audit history page, 100-property demo data, backups
+11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
+12. Then the phases above, in order
+
 ## Phases
 
 Status: ✅ done · 🟡 partly done · ⬜ not started.

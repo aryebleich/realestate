@@ -684,3 +684,7 @@ html { scroll-behavior: auto; }
 .role-card p { margin: 0; }
 .role-perms { display: grid; grid-template-columns: auto 1fr; gap: .3rem .7rem; margin: .2rem 0 0; font-size: .88rem; }
 .role-perms dd { margin: 0; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+tr.upcoming td { color: var(--muted); }
+.row-actions { display: inline-flex; gap: .7rem; margin-left: auto; }
+.feed li form { margin-left: auto; }

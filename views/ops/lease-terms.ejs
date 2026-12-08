@@ -1,0 +1,137 @@
+<%- include('../app/_open') %>
+<%
+const fmtDate = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(String(d).slice(0, 10) + 'T00:00:00Z')) : '—';
+const human = (s) => String(s || '').replace(/_/g, ' ');
+const typeLabel = { residential_fixed: 'Residential, fixed term', month_to_month: 'Month to month', gross: 'Gross', modified_gross: 'Modified gross', nnn: 'Triple net (NNN)', percentage: 'Percentage rent' };
+const todayIso = new Date().toISOString().slice(0, 10);
+const nextFirst = (() => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10); })();
+%>
+<p class="crumbs"><a href="/app/leases/<%= lease.id %>">← Lease #<%= lease.id %></a> · <a href="/app/properties/<%= ctx.property_id %>"><%= ctx.property_name %></a> · Unit <%= ctx.unit_number %></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Lease terms</p>
+    <h1><%= ctx.property_name %> · Unit <%= ctx.unit_number %></h1>
+    <p class="muted"><%= typeLabel[lease.lease_type] || 'Lease type not set' %> · <%= fmtDate(lease.start_date) %> to <%= lease.end_date ? fmtDate(lease.end_date) : 'month to month' %><% if (lease.rentable_sqft) { %> · <%= lease.rentable_sqft.toLocaleString('en-US') %> sq ft<% } %><% if (lease.pro_rata_share_pct) { %> · <%= lease.pro_rata_share_pct %>% pro-rata share<% } %></p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-small" href="/app/leases/<%= lease.id %>/ledger">Ledger</a>
+    <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/app/leases/<%= lease.id %>">Edit lease</a><% } %>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+
+<div class="stat-grid stat-grid-3">
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Base rent now', value: usd(lease.rent_cents), sub: 'per month' }) %>
+  <%- include('../partials/stat', { icon: 'receipt', label: 'Recurring charges', value: usd(monthlyRecurring), sub: 'monthly equivalent (NNN, CAM, parking…)' }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'Total monthly', value: usd(lease.rent_cents + monthlyRecurring), sub: lease.rentable_sqft ? usd(Math.round((lease.rent_cents + monthlyRecurring) * 12 / lease.rentable_sqft)) + ' per sq ft per year' : 'rent plus recurring charges' }) %>
+</div>
+
+<div class="hub-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Rent schedule</h2><span class="muted small">Escalations, steps and free rent</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">From</th><th scope="col">Change</th><th scope="col" class="num">Monthly rent</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% schedule.forEach(s => { %>
+        <tr class="<%= s.applied ? '' : 'upcoming' %>">
+          <td class="nowrap"><%= fmtDate(s.effective_date) %></td>
+          <td><%= s.label %><% if (s.note && s.note !== 'Scheduled escalation') { %> <span class="muted small">· <%= s.note %></span><% } %> <% if (!s.applied) { %><span class="pill tone-neutral">scheduled</span><% } %></td>
+          <td class="num nowrap"><%= usd(s.rent_cents) %></td>
+          <td><% if (canEdit && s.id && !s.applied) { %><form method="post" action="/app/leases/<%= lease.id %>/terms/steps/<%= s.id %>/delete" class="confirm" data-confirm="Remove this scheduled change?"><button class="link danger" type="submit">Remove</button></form><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% if (canEdit) { %>
+      <details class="mt"><summary class="link">Add annual escalations</summary>
+        <form class="form" method="post" action="/app/leases/<%= lease.id %>/terms/escalations">
+          <div class="form-row">
+            <label>Increase by<select name="method"><option value="percent">percent</option><option value="amount">dollar amount</option></select></label>
+            <label>Value<input name="value" inputmode="decimal" required placeholder="3"></label>
+            <label>Every (months)<input name="every_months" inputmode="numeric" value="12"></label>
+          </div>
+          <p class="muted small">Adds a change on each anniversary month (the 1st) until the lease ends.<%= lease.end_date ? '' : ' Needs a lease end date.' %></p>
+          <button class="btn btn-small" type="submit">Add escalations</button>
+        </form>
+      </details>
+      <details class="mt"><summary class="link">Add one rent change (step, free rent)</summary>
+        <form class="form" method="post" action="/app/leases/<%= lease.id %>/terms/steps">
+          <div class="form-row">
+            <label>Takes effect (1st of a month)<input type="date" name="effective_date" required value="<%= nextFirst %>"></label>
+            <label>Change<select name="method"><option value="fixed">new monthly rent</option><option value="percent">% increase</option><option value="amount">$ increase</option></select></label>
+            <label>Value<input name="value" inputmode="decimal" required placeholder="0.00"></label>
+          </div>
+          <label>Note<input name="note" maxlength="200" placeholder="e.g. free rent month 1 of 3"></label>
+          <p class="muted small">For free rent, set the new monthly rent to 0, then add another change for when rent resumes.</p>
+          <button class="btn btn-small" type="submit">Add change</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>Recurring charges</h2><span class="muted small">Billed automatically with rent</span></div>
+    <% if (recurring.length) { %>
+      <ul class="feed">
+        <% recurring.forEach(r => { %>
+          <li class="<%= r.active ? '' : 'muted' %>"><span class="date-chip"><%= r.frequency === 'monthly' ? 'Monthly' : r.frequency === 'quarterly' ? 'Quarterly' : 'Yearly' %></span>
+            <div><strong><%= C.CATEGORY_LABEL[r.category] %><%= r.description ? ' · ' + r.description : '' %></strong>
+              <span class="muted small"><%= usd(r.amount_cents) %> · from <%= fmtDate(r.start_date) %><%= r.end_date ? ' to ' + fmtDate(r.end_date) : '' %><%= r.active ? '' : ' · stopped' %></span></div>
+            <% if (canEdit) { %><form method="post" action="/app/leases/<%= lease.id %>/terms/recurring/<%= r.id %>/<%= r.active ? 'stop' : 'resume' %>"><button class="link" type="submit"><%= r.active ? 'Stop' : 'Resume' %></button></form><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'receipt' }) %><p>No recurring charges. For NNN leases add CAM, property tax and insurance estimates here.</p></div><% } %>
+    <% if (canEdit) { %>
+      <details class="mt"<% if (!recurring.length) { %> open<% } %>><summary class="link">Add a recurring charge</summary>
+        <form class="form" method="post" action="/app/leases/<%= lease.id %>/terms/recurring">
+          <div class="form-row">
+            <label>For<select name="category"><% C.CATEGORIES.forEach(c => { %><option value="<%= c %>"><%= C.CATEGORY_LABEL[c] %></option><% }) %></select></label>
+            <label>Amount<input name="amount" inputmode="decimal" required placeholder="0.00"></label>
+            <label>How often<select name="frequency"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annually">Yearly</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>Starts<input type="date" name="start_date" required value="<%= lease.start_date > todayIso ? lease.start_date : nextFirst %>"></label>
+            <label>Ends (optional)<input type="date" name="end_date" value="<%= lease.end_date || '' %>"></label>
+          </div>
+          <label>Description<input name="description" maxlength="200" placeholder="e.g. 2027 CAM estimate"></label>
+          <button class="btn btn-small" type="submit">Add charge</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+</div>
+
+<section class="panel mt">
+  <div class="app-head"><h2>Critical dates</h2><span class="muted small">Options, notice deadlines, reviews. Staff are reminded ahead of time.</span></div>
+  <% if (critical.length) { %>
+    <ul class="feed">
+      <% critical.forEach(d => { const days = Math.round((Date.parse(d.due_date) - Date.parse(todayIso)) / 864e5); %>
+        <li class="<%= d.status === 'open' ? '' : 'muted' %>"><span class="date-chip"><%= fmtDate(d.due_date) %></span>
+          <div><strong><%= C.humanKind(d.kind) %></strong>
+            <span class="muted small"><%= d.description || '' %><%= d.description ? ' · ' : '' %><%= d.status === 'open' ? (days < 0 ? Math.abs(days) + ' days overdue' : days === 0 ? 'today' : 'in ' + days + ' days') + ' · reminder ' + d.remind_days + ' days before' : d.status %></span></div>
+          <% if (canEdit) { %><span class="row-actions">
+            <% if (d.status === 'open') { %>
+              <form method="post" action="/app/leases/<%= lease.id %>/terms/dates/<%= d.id %>/done"><button class="link" type="submit">Done</button></form>
+              <form method="post" action="/app/leases/<%= lease.id %>/terms/dates/<%= d.id %>/waived"><button class="link" type="submit">Waive</button></form>
+            <% } else { %><form method="post" action="/app/leases/<%= lease.id %>/terms/dates/<%= d.id %>/open"><button class="link" type="submit">Reopen</button></form><% } %>
+          </span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'calendar' }) %><p>No critical dates. Add renewal options, notice deadlines, rent reviews and COI due dates.</p></div><% } %>
+  <% if (canEdit) { %>
+    <details class="mt"><summary class="link">Add a critical date</summary>
+      <form class="form" method="post" action="/app/leases/<%= lease.id %>/terms/dates">
+        <div class="form-row">
+          <label>Kind<select name="kind"><% C.CRITICAL_KINDS.forEach(k => { %><option value="<%= k %>"><%= C.humanKind(k) %></option><% }) %></select></label>
+          <label>Date<input type="date" name="due_date" required></label>
+          <label>Remind (days before)<input name="remind_days" inputmode="numeric" value="60"></label>
+        </div>
+        <label>Details<input name="description" maxlength="300" placeholder="e.g. Tenant must give 6 months' notice to renew for 5 years"></label>
+        <button class="btn btn-small" type="submit">Add date</button>
+      </form>
+    </details>
+  <% } %>
+</section>
+<%- include('../app/_close') %>
