@@ -155,7 +155,10 @@ deploy/                Oracle server setup + deploy scripts
 `public/css/theme.css` loads after `style.css` and retunes the design tokens: glass header and
 panels, gradient buttons with a soft glow (`btn-glow` adds a moving sheen), glowing focus rings and
 card hovers, an aurora hero (`aurora`, `aurora-grid`, `grad-text`) and the sign-in layout
-(`auth-shell`, `auth-card`, `auth-aside`). Light and dark modes keep AA text contrast; animation
+(`auth-shell`, `auth-card`, `auth-aside`). Light and dark modes keep AA text contrast. For comfort and speed nothing animates
+endlessly, there is no backdrop blur or fixed background (they repaint on every scroll frame on
+phones), glows stay soft, hover effects apply only to mouse users, decorative layers never
+receive taps, and pages, CSS and JS are sent compressed; animation also
 stops under `prefers-reduced-motion`, and `forced-colors` falls back to plain text. Bump the
 `?v=` query in `views/partials/head.ejs` when the CSS changes (static files cache for a day).
 

@@ -40,7 +40,8 @@ test('a manager sees the setup checklist, then feeds scoped to their properties'
   assert.match(page.text, /2 of 5 done/);
   assert.match(page.text, /Leaky faucet in bath/);
   assert.doesNotMatch(page.text, /Secret boiler job/, 'other managers\' work stays hidden');
-  assert.match(page.text, /Good (morning|afternoon|evening), Mona/);
+  assert.match(page.text, /Welcome back, Mona/);
+  assert.doesNotMatch(page.text, /Good (morning|afternoon|evening)/);
 
   const dash = await go('/app/dashboard');
   assert.equal(dash.status, 200);

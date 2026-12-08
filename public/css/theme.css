@@ -521,3 +521,91 @@ a.stat { transition: transform .2s ease, box-shadow .25s ease, border-color .25s
 .count-badge { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .45rem; margin-left: .35rem; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--subtle); color: var(--muted); vertical-align: middle; }
 .see-all { margin: .8rem 0 0; text-align: right; }
 .see-all a { font-weight: 600; }
+
+/* =====================================================================
+   Comfort & performance. Kept last so it wins over everything above.
+   - Nothing animates forever; decorative layers never take taps or clicks.
+   - No backdrop blur or fixed backgrounds (both repaint on every scroll frame
+     and make phones stutter); glass surfaces become solid.
+   - Glows are soft and low-contrast so they never glare, especially in dark mode.
+   - Hover lifts only on devices with a real mouse.
+   ===================================================================== */
+:root {
+  --glow: 0 0 0 1px rgba(20, 184, 166, .22), 0 6px 18px -10px rgba(13, 148, 136, .45);
+  --glow-strong: 0 0 0 1px rgba(20, 184, 166, .3), 0 8px 22px -10px rgba(13, 148, 136, .5);
+  --glass: rgba(255, 255, 255, .96);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --btn-from: #0f766e; --btn-to: #0e7490; --on-brand: #ffffff;
+    --glow: 0 0 0 1px rgba(45, 212, 191, .22), 0 6px 18px -10px rgba(45, 212, 191, .3);
+    --glow-strong: 0 0 0 1px rgba(45, 212, 191, .3), 0 8px 22px -10px rgba(45, 212, 191, .35);
+    --glass: rgba(13, 20, 36, .97);
+  }
+}
+:root[data-theme="dark"] {
+  --btn-from: #0f766e; --btn-to: #0e7490; --on-brand: #ffffff;
+  --glow: 0 0 0 1px rgba(45, 212, 191, .22), 0 6px 18px -10px rgba(45, 212, 191, .3);
+  --glow-strong: 0 0 0 1px rgba(45, 212, 191, .3), 0 8px 22px -10px rgba(45, 212, 191, .35);
+  --glass: rgba(13, 20, 36, .97);
+}
+body { background-attachment: scroll; }
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.hero .search { background: rgba(15, 23, 42, .7); }
+.glass-dark { background: rgba(15, 23, 42, .85); box-shadow: 0 0 0 1px rgba(45, 212, 191, .1), 0 24px 48px -24px rgba(0, 0, 0, .7); }
+.btn-glass { background: rgba(255, 255, 255, .1); }
+.preview { background: rgba(255, 255, 255, .06); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, .8); }
+
+/* No endless motion: aurora, sheen and pulses are still images now. */
+.aurora::before, .auth-aside::before { animation: none; filter: none; inset: 0; }
+.aurora::before { background: radial-gradient(45% 55% at 15% 25%, rgba(20, 184, 166, .32), transparent 70%), radial-gradient(40% 50% at 85% 15%, rgba(99, 102, 241, .28), transparent 70%), radial-gradient(35% 45% at 60% 95%, rgba(6, 182, 212, .2), transparent 70%); }
+.auth-aside::before { background: radial-gradient(55% 50% at 20% 15%, rgba(20, 184, 166, .35), transparent 70%), radial-gradient(50% 50% at 90% 85%, rgba(99, 102, 241, .3), transparent 70%); }
+.btn-glow::after { content: none; animation: none; }
+.dot, .live-dot { animation: none; box-shadow: 0 0 0 3px rgba(45, 212, 191, .2); }
+.aurora::before, .aurora-grid, .auth-aside::before, .auth-card::before, .module::before, .site-header::after, .site-footer::before, .stat::before, .kpis .panel::after { pointer-events: none; }
+
+/* Softer glows everywhere */
+.brand-mark, .avatar { box-shadow: 0 0 10px rgba(20, 184, 166, .3); }
+.module-icon, .feature-icon { box-shadow: 0 6px 14px -8px rgba(20, 184, 166, .5); }
+.auth-icon { box-shadow: 0 0 22px rgba(20, 184, 166, .3); }
+.meter-fill, .preview .bar i { box-shadow: none; }
+.stat-good::before, .stat-warn::before, .stat-bad::before, .feed-dot.sev-high, .feed-dot.sev-warn, .feed-dot.sev-info, .tone-bad::before, .audit > li::before, .pw-meter i { box-shadow: none !important; }
+.app-tabbar a.active, .auth-points span { text-shadow: none; }
+.nav-links a:not(.btn)::after { box-shadow: none; }
+.site-footer::before { box-shadow: none; }
+.cta-band { box-shadow: 0 20px 50px -30px rgba(13, 148, 136, .45); }
+.hero-badge { box-shadow: none; }
+
+/* Hover lifts and glow-on-hover only with a mouse; touch screens get instant, flat feedback. */
+.btn, .glow-card, .card, .role-card, a.kpi, .board-card, a.stat, .start-card, .setup-steps a, .chip, .auth-tabs a { transition-property: background-color, border-color, color, box-shadow, filter; transition-duration: .15s; }
+.btn:hover, .glow-card:hover, .card:hover, .role-card:hover, a.kpi:hover, .board-card:hover, a.stat:hover, .start-card:hover { transform: none; }
+.card:hover .card-img img { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .glow-card:hover, .card:hover, .role-card:hover, a.kpi:hover, a.stat:hover, .start-card:hover { box-shadow: 0 0 0 1px rgba(20, 184, 166, .2), 0 12px 28px -18px rgba(13, 148, 136, .45); }
+  .btn:hover { box-shadow: var(--glow-strong); filter: brightness(1.05); }
+}
+@media (hover: none), (pointer: coarse) {
+  .btn:hover, .glow-card:hover, .card:hover, .role-card:hover, a.kpi:hover, a.stat:hover, .start-card:hover { box-shadow: var(--shadow); filter: none; }
+  .btn:hover { box-shadow: var(--glow); }
+  .btn:active { filter: brightness(.95); }
+  * { -webkit-tap-highlight-color: transparent; }
+}
+html { touch-action: manipulation; }
+
+/* Long pages render faster: sections below the fold are laid out only when needed. */
+.section, .cta-band, .site-footer { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+
+/* Homepage sign-in card (light card on the dark hero, readable in both themes) */
+.hero-login { background: #ffffff; color: #0b1220; border-radius: 20px; padding: 1.6rem 1.5rem 1.3rem; display: grid; gap: .8rem; align-self: center; box-shadow: 0 0 0 1px rgba(148, 163, 184, .25), 0 30px 60px -30px rgba(0, 0, 0, .7); --ink: #0b1220; --muted: #5b6577; --line: #e3e7ef; --card: #ffffff; --subtle: #eef2f7; --brand: #0f766e; --brand-soft: #e6f6f3; --btn-from: #0f766e; --btn-to: #0e7490; --on-brand: #fff; }
+.hero-login h2 { margin: 0; font-size: 1.35rem; color: #0b1220; }
+.hero-login h2 + p { margin: -.6rem 0 0; }
+.hero-login .auth-divider { margin: 0; }
+.hero-login .auth-form > .btn { margin-top: .8rem; }
+.hero-login a { color: #0f766e; }
+.hero-login .btn-google { background: #fff; color: #0b1220; border-color: #e3e7ef; }
+.hero-login input { background: #fff !important; color: #0b1220 !important; border-color: #d5dbe5 !important; }
+.hero-login-foot { margin: 0; }
+@media (max-width: 900px) { .hero-login { margin-top: 1.5rem; } }
+.phone-only { display: none !important; }
+@media (max-width: 900px) { .phone-only { display: inline-flex !important; } .hero-login { scroll-margin-top: 80px; } }
+html { scroll-behavior: auto; }

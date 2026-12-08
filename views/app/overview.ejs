@@ -1,9 +1,7 @@
 <%- include('_open') %>
 <%
 const usd = (c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format((c || 0) / 100);
-const hour = new Date().getUTCHours();
 const first = String(user.display_name || '').split(' ')[0] || 'there';
-const today = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date());
 const k = home.kpis;
 const fmtDate = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '';
 const daysUntil = (d) => Math.round((new Date(d + 'T00:00:00Z') - new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 864e5);
@@ -11,8 +9,8 @@ const woTone = (w) => w.priority === 'emergency' ? 'pill-danger' : w.status === 
 %>
 <header class="page-header">
   <div>
-    <p class="page-kicker"><%= today %></p>
-    <h1><%= hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening' %>, <%= first %></h1>
+    <p class="page-kicker">Overview</p>
+    <h1>Welcome back, <%= first %></h1>
     <p class="muted">
       <% if (home.staff) { %>Here's what's happening across your portfolio.
       <% } else if (ax.roles.size) { %>Everything you have access to, in one place.

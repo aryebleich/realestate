@@ -79,6 +79,7 @@ test('the homepage, ROI page and app manifest are served', async () => {
     assert.match(home.text, /href="\/signup\?/, "sign-up is offered on the homepage");
     assert.match(home.text, /name="q"|class="search/, 'listing search is still on the homepage');
     assert.match(home.text, /href="\/roi"/);
+    assert.match(home.text, /<form class="form auth-form" method="post" action="\/login"/, "sign-in is on the homepage");
     assert.match(home.text, /rel="manifest"/);
 
     const roi = await anon('/roi?price=100000&downPct=100&closingCosts=0&rehab=0&rent=1000&vacancyPct=0&taxes=1200&insurance=600&maintenancePct=0&capexPct=0&managementPct=0');

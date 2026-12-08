@@ -72,6 +72,8 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.set('views', path.join(__dirname, 'views'));
   app.set('trust proxy', 'loopback');
   app.disable('x-powered-by');
+  // gzip/brotli for pages, CSS, JS and JSON; images and media are already compressed.
+  app.use(require('compression')({ threshold: 1024 }));
 
   // ---------- template helpers ----------
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });

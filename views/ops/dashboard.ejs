@@ -58,5 +58,5 @@ const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numer
   <% if (insights.length) { %><ul class="feed"><% insights.forEach(i => { %><li><span class="feed-dot sev-<%= i.severity %>" aria-hidden="true"></span><div><strong><%= i.title %></strong><span class="muted small"><span class="pill <%= i.severity === 'high' ? 'pill-danger' : i.severity === 'warn' ? 'pill-pending' : 'pill-sold' %>"><%= i.severity === 'high' ? 'High' : i.severity === 'warn' ? 'Check' : 'Info' %></span> <%= i.detail || '' %></span></div></li><% }) %></ul>
   <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'check' }) %><p>Nothing flagged. Insights are refreshed daily.</p></div><% } %>
 </section>
-<script src="/js/charts.js" defer></script>
+<script src="/js/charts.js?v=8" defer></script>
 <%- include('../app/_close') %>

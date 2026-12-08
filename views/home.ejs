@@ -12,11 +12,13 @@
           <a class="btn btn-glow btn-lg" href="/app">Open your workspace →</a>
         <% } else { %>
           <a class="btn btn-glow btn-lg" href="/signup?next=%2Fapp">Get started</a>
+          <a class="btn btn-glass btn-lg phone-only" href="#home-login">Sign in</a>
         <% } %>
         <a class="btn btn-glass btn-lg" href="/roi">Run the numbers</a>
       </div>
       <%- include('partials/search') %>
     </div>
+    <% if (typeof user !== 'undefined' && user) { %>
     <aside class="hero-card glass-dark" aria-label="Sample investment analysis">
       <div class="hero-card-top"><span class="small">Sample rental · <%= usd(roi.inputs.price) %> at <%= roi.inputs.downPct %>% down</span></div>
       <div class="hero-card-grid">
@@ -27,6 +29,22 @@
       </div>
       <a href="/roi" class="small">Try your own numbers →</a>
     </aside>
+    <% } else { %>
+    <section class="hero-login" id="home-login" aria-labelledby="home-login-title">
+      <h2 id="home-login-title">Sign in</h2>
+      <p class="muted small">to your <%= siteName %> workspace</p>
+      <%- include('partials/google-button', { next: '/app' }) %>
+      <form class="form auth-form" method="post" action="/login" data-busy-label="Signing in…">
+        <input type="hidden" name="next" value="/app">
+        <label for="home-email">Email</label>
+        <input id="home-email" type="email" name="email" autocomplete="username" inputmode="email" required>
+        <span class="label-row"><label for="home-password">Password</label><a class="small" href="/forgot-password">Forgot?</a></span>
+        <%- include('partials/password-input', { id: 'home-password', name: 'password', autocomplete: 'current-password' }) %>
+        <button class="btn btn-block btn-glow" type="submit">Sign in</button>
+      </form>
+      <p class="small center hero-login-foot">New here? <a href="/signup?next=%2Fapp">Create an account</a></p>
+    </section>
+    <% } %>
   </div>
 </section>
 
@@ -138,4 +156,5 @@
     </div>
   </div>
 </section>
+<script src="/js/auth.js?v=8" defer></script>
 <%- include('partials/foot') %>
