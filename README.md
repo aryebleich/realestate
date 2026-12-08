@@ -40,14 +40,17 @@ A real estate listings site and property-management platform:
 
 Anyone can **create an account** at `/signup` with name, email and password, or use
 **Continue with Google**. Passwords are hashed with scrypt (at least 10 characters; common
-passwords and ones containing the person's name or email are refused). Sign-up sends a
-verification link (valid 48 hours); `/forgot-password` sends a single-use reset link (valid 1 hour,
+passwords and ones containing the person's name or email are refused). By default a new
+account is signed in straight away with no confirmation email; set
+`REQUIRE_EMAIL_VERIFICATION=true` to require a confirmation link (valid 48 hours) instead.
+`/forgot-password` sends a single-use reset link (valid 1 hour,
 at most 3 an hour) and signs the account out everywhere. Sign-in, sign-up and reset are rate
 limited and never reveal whether an email is registered. Signed-in people can change or add a
 password under **Settings → Password**.
 
-Until an email is verified the account can sign in and browse, but it is **not** linked to any
-owner, resident or vendor record and never gets admin from `ADMIN_EMAILS`. Verification and reset
+Until an email is proven (Google sign-in, a confirmation link or a password reset) the account
+can use the site, but it is **not** linked to any owner, resident or vendor record and never gets
+admin from `ADMIN_EMAILS`, so nobody can claim someone else's records by typing their email. Verification and reset
 emails need `SMTP_URL`; without it they wait in the outbox. Google sign-in onto an unverified
 password account removes that password, so nobody can pre-register someone else's email.
 
@@ -118,6 +121,7 @@ See [.env.example](.env.example).
 | `PORT` / `HOST` / `DATA_DIR` | `3000` / `127.0.0.1` / `./data` | Where it listens and stores data |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` / `AI_PROVIDER` | *(none: AI off)* | AI features; `AI_PROVIDER=off` turns them off with a key set |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(none: online payments off)* | Stripe Checkout for rent; both are required |
+| `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
 

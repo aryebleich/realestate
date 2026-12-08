@@ -49,7 +49,7 @@
     </nav>
   </div>
 </header>
-<% if (typeof user !== 'undefined' && user && !user.email_verified_at && !['/verify-email', '/signup'].includes(path)) { %>
+<% if (requireEmailVerification && typeof user !== 'undefined' && user && !user.email_verified_at && !['/verify-email', '/signup'].includes(path)) { %>
 <div class="verify-banner" role="status"><div class="container">
   <span>Confirm your email (<strong><%= user.email %></strong>) to connect your lease, owner or vendor records.</span>
   <form method="post" action="/verify-email/resend"><button class="link" type="submit">Resend link</button></form>

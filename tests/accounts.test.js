@@ -4,7 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { store, startServer, client, makeUser } = require('./helpers');
+const { store, startServer, testConfig, client, makeUser } = require('./helpers');
 const R = require('../lib/resources');
 const accounts = require('../lib/accounts');
 
@@ -15,7 +15,7 @@ const cookieOf = (res) => (res.headers.get('set-cookie') || '').match(/__Host-si
 const lastMail = (to, kind) => db.prepare('SELECT * FROM email_outbox WHERE to_email = ? AND kind = ? ORDER BY id DESC').get(to, kind);
 const tokenIn = (mail, path) => mail.body_text.match(new RegExp(`${path}\\?token=([\\w-]+)`))[1];
 
-test.before(async () => { srv = await startServer(); });
+test.before(async () => { srv = await startServer(testConfig({ requireEmailVerification: true })); });
 test.after(() => srv.close());
 
 test('passwords are hashed with scrypt and checked in constant time', () => {
@@ -128,4 +128,29 @@ test('sign-in attempts are rate limited per email', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = await anon()('/login', { method: 'POST', form: { email: 'target@example.com', password: `guess-number-${i}` } });
   assert.equal(last.status, 429);
+});
+
+test('with email confirmation off, sign-up signs in at once but grants nothing by email alone', async () => {
+  const open = await startServer(testConfig({ requireEmailVerification: false, adminEmails: ['boss@example.com'] }));
+  try {
+    const go = client(open.base);
+    const res = await go('/signup', { method: 'POST', form: { name: 'Olive Open', email: 'olive@example.com', password: 'river otter lantern', next: '/app' } });
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), '/app');
+    const sid = cookieOf(res);
+    assert.ok(sid, 'signed in straight away');
+    const app = await client(open.base, sid)('/app');
+    assert.equal(app.status, 200);
+    assert.doesNotMatch(app.text, /Confirm your email/);
+    assert.ok(!lastMail('olive@example.com', 'verify_email'), 'no confirmation email');
+
+    const again = await go('/signup', { method: 'POST', form: { name: 'Olive Two', email: 'olive@example.com', password: 'river otter lantern' } });
+    assert.equal(again.status, 400);
+    assert.match(again.text, /already exists/);
+
+    // Someone typing the admin's address does not become admin.
+    const boss = await go('/signup', { method: 'POST', form: { name: 'Not Boss', email: 'boss@example.com', password: 'river otter lantern' } });
+    assert.equal(boss.status, 303);
+    assert.notEqual(store.getUserByEmail('boss@example.com').role, 'admin');
+  } finally { await open.close(); }
 });

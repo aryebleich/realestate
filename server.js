@@ -36,6 +36,7 @@ function configFromEnv(env = process.env) {
     adminUser: env.ADMIN_USER || 'admin',
     adminPassword: env.ADMIN_PASSWORD || '',
     adminEmails: csv(env.ADMIN_EMAILS),
+    requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION === 'true',
     defaultOwnerEmail: env.DEFAULT_OWNER_EMAIL || '',
     mls: mlsSettings(env),
     geocoderUrl: env.GEOCODER_URL || undefined,
@@ -82,6 +83,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
     PROPERTY_TYPES: store.PROPERTY_TYPES,
     googleEnabled: google.enabled,
     passwordLoginEnabled: Boolean(config.adminPassword),
+    requireEmailVerification: Boolean(config.requireEmailVerification),
     fmtPrice: (l) => money.format(l.price) + (l.deal_type === 'rent' ? '/mo' : ''),
     fmtNum: (n) => num.format(n || 0),
     cap: (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : ''),
@@ -228,7 +230,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.use(publicOps.routes({ publicBaseUrl: config.publicBaseUrl, siteName: config.siteName }));
 
   // ---------- sign in / sign out ----------
-  app.use(accountRoutes({ auth, publicBaseUrl: config.publicBaseUrl, siteName: config.siteName, adminEmails: config.adminEmails }));
+  app.use(accountRoutes({ auth, publicBaseUrl: config.publicBaseUrl, siteName: config.siteName, adminEmails: config.adminEmails, requireEmailVerification: Boolean(config.requireEmailVerification) }));
 
   app.get('/auth/google', (req, res) => {
     if (!google.enabled) return res.redirect(303, '/login?error=Google+sign-in+is+not+configured');

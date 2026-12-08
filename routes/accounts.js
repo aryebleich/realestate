@@ -8,7 +8,7 @@ const accounts = require('../lib/accounts');
 const { safeReturnTo } = require('../lib/auth');
 const { limiter } = require('./public-ops');
 
-module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEmails = [] }) {
+module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEmails = [], requireEmailVerification = false }) {
   const r = express.Router();
   const ctx = { publicBaseUrl, siteName };
   const loginIp = limiter({ windowMs: 15 * 60_000, max: 20 });
@@ -52,7 +52,18 @@ module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEm
     if (req.body.website) return res.redirect(303, '/'); // honeypot
     if (!signupIp(req.ip)) return res.status(429).render('error', { title: 'Too many sign-ups', message: 'Please try again in an hour.' });
     try {
-      const out = accounts.signUp({ name: req.body.name, email: req.body.email, password: req.body.password }, ctx);
+      const out = accounts.signUp({ name: req.body.name, email: req.body.email, password: req.body.password }, { ...ctx, sendLink: requireEmailVerification });
+      if (!requireEmailVerification) {
+        // Open access: the new account is signed in straight away. Admin rights and links to
+        // owner / resident / vendor records still wait for a proven email (Google or a reset link).
+        if (!out.created) {
+          const e = new Error('exists'); e.status = 400;
+          e.errors = ['An account with this email already exists. Sign in, or use "Forgot password?" to reset it.'];
+          throw e;
+        }
+        startSession(req, res, out.user);
+        return res.redirect(303, safeReturnTo(req.body.next || '/app'));
+      }
       flushMail();
       // The same page either way, so the form can't reveal who has an account.
       noRef(res).render('check-email', { title: 'Check your email', email: accounts.normEmail(req.body.email), kind: 'verify', created: out.created });
