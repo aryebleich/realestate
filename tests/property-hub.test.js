@@ -15,15 +15,24 @@ test.after(() => srv.close());
 
 const inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
+let adminUser;
+function admin() {
+  if (!adminUser) { adminUser = makeUser('Ada'); store.setUserRole(adminUser.user.id, 'admin'); adminUser.user.role = 'admin'; }
+  return adminUser;
+}
+
 function setup() {
   const m = makeUser('Lara'); R.grantRole(m.user.id, 'property_manager');
   const ax = R.accessFor(m.user);
   const p = R.create(ax, 'properties', {
     name: 'Maple Court', address_line1: '10 Maple', city: 'Austin', state: 'TX',
-    purchase_price_cents: 50000000, estimated_value_cents: 60000000, mortgage_lender: 'First Example Bank',
-    mortgage_balance_cents: 40000000, mortgage_payment_cents: 250000, property_tax_annual_cents: 1200000,
-    insurance_carrier: 'Acme Mutual', insurance_premium_annual_cents: 240000, insurance_renews_on: inDays(20),
+    insurance_carrier: 'Acme Mutual', insurance_renews_on: inDays(20),
     hoa_fee_monthly_cents: 10000, water_paid_by: 'owner', electric_paid_by: 'tenant',
+  });
+  // The owner's own numbers: only admins (or roles with owner's financials) may enter them.
+  R.update(R.accessFor(admin().user), 'properties', p.id, {
+    purchase_price_cents: 50000000, estimated_value_cents: 60000000, mortgage_lender: 'First Example Bank',
+    mortgage_balance_cents: 40000000, mortgage_payment_cents: 250000, property_tax_annual_cents: 1200000, insurance_premium_annual_cents: 240000,
   });
   const u1 = R.create(ax, 'units', { property_id: p.id, unit_number: '1', status: 'occupied', bedrooms: 2, bathrooms: 1, market_rent_cents: 210000 });
   const u2 = R.create(ax, 'units', { property_id: p.id, unit_number: '2', status: 'vacant', market_rent_cents: 190000 });
@@ -60,14 +69,18 @@ test('managers get the overview page; the details tab keeps the full record', as
   assert.match(page.text, /Monthly rent roll/);
   assert.match(page.text, /Unit 1/);
   assert.match(page.text, /Rita Renter/);
-  assert.match(page.text, /Cash flow before repairs/);
+  assert.doesNotMatch(page.text, /Cash flow before repairs/, "a property manager does not see the owner's financials");
+  assert.doesNotMatch(page.text, /First Example Bank/);
   assert.match(page.text, /Insurance renews/);
   assert.match(page.text, /Dishwasher leaking/);
   assert.match(page.text, /id="documents"/);
   const details = await go(`/app/properties/${p.id}?tab=details`);
   assert.match(details.text, /Save changes/);
   assert.match(details.text, /Property overview/);
-  assert.match(details.text, /Mortgage/);
+  assert.doesNotMatch(details.text, /name="mortgage_balance_cents"/, 'and cannot edit them');
+  const ownerView = await client(srv.base, admin().token)(`/app/properties/${p.id}`);
+  assert.match(ownerView.text, /Cash flow before repairs/);
+  assert.match(ownerView.text, /First Example Bank/);
   const list = await go('/app/properties');
   assert.match(list.text, /class="prop-card panel"/);
   assert.match(list.text, /1\/2<small>units leased/);
@@ -90,9 +103,9 @@ test('a resident sees only public facts, never the mortgage or the hub', async (
 test('owners see the overview and its documents; strangers cannot open them', async () => {
   const { m, ax, p } = setup();
   const o = makeUser('Omar'); R.grantRole(o.user.id, 'owner');
-  const owner = R.create(ax, 'owners', { name: 'Omar Holdings' });
+  const owner = R.create(R.accessFor(admin().user), 'owners', { name: 'Omar Holdings' });
   store.db.prepare('UPDATE owners SET user_id = ? WHERE id = ?').run(o.user.id, owner.id);
-  R.setPropertyOwner(ax, p.id, { owner_id: owner.id, ownership_pct: 100 });
+  R.setPropertyOwner(R.accessFor(admin().user), p.id, { owner_id: owner.id, ownership_pct: 100 });
 
   // Manager uploads a document.
   const fd = new FormData();
@@ -107,6 +120,7 @@ test('owners see the overview and its documents; strangers cannot open them', as
   const page = await og(`/app/properties/${p.id}`);
   assert.match(page.text, /Monthly rent roll/);
   assert.match(page.text, /Insurance policy 2027/);
+  assert.match(page.text, /Cash flow before repairs/, 'owners see their own numbers');
   assert.doesNotMatch(page.text, /documents\/\d+\/delete/, 'owners cannot delete documents');
   const file = await og(`/app/attachments/${doc.id}`);
   assert.equal(file.status, 200);

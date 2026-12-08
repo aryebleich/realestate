@@ -39,9 +39,9 @@ test.before(async () => {
   ids.u102 = ok(await call('managerA', 'POST', '/api/v1/units', { property_id: ids.A, unit_number: '102', bedrooms: 2, market_rent_cents: 145000, status: 'vacant' }), 201).id;
   ids.uB1 = ok(await call('managerB', 'POST', '/api/v1/units', { property_id: ids.B, unit_number: 'B1' }), 201).id;
   ids.resident = ok(await call('managerA', 'POST', '/api/v1/residents', { first_name: 'Rita', last_name: 'Resident', email: who.resident.user.email }), 201).id;
-  ids.owner = ok(await call('managerA', 'POST', '/api/v1/owners', { name: 'Olive Owner LLC', entity_type: 'llc', email: who.owner.user.email }), 201).id;
+  ids.owner = ok(await call('admin', 'POST', '/api/v1/owners', { name: 'Olive Owner LLC', entity_type: 'llc', email: who.owner.user.email }), 201).id;
   ids.vendor = ok(await call('managerA', 'POST', '/api/v1/vendors', { company_name: 'Fix-It Co', trade: 'plumbing', email: who.vendor.user.email, coi_expires_on: '2030-01-01', w9_on_file: true }), 201).id;
-  ok(await call('managerA', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 100 }), 201);
+  ok(await call('admin', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 100 }), 201);
   ids.lease = ok(await call('managerA', 'POST', '/api/v1/leases', { unit_id: ids.u101, status: 'active', start_date: '2026-01-01', end_date: '2027-01-31', rent_cents: 150000, deposit_cents: 150000 }), 201).id;
   ok(await call('managerA', 'POST', `/api/v1/leases/${ids.lease}/residents`, { resident_id: ids.resident, role: 'primary' }), 201);
 });

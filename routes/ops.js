@@ -39,6 +39,13 @@ const propsList = (ids) => (ids.length ? db.prepare(`SELECT id, name FROM proper
 
 module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBaseUrl = '' } = {}) {
   const r = express.Router();
+  // A staff role limits these pages by section: without the permission the
+  // person is treated as non-staff here (any resident or owner access stays).
+  r.use((req, res, next) => {
+    const section = require('../lib/roles').sectionForPath(req.path);
+    if (section) req.ax = R.gate(req.ax, section, req.method === 'GET' || req.method === 'HEAD' ? 'view' : 'edit');
+    next();
+  });
   const staffOnly = (req, res, next) => (isStaff(req.ax) ? next() : next('route'));
   const fail = (req, res, err, back) => {
     if (err.status && err.status < 500) {
@@ -634,14 +641,19 @@ function leaseOptions(ax) {
 
 /** Which hub pages a user's roles open. */
 function hubsFor(ax) {
-  const staff = isStaff(ax);
+  const can = (section) => isStaff(R.gate(ax, section, 'view'));
+  const owner = ax.roles.has('owner');
   const out = [];
-  if (staff || ax.roles.has('owner')) out.push(['/app/dashboard', 'KPI dashboard']);
-  if (ax.roles.has('resident') || ax.roles.has('owner') || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
-  if (staff) out.push(['/app/accounting', 'Accounting'], ['/app/leasing', 'Leasing'], ['/app/maintenance', 'Maintenance'], ['/app/marketing', 'Marketing']);
-  if (staff || ax.roles.has('owner')) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights'], ['/app/accounting/statements', 'Statements']);
-  if (staff || ax.roles.has('owner')) out.push(['/app/accounting/owner-statement', 'Owner statements']);
+  if (can('reports') || owner) out.push(['/app/dashboard', 'KPI dashboard']);
+  if (ax.roles.has('resident') || owner || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
+  if (can('accounting')) out.push(['/app/accounting', 'Accounting']);
+  if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
+  if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
+  if (can('marketing')) out.push(['/app/marketing', 'Marketing']);
+  if (can('reports') || owner) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights']);
+  if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/owner-statement', 'Owner statements']);
   out.push(['/app/messages', 'Messages'], ['/app/notifications', 'Notifications'], ['/app/approvals', 'Approvals'], ['/app/integrations', 'API & integrations']);
+  if (ax.isAdmin) out.push(['/app/settings/team', 'Team & roles']);
   return out;
 }
 module.exports.hubsFor = hubsFor;

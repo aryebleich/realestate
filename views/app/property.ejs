@@ -18,12 +18,10 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
     <p class="muted"><%= address %></p>
   </div>
   <div class="page-actions">
-    <% if (canManage) { %>
-      <a class="btn btn-glow btn-small" href="/app/payments/new">Record payment</a>
-      <a class="btn btn-ghost btn-small" href="/app/work_orders/new?property_id=<%= row.id %>">Work order</a>
-      <a class="btn btn-ghost btn-small" href="/app/leases/new">New lease</a>
-      <a class="btn btn-ghost btn-small" href="/app/bills/new?property_id=<%= row.id %>">Add bill</a>
-    <% } %>
+    <% if (may.accounting) { %><a class="btn btn-glow btn-small" href="/app/payments/new">Record payment</a><% } %>
+    <% if (may.maintenance) { %><a class="btn btn-ghost btn-small" href="/app/work_orders/new?property_id=<%= row.id %>">Work order</a><% } %>
+    <% if (may.leasing) { %><a class="btn btn-ghost btn-small" href="/app/leases/new">New lease</a><% } %>
+    <% if (may.accounting) { %><a class="btn btn-ghost btn-small" href="/app/bills/new?property_id=<%= row.id %>">Add bill</a><% } %>
     <a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit details' : 'All details' %></a>
   </div>
 </header>
@@ -32,19 +30,20 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 <div class="stat-grid">
   <%- include('../partials/stat', { icon: 'door', label: 'Occupancy', value: c.occupancy_pct === null ? '—' : c.occupancy_pct + '%', pct: c.occupancy_pct, sub: `${c.occupied} of ${c.units} units leased${c.vacant ? ` · ${c.vacant} vacant` : ''}`, tone: c.units && c.vacant ? 'warn' : '', href: `/app/units?property_id=${row.id}` }) %>
   <%- include('../partials/stat', { icon: 'dollar', label: 'Monthly rent roll', value: usd0(rent.scheduled_cents), sub: rent.gap_cents > 0 ? `${usd0(rent.gap_cents)} below market rents` : 'Scheduled rent on current leases' }) %>
-  <%- include('../partials/stat', { icon: 'receipt', label: 'Collected this month', value: usd0(m.collected_cents), sub: m.billed_cents ? `of ${usd0(m.billed_cents)} billed` : 'Nothing billed yet this month', pct: m.billed_cents ? Math.min(100, m.collected_cents / m.billed_cents * 100) : null }) %>
-  <%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: usd0(rent.past_due_cents), sub: rent.past_due_cents ? 'Open charges past their due date' : 'Everyone is paid up', tone: rent.past_due_cents ? 'bad' : 'good', href: '/app/accounting' }) %>
+  <% if (sees.accounting) { %><%- include('../partials/stat', { icon: 'receipt', label: 'Collected this month', value: usd0(m.collected_cents), sub: m.billed_cents ? `of ${usd0(m.billed_cents)} billed` : 'Nothing billed yet this month', pct: m.billed_cents ? Math.min(100, m.collected_cents / m.billed_cents * 100) : null }) %>
+  <%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: usd0(rent.past_due_cents), sub: rent.past_due_cents ? 'Open charges past their due date' : 'Everyone is paid up', tone: rent.past_due_cents ? 'bad' : 'good', href: '/app/accounting' }) %><% } %>
 </div>
 
 <div class="hub-grid">
+  <% if (sees.accounting || row.purchase_price_cents !== undefined) { %>
   <section class="panel">
     <div class="app-head"><h2>Money</h2><span class="muted small">Year to date, <%= m.year %></span></div>
-    <dl class="money-list">
+    <% if (sees.accounting) { %><dl class="money-list">
       <dt>Income</dt><dd><%= usd0(m.income_ytd_cents) %></dd>
       <dt>Operating expenses</dt><dd><%= usd0(m.expenses_ytd_cents) %></dd>
       <dt class="strong">Net operating income</dt><dd class="strong <%= m.noi_ytd_cents < 0 ? 'neg' : '' %>"><%= usd0(m.noi_ytd_cents) %></dd>
       <% if (m.payables_count) { %><dt>Bills awaiting payment</dt><dd><a href="/app/bills?property_id=<%= row.id %>"><%= m.payables_count %> · <%= usd0(m.payables_cents) %></a></dd><% } %>
-    </dl>
+    </dl><% } %>
     <% if (row.purchase_price_cents !== undefined) { %>
     <h3 class="form-section">Monthly owner picture</h3>
     <% if (o.fixed_monthly_cents) { %>
@@ -68,6 +67,7 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
     <% } %>
     <% } %>
   </section>
+  <% } %>
 
   <section class="panel">
     <div class="app-head"><h2>Coming up</h2><span class="muted small">Next 90 days</span></div>
@@ -86,7 +86,7 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
     <h2>Units <span class="count-badge"><%= c.units %></span></h2>
     <span class="page-actions">
       <% if (hub.units.length) { %><a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>/rent-roll.csv" download>Download rent roll</a><% } %>
-      <% if (canManage) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>"><%- include('../partials/icon', { name: 'plus' }) %> Add unit</a><% } %>
+      <% if (may.properties) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>"><%- include('../partials/icon', { name: 'plus' }) %> Add unit</a><% } %>
     </span>
   </div>
   <% if (hub.units.length) { %>
@@ -103,17 +103,17 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
             <span class="unit-meta"><span class="muted"><%= u.market_rent_cents ? 'Market ' + usd0(u.market_rent_cents) + '/mo' : 'Set a market rent' %></span></span>
           <% } %>
           <% if (u.past_due_cents || u.open_work) { %><span class="unit-flags">
-            <% if (u.past_due_cents) { %><span class="pill tone-bad"><%= usd0(u.past_due_cents) %> past due</span><% } %>
+            <% if (u.past_due_cents && sees.accounting) { %><span class="pill tone-bad"><%= usd0(u.past_due_cents) %> past due</span><% } %>
             <% if (u.open_work) { %><span class="pill tone-warn"><%= u.open_work %> open repair<%= u.open_work > 1 ? 's' : '' %></span><% } %>
           </span><% } %>
           <% if (canManage) { %><span class="unit-actions">
             <% if (u.lease_id) { %>
-              <a href="/app/payments/new?lease_id=<%= u.lease_id %>">Record payment</a>
-              <a href="/app/leases/<%= u.lease_id %>">Lease</a>
-            <% } else { %>
+              <% if (may.accounting) { %><a href="/app/payments/new?lease_id=<%= u.lease_id %>">Record payment</a><% } %>
+              <% if (sees.leasing) { %><a href="/app/leases/<%= u.lease_id %>">Lease</a><% } %>
+            <% } else if (may.leasing) { %>
               <a href="/app/leases/new?unit_id=<%= u.id %><%= u.market_rent_cents ? '&rent_cents=' + (u.market_rent_cents / 100).toFixed(2) : '' %>">New lease</a>
             <% } %>
-            <a href="/app/work_orders/new?property_id=<%= row.id %>&unit_id=<%= u.id %>">Repair</a>
+            <% if (may.maintenance) { %><a href="/app/work_orders/new?property_id=<%= row.id %>&unit_id=<%= u.id %>">Repair</a><% } %>
           </span><% } %>
         </div>
       <% }) %>
@@ -124,27 +124,27 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 </section>
 
 <div class="hub-grid mt">
-  <section class="panel">
+  <% if (sees.maintenance) { %><section class="panel">
     <div class="app-head"><h2>Open repairs</h2><a class="small" href="/app/work_orders?property_id=<%= row.id %>">All work orders →</a></div>
     <% if (hub.work.length) { %>
       <ul class="feed">
         <% hub.work.forEach(w => { %><li><span class="feed-dot sev-<%= w.priority === 'emergency' ? 'high' : w.priority === 'high' ? 'warn' : 'info' %>" aria-hidden="true"></span><div><a href="/app/work_orders/<%= w.id %>"><strong><%= w.title %></strong></a><span class="muted small"><%= w.unit_number ? 'Unit ' + w.unit_number + ' · ' : 'Common area · ' %><%= human(w.status) %><% if (w.priority !== 'normal') { %> · <%= w.priority %> priority<% } %></span></div></li><% }) %>
       </ul>
     <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'check' }) %><p>No open repairs.</p></div><% } %>
-  </section>
+  </section><% } %>
 
-  <section class="panel">
+  <% if (sees.accounting) { %><section class="panel">
     <div class="app-head"><h2>Recent bills</h2><a class="small" href="/app/bills?property_id=<%= row.id %>">All bills →</a></div>
     <% if (hub.bills.length) { %>
       <ul class="feed">
         <% hub.bills.forEach(b => { %><li><span class="date-chip"><%= shortDate(b.bill_date) %></span><div><a href="/app/bills/<%= b.id %>"><strong><%= b.company_name || b.description || 'Bill' %></strong></a><span class="muted small"><%= usd(b.amount_cents) %> · <%= human(b.status) %></span></div></li><% }) %>
       </ul>
     <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'receipt' }) %><p>No bills recorded for this property yet.</p></div><% } %>
-  </section>
+  </section><% } %>
 </div>
 
 <div class="hub-grid mt">
-  <section class="panel" id="documents">
+  <% if (sees.documents) { %><section class="panel" id="documents">
     <div class="app-head"><h2>Documents <span class="count-badge"><%= hub.documents.length %></span></h2></div>
     <% if (hub.documents.length) { %>
       <ul class="doc-list">
@@ -152,19 +152,19 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
           <li>
             <span class="stat-icon"><%- include('../partials/icon', { name: 'file' }) %></span>
             <div><a href="/app/attachments/<%= d.id %>" target="_blank" rel="noopener"><strong><%= d.title || d.original_name %></strong></a><span class="muted small"><%= sizeOf(d.size_bytes) %> · added <%= fmtDate(d.created_at) %></span></div>
-            <% if (canManage) { %><form method="post" action="/app/properties/<%= row.id %>/documents/<%= d.id %>/delete" class="confirm" data-confirm="Delete this document?"><button class="btn btn-small btn-ghost danger" type="submit">Delete</button></form><% } %>
+            <% if (may.documents) { %><form method="post" action="/app/properties/<%= row.id %>/documents/<%= d.id %>/delete" class="confirm" data-confirm="Delete this document?"><button class="btn btn-small btn-ghost danger" type="submit">Delete</button></form><% } %>
           </li>
         <% }) %>
       </ul>
     <% } else { %><p class="muted small">Keep the deed, insurance policy, tax bills, HOA rules, warranties and permits here.</p><% } %>
-    <% if (canManage) { %>
+    <% if (may.documents) { %>
       <form class="form doc-upload" method="post" action="/app/properties/<%= row.id %>/documents" enctype="multipart/form-data">
         <label>Title<input name="title" maxlength="200" placeholder="e.g. 2027 insurance policy"></label>
         <label>File (PDF, image or text, up to 15 MB)<input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,application/pdf,image/*,text/plain"></label>
         <button class="btn btn-small" type="submit">Upload</button>
       </form>
     <% } %>
-  </section>
+  </section><% } %>
 
   <section class="panel">
     <div class="app-head"><h2>Property facts</h2><a class="small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
@@ -172,7 +172,7 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
       <% if (row.year_built) { %><dt>Year built</dt><dd><%= row.year_built %></dd><% } %>
       <% if (row.insurance_carrier !== undefined) { %>
         <dt>Insurance</dt><dd><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %></dd>
-        <dt>Mortgage</dt><dd><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %></dd>
+        <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %></dd><% } %>
         <% if (row.hoa_name) { %><dt>HOA</dt><dd><%= row.hoa_name %></dd><% } %>
       <% } %>
       <dt>Water</dt><dd><%= payer(row.water_paid_by) %></dd>

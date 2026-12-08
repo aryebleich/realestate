@@ -1,0 +1,110 @@
+<%- include('_open') %>
+<%
+const LABEL = { none: 'No access', view: 'View', edit: 'Edit' };
+const levelOf = (perms, k) => (values && (values['perm_' + k] || (values.permissions && values.permissions[k]))) || (perms && perms[k]) || 'none';
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Settings</p>
+    <h1>Team &amp; roles</h1>
+    <p class="muted">Choose what each person on your team can see and change. Admins always have full access.</p>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+<% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+
+<section class="panel">
+  <div class="app-head"><h2>Team <span class="count-badge"><%= team.length %></span></h2></div>
+  <% if (team.length) { %>
+  <div class="table-wrap table-card">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Properties</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% team.forEach(m => { %>
+        <tr>
+          <td data-label="Person"><strong><%= m.display_name %></strong><br><span class="muted small"><%= m.email %></span></td>
+          <td data-label="Role" colspan="2">
+            <form class="inline-form" method="post" action="/app/settings/team/members">
+              <input type="hidden" name="user_id" value="<%= m.id %>">
+              <select name="role_id" aria-label="Role for <%= m.display_name %>">
+                <% roles.forEach(r => { %><option value="<%= r.id %>" <%= r.id === m.role_id ? 'selected' : '' %>><%= r.name %></option><% }) %>
+              </select>
+              <label class="check"><input type="checkbox" name="all_properties" value="1" <%= m.all_properties ? 'checked' : '' %>> All properties</label>
+              <span class="muted small"><%= m.all_properties ? 'every property' : m.properties + ' assigned' %></span>
+              <button class="btn btn-small btn-ghost" type="submit">Save</button>
+            </form>
+          </td>
+          <td data-label="">
+            <form method="post" action="/app/settings/team/members/<%= m.id %>/remove" class="confirm" data-confirm="Remove <%= m.display_name %> from the team? They keep their account.">
+              <button class="btn btn-small btn-ghost danger" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } else { %><p class="muted">Nobody is on the team yet.</p><% } %>
+
+  <h3 class="form-section">Add someone</h3>
+  <% if (candidates.length) { %>
+  <form class="inline-form" method="post" action="/app/settings/team/members">
+    <select name="user_id" required aria-label="Person">
+      <option value="">Choose a person…</option>
+      <% candidates.forEach(u => { %><option value="<%= u.id %>"><%= u.display_name %> · <%= u.email %></option><% }) %>
+    </select>
+    <select name="role_id" aria-label="Role"><% roles.forEach(r => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %></select>
+    <label class="check"><input type="checkbox" name="all_properties" value="1"> All properties</label>
+    <button class="btn btn-small" type="submit">Add to team</button>
+  </form>
+  <p class="muted small">They need an account first: ask them to sign up, then add them here. Without “All properties”, assign properties on each property's details page.</p>
+  <% } else { %><p class="muted small">Everyone with an account is already on the team. New people appear here after they sign up.</p><% } %>
+</section>
+
+<section class="panel mt">
+  <div class="app-head"><h2>Roles</h2><a class="btn btn-ghost btn-small" href="/app/settings/team?role=new#role-form"><%- include('../partials/icon', { name: 'plus' }) %> New role</a></div>
+  <div class="role-grid">
+    <% roles.forEach(r => { const by = (lv) => sections.filter(([k]) => r.permissions[k] === lv).map(([, label]) => label); %>
+      <article class="role-card">
+        <div class="unit-top"><h3><%= r.name %></h3><% if (r.built_in) { %><span class="pill tone-muted">built-in</span><% } %></div>
+        <% if (r.description) { %><p class="muted small"><%= r.description %></p><% } %>
+        <dl class="role-perms">
+          <dt class="perm-edit">Can edit</dt><dd><%= by('edit').join(' · ') || '—' %></dd>
+          <dt class="perm-view">View only</dt><dd><%= by('view').join(' · ') || '—' %></dd>
+        </dl>
+        <div class="unit-actions"><span class="muted"><%= r.members %> <%= r.members === 1 ? 'person' : 'people' %></span>
+          <% if (r.built_in) { %><a href="/app/settings/team?copy=<%= r.id %>#role-form">Copy and customise</a>
+          <% } else { %><a href="/app/settings/team?role=<%= r.id %>#role-form">Edit</a><% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<% if (editing) { %>
+<section class="panel mt" id="role-form">
+  <h2><%= editing.id ? 'Edit ' + editing.name : 'New role' %></h2>
+  <form class="form" method="post" action="/app/settings/team/roles<%= editing.id ? '/' + editing.id : '' %>">
+    <label>Name<input name="name" required maxlength="60" value="<%= (values && values.name) || editing.name || '' %>"></label>
+    <label>Description<input name="description" maxlength="300" value="<%= (values && values.description) || editing.description || '' %>"></label>
+    <div class="perm-grid">
+      <% sections.forEach(([k, label, help]) => { const cur = levelOf(editing.permissions, k); %>
+        <fieldset class="perm-row">
+          <legend><strong><%= label %></strong><span class="muted small"><%= help %></span></legend>
+          <div class="seg">
+            <% levels.forEach(l => { %><label><input type="radio" name="perm_<%= k %>" value="<%= l %>" <%= cur === l ? 'checked' : '' %>><span><%= LABEL[l] %></span></label><% }) %>
+          </div>
+        </fieldset>
+      <% }) %>
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit"><%= editing.id ? 'Save role' : 'Create role' %></button>
+      <a class="btn btn-ghost" href="/app/settings/team">Cancel</a>
+    </div>
+  </form>
+  <% if (editing.id) { %>
+    <form method="post" action="/app/settings/team/roles/<%= editing.id %>/delete" class="confirm mt" data-confirm="Delete this role?"><button class="btn btn-small btn-ghost danger" type="submit">Delete role</button></form>
+  <% } %>
+</section>
+<% } %>
+<%- include('_close') %>

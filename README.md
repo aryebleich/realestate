@@ -64,6 +64,25 @@ Payments are never deleted; they are voided.
 auto-deployed by GitHub Actions after the tests pass. See [DEPLOY.md](DEPLOY.md) and
 [docs/GOOGLE_SIGN_IN.md](docs/GOOGLE_SIGN_IN.md).
 
+## Team & roles
+
+Admins manage staff under **Settings → Team & roles** (`/app/settings/team`).
+
+**Built-in roles:**
+
+| Role | Can do |
+|---|---|
+| Property manager | Edits operations. Cannot see the owner's financials or change ownership. |
+| Leasing agent | Leasing, tenants and marketing. No accounting. |
+| Maintenance coordinator | Maintenance only. |
+| Accountant | Edits accounting and reports. Views the rest. No tenant personal data. |
+
+**Custom roles:** for each of 12 sections, choose no access, view or edit.
+
+**Scope:** staff see only the properties assigned to them, unless "All properties" is ticked.
+
+Each role applies to the workspace, the REST API and the operations pages. The plan and decisions are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Property overview (for landlords)
 
 Owners and property managers who open a property see one page with everything about it:

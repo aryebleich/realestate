@@ -44,9 +44,9 @@ test.before(async () => {
   // People are linked to accounts by (verified) email.
   ids.resident = ok(await call('managerA', 'POST', '/api/v1/residents', { first_name: 'Rita', last_name: 'Resident', email: who.resident.user.email }), 201).id;
   ids.neighbor = ok(await call('managerA', 'POST', '/api/v1/residents', { first_name: 'Ned', last_name: 'Neighbor', email: who.neighbor.user.email }), 201).id;
-  ids.owner = ok(await call('managerA', 'POST', '/api/v1/owners', { name: 'Olive Owner LLC', entity_type: 'llc', email: who.owner.user.email }), 201).id;
+  ids.owner = ok(await call('admin', 'POST', '/api/v1/owners', { name: 'Olive Owner LLC', entity_type: 'llc', email: who.owner.user.email }), 201).id;
   ids.vendor = ok(await call('managerA', 'POST', '/api/v1/vendors', { company_name: 'Fix-It Co', trade: 'plumbing', email: who.vendor.user.email }), 201).id;
-  ok(await call('managerA', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 60 }), 201);
+  ok(await call('admin', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 60 }), 201);
 
   ids.lease = ok(await call('managerA', 'POST', '/api/v1/leases', { unit_id: ids.u101, status: 'active', start_date: '2026-01-01', end_date: '2026-12-31', rent_cents: 150000, deposit_cents: 150000 }), 201).id;
   ids.lease2 = ok(await call('managerA', 'POST', '/api/v1/leases', { unit_id: ids.u102, status: 'active', start_date: '2026-02-01', rent_cents: 140000 }), 201).id;
@@ -191,7 +191,7 @@ test('input is validated on the server', async () => {
 
   const form = await client(srv.base, who.managerA.token)('/api/v1/leases', { method: 'POST', form: { unit_id: '1' } });
   assert.equal(form.status, 415);
-  const tooMuch = await call('managerA', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 101 });
+  const tooMuch = await call('admin', 'POST', `/api/v1/properties/${ids.A}/owners`, { owner_id: ids.owner, ownership_pct: 101 });
   assert.equal(tooMuch.status, 400);
   const unit = await call('managerA', 'PATCH', `/api/v1/units/${ids.u101}`, { property_id: ids.B });
   assert.match(unit.text, /property_id: is not a field you can set/, 'records cannot be moved between properties');

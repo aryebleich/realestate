@@ -79,6 +79,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     next();
   });
 
+  r.use(require('./team')());
   if (mls) r.use('/mls', mlsWorkspace({ mls, publicBaseUrl, adminEmails }));
   r.use(opsRouter({ siteName, publicBaseUrl }));
 
@@ -156,12 +157,18 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 
   // Owners and managers get a landlord's overview of the property; everyone
   // else (and ?tab=details) gets the generic record page.
+  const ownsProperty = (ax, pid) => ax.roles.has('owner') && Boolean(store.db.prepare(
+    'SELECT 1 FROM property_ownerships po JOIN owners o ON o.id = po.owner_id WHERE o.user_id = ? AND po.property_id = ?').get(ax.userId, pid));
   const canSeeHub = (ax, pid) => R.manages(ax, pid) || require('../lib/reports').propertyIdsFor(ax).includes(pid);
   function renderHub(req, res, row) {
     const hub = require('../lib/property-hub').forProperty(row);
     res.render('app/property', {
       title: row.name, def: req.def, row: R.present(req.ax, 'properties', row), hub,
       canManage: R.manages(req.ax, row.id),
+      // What this person may see and do on the page, by section of their role.
+      sees: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents'].map((sec) => [sec,
+        req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none'])),
+      may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'properties'].map((sec) => [sec, R.manages(req.ax, row.id, sec)])),
       canEdit: req.def.canUpdate(req.ax, row),
       saved: req.query.saved === '1',
       usd: (c) => (c === null || c === undefined ? '—' : money.format(c / 100)),
@@ -285,6 +292,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 function canCreateSomething(ax, name) {
   if (name === 'applications') return false; // applicants use the public form
   if (ax.isAdmin) return true;
+  ax = R.gate(ax, R.getDef(name)?.section, 'edit');
   if (['properties', 'owners', 'residents', 'vendors'].includes(name)) return ax.roles.has('property_manager');
   if (name === 'work_orders') return ax.roles.has('property_manager') || ax.roles.has('resident');
   if (name === 'applications') return false; // applicants use the public form
