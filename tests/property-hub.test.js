@@ -116,3 +116,22 @@ test('owners see the overview and its documents; strangers cannot open them', as
   const denied = await client(srv.base, stranger.token)(`/app/attachments/${doc.id}`);
   assert.equal(denied.status, 404);
 });
+
+test('unit cards offer the next step, and the rent roll downloads as CSV', async () => {
+  const { m, p, u2, lease } = setup();
+  const go = client(srv.base, m.token);
+  const page = await go(`/app/properties/${p.id}`);
+  assert.ok(page.text.includes(`/app/payments/new?lease_id=${lease.id}`), 'leased unit: record a payment');
+  assert.ok(page.text.includes(`/app/leases/new?unit_id=${u2.id}&amp;rent_cents=1900.00`), 'vacant unit: start a lease at market rent');
+  const csv = await go(`/app/properties/${p.id}/rent-roll.csv`);
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-type'), /text\/csv/);
+  assert.match(csv.headers.get('content-disposition'), /rent-roll-maple-court-/);
+  const lines = csv.text.trim().split(/\r\n/);
+  assert.equal(lines[0], 'Unit,Status,Beds,Baths,Sq ft,Resident,Lease start,Lease end,Rent,Market rent,Deposit,Past due');
+  assert.match(lines[1], /^1,occupied,2,1,,Rita Renter,2026-01-01,\d{4}-\d{2}-\d{2},2000\.00,2100\.00,0\.00,0\.00$/);
+  assert.match(lines[3], /^Total,1 of 2 leased,.*,2000\.00,4000\.00,/);
+
+  const stranger = makeUser('Stan');
+  assert.equal((await client(srv.base, stranger.token)(`/app/properties/${p.id}/rent-roll.csv`)).status, 404);
+});

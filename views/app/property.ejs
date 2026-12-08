@@ -84,13 +84,16 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 <section class="panel mt">
   <div class="app-head">
     <h2>Units <span class="count-badge"><%= c.units %></span></h2>
-    <% if (canManage) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>"><%- include('../partials/icon', { name: 'plus' }) %> Add unit</a><% } %>
+    <span class="page-actions">
+      <% if (hub.units.length) { %><a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>/rent-roll.csv" download>Download rent roll</a><% } %>
+      <% if (canManage) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>"><%- include('../partials/icon', { name: 'plus' }) %> Add unit</a><% } %>
+    </span>
   </div>
   <% if (hub.units.length) { %>
     <div class="unit-grid">
       <% hub.units.forEach(u => { %>
-        <a class="unit-card unit-<%= u.status %>" href="/app/units/<%= u.id %>">
-          <span class="unit-top"><strong>Unit <%= u.unit_number %></strong><span class="pill tone-<%= unitTone[u.status] || 'neutral' %>"><%= human(u.status) %></span></span>
+        <div class="unit-card unit-<%= u.status %>">
+          <span class="unit-top"><a class="unit-link" href="/app/units/<%= u.id %>"><strong>Unit <%= u.unit_number %></strong></a><span class="pill tone-<%= unitTone[u.status] || 'neutral' %>"><%= human(u.status) %></span></span>
           <span class="muted small"><%= u.bedrooms %> bd · <%= u.bathrooms %> ba<% if (u.area_sqft) { %> · <%= u.area_sqft.toLocaleString('en-US') %> sq ft<% } %></span>
           <% if (u.lease_id) { %>
             <span class="unit-tenant"><%= u.resident || 'No resident on lease' %><% if (u.people > 1) { %> +<%= u.people - 1 %><% } %></span>
@@ -103,7 +106,16 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
             <% if (u.past_due_cents) { %><span class="pill tone-bad"><%= usd0(u.past_due_cents) %> past due</span><% } %>
             <% if (u.open_work) { %><span class="pill tone-warn"><%= u.open_work %> open repair<%= u.open_work > 1 ? 's' : '' %></span><% } %>
           </span><% } %>
-        </a>
+          <% if (canManage) { %><span class="unit-actions">
+            <% if (u.lease_id) { %>
+              <a href="/app/payments/new?lease_id=<%= u.lease_id %>">Record payment</a>
+              <a href="/app/leases/<%= u.lease_id %>">Lease</a>
+            <% } else { %>
+              <a href="/app/leases/new?unit_id=<%= u.id %><%= u.market_rent_cents ? '&rent_cents=' + (u.market_rent_cents / 100).toFixed(2) : '' %>">New lease</a>
+            <% } %>
+            <a href="/app/work_orders/new?property_id=<%= row.id %>&unit_id=<%= u.id %>">Repair</a>
+          </span><% } %>
+        </div>
       <% }) %>
     </div>
   <% } else { %>

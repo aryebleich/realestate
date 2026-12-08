@@ -651,3 +651,7 @@ html { scroll-behavior: auto; }
 .prop-card .prop-stats small { font-weight: 500; color: var(--muted); font-size: .76rem; }
 @media (hover: hover) and (pointer: fine) { .unit-card:hover, .prop-card:hover { border-color: var(--brand); } }
 @media (max-width: 860px) { .hub-grid { grid-template-columns: 1fr; } }
+.unit-link { color: var(--ink); text-decoration: none; }
+.unit-actions { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin-top: auto; padding-top: .55rem; border-top: 1px solid var(--line); font-size: .86rem; font-weight: 600; }
+.unit-actions a { padding: .2rem 0; }
+@media (hover: hover) and (pointer: fine) { .unit-link:hover { color: var(--brand); } }

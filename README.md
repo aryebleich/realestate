@@ -72,6 +72,8 @@ Owners and property managers who open a property see one page with everything ab
 - **Money:** income, expenses and net operating income for the year so far, plus bills still waiting to be paid.
 - **Monthly owner picture:** the rent roll minus the mortgage payment, property tax and insurance (each divided by 12) and the HOA fee. It also shows equity and the cap rate.
 - **Units grid:** each unit is colour-coded by status and shows the tenant, rent, lease end, past-due balance and open repairs.
+  - Managers get one-click next steps on each unit: record a payment, open the lease, start a lease on a vacant unit at its market rent, or report a repair.
+  - **Download rent roll** gives a CSV with one line per unit plus a totals line, ready for a lender or accountant.
 - **Coming up (next 90 days):** lease ends, the insurance renewal, the property tax due date, scheduled inspections and preventive maintenance.
 - **Open repairs and recent bills.**
 - **Documents:** the deed, insurance policy, tax bills, HOA rules and so on.

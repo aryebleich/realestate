@@ -146,6 +146,14 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     renderDetail(req, res, row, {});
   });
 
+  r.get('/properties/:id/rent-roll.csv', (req, res, next) => {
+    const row = R.get(req.ax, 'properties', id(req.params.id));
+    if (!row || !canSeeHub(req.ax, row.id)) return next();
+    const csv = require('../lib/reports').toCsv(require('../lib/property-hub').rentRoll(row));
+    const slug = String(row.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'property';
+    res.type('text/csv').set('Content-Disposition', `attachment; filename="rent-roll-${slug}-${new Date().toISOString().slice(0, 10)}.csv"`).send(csv);
+  });
+
   // Owners and managers get a landlord's overview of the property; everyone
   // else (and ?tab=details) gets the generic record page.
   const canSeeHub = (ax, pid) => R.manages(ax, pid) || require('../lib/reports').propertyIdsFor(ax).includes(pid);
