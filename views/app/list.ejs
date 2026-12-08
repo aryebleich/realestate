@@ -1,29 +1,36 @@
 <%- include('_open') %>
-<div class="app-head">
-  <h1><%= def.label %></h1>
-  <% if (canCreate) { %><a class="btn" href="/app/<%= def.name %>/new">+ New <%= def.singular.toLowerCase() %></a><% } %>
-</div>
-<form class="inline-search" method="get">
-  <input name="q" placeholder="Search <%= def.label.toLowerCase() %>" value="<%= query.q || '' %>" aria-label="Search">
-  <% def.fields.filter(f => f.type === 'enum').slice(0, 1).forEach(f => { %>
-    <select name="<%= f.name %>" aria-label="<%= f.label %>">
+<% const grp = ((typeof nav !== 'undefined' ? nav : []).find(([g, ns]) => ns.includes(def.name)) || [])[0];
+   const enumF = def.fields.filter(f => f.type === 'enum').slice(0, 1);
+   const filtered = Boolean(query.q) || def.fields.some(f => ['enum', 'ref'].includes(f.type) && query[f.name]); %>
+<header class="page-header">
+  <div>
+    <% if (grp) { %><p class="page-kicker"><%= grp %></p><% } %>
+    <h1><%= def.label %></h1>
+    <p class="muted"><%= total.toLocaleString('en-US') %> <%= total === 1 ? def.singular.toLowerCase() : def.label.toLowerCase() %><%= filtered ? ' match your filters' : '' %></p>
+  </div>
+  <% if (canCreate) { %><div class="page-actions"><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= def.singular.toLowerCase() %></a></div><% } %>
+</header>
+<form class="toolbar" method="get" role="search">
+  <label class="search-field"><%- include('../partials/icon', { name: 'search' }) %><input name="q" placeholder="Search <%= def.label.toLowerCase() %>" value="<%= query.q || '' %>" aria-label="Search <%= def.label.toLowerCase() %>"></label>
+  <% enumF.forEach(f => { %>
+    <select name="<%= f.name %>" aria-label="<%= f.label %>" class="autosubmit">
       <option value="">Any <%= f.label %></option>
-      <% f.values.forEach(v => { %><option value="<%= v %>" <%= query[f.name] === v ? 'selected' : '' %>><%= v.replace(/_/g, ' ') %></option><% }) %>
+      <% f.values.forEach(v => { %><option value="<%= v %>" <%= query[f.name] === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, ' ') %></option><% }) %>
     </select>
   <% }) %>
-  <button class="btn btn-small" type="submit">Filter</button>
+  <button class="btn btn-ghost btn-small" type="submit">Search</button>
+  <% if (filtered) { %><a class="small" href="/app/<%= def.name %>">Clear</a><% } %>
 </form>
-<p class="muted small"><%= total %> <%= total === 1 ? def.singular.toLowerCase() : def.label.toLowerCase() %></p>
 <% const cols = def.list.map(n => def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
 <% if (data.length) { %>
-<div class="table-wrap">
+<div class="table-wrap table-card">
   <table class="table responsive">
-    <thead><tr><% cols.forEach(c => { %><th><%= c.label %></th><% }) %></tr></thead>
+    <thead><tr><% cols.forEach(c => { %><th scope="col" class="<%= c.type === 'money' ? 'num' : '' %>"><%= c.label %></th><% }) %></tr></thead>
     <tbody>
     <% data.forEach(row => { %>
       <tr>
         <% cols.forEach((c, i) => { %>
-          <td data-label="<%= c.label %>"><% if (i === 0) { %><a href="/app/<%= def.name %>/<%= row.id %>"><%= fmt(c, row[c.name], row) %></a><% } else { %><%= fmt(c, row[c.name], row) %><% } %></td>
+          <td data-label="<%= c.label %>" class="<%= c.type === 'money' ? 'num' : '' %>"><% if (i === 0) { %><a class="row-link" href="/app/<%= def.name %>/<%= row.id %>"><%- cell(c, row[c.name], row) %></a><% } else { %><%- cell(c, row[c.name], row) %><% } %></td>
         <% }) %>
       </tr>
     <% }) %>
@@ -31,13 +38,23 @@
   </table>
 </div>
 <% } else { %>
-  <div class="empty">Nothing here yet.<% if (canCreate) { %> <a href="/app/<%= def.name %>/new">Add the first one →</a><% } %></div>
+  <div class="empty-state panel">
+    <span class="stat-icon"><%- include('../partials/icon', { name: filtered ? 'search' : 'plus' }) %></span>
+    <% if (filtered) { %>
+      <h2>No matches</h2><p class="muted">No <%= def.label.toLowerCase() %> match these filters.</p><a class="btn btn-ghost btn-small" href="/app/<%= def.name %>">Clear filters</a>
+    <% } else { %>
+      <h2>No <%= def.label.toLowerCase() %> yet</h2><p class="muted"><%= canCreate ? 'Add the first one to get started.' : 'Nothing has been shared with you here yet.' %></p>
+      <% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new">New <%= def.singular.toLowerCase() %></a><% } %>
+    <% } %>
+  </div>
 <% } %>
 <% if (pages > 1) { %>
-  <nav class="pagination">
-    <% for (let p = 1; p <= pages; p++) { %>
-      <% if (p === page) { %><span class="current"><%= p %></span><% } else { %><a href="?<%= new URLSearchParams({ ...query, page: p }) %>"><%= p %></a><% } %>
+  <nav class="pagination" aria-label="Pages">
+    <% if (page > 1) { %><a href="?<%= new URLSearchParams({ ...query, page: page - 1 }) %>" rel="prev">← Prev</a><% } %>
+    <% for (let p = 1; p <= pages; p++) { if (pages > 9 && Math.abs(p - page) > 2 && p !== 1 && p !== pages) { if (p === 2 || p === pages - 1) { %><span class="gap">…</span><% } continue; } %>
+      <% if (p === page) { %><span class="current" aria-current="page"><%= p %></span><% } else { %><a href="?<%= new URLSearchParams({ ...query, page: p }) %>"><%= p %></a><% } %>
     <% } %>
+    <% if (page < pages) { %><a href="?<%= new URLSearchParams({ ...query, page: page + 1 }) %>" rel="next">Next →</a><% } %>
   </nav>
 <% } %>
 <%- include('_close') %>

@@ -1,5 +1,5 @@
 <%- include('_open') %>
-<p class="crumbs"><a href="/app/<%= def.name %>"><%= def.label %></a></p>
+<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a></p>
 <div class="app-head">
   <h1><%= title %></h1>
   <% if (canDelete) { %>
@@ -17,10 +17,10 @@
     <h2>Details</h2>
     <dl class="facts-list">
       <% def.fields.filter(f => row[f.name] !== undefined).forEach(f => { %>
-        <dt><%= f.label %></dt><dd><%= fmt(f, row[f.name], row) %></dd>
+        <dt><%= f.label %></dt><dd><%- cell(f, row[f.name], row) %></dd>
       <% }) %>
-      <% if (row.created_at) { %><dt>created</dt><dd><%= row.created_at %> UTC</dd><% } %>
-      <% if (row.updated_at) { %><dt>updated</dt><dd><%= row.updated_at %> UTC</dd><% } %>
+      <% if (row.created_at) { %><dt>created</dt><dd><%= when(row.created_at) %></dd><% } %>
+      <% if (row.updated_at) { %><dt>updated</dt><dd><%= when(row.updated_at) %></dd><% } %>
     </dl>
   </section>
 
@@ -109,17 +109,18 @@
 <% children.forEach(c => { %>
 <section class="panel mt">
   <div class="app-head">
-    <h2><%= c.def.label %> <span class="muted small">(<%= c.total %>)</span></h2>
+    <h2><%= c.def.label %> <span class="count-badge"><%= c.total %></span></h2>
     <a class="btn btn-small btn-ghost" href="/app/<%= c.def.name %>/new?<%= c.key %>=<%= row.id %><%= def.name !== 'properties' && row.property_id && c.def.fields.some(f => f.name === 'property_id') ? '&property_id=' + row.property_id : '' %>">+ Add</a>
   </div>
   <% if (c.data.length) { %>
-  <div class="table-wrap"><table class="table responsive">
+  <div class="table-wrap table-card"><table class="table responsive">
     <% const cols = c.def.list.filter(n => n !== c.key).map(n => c.def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
     <thead><tr><% cols.forEach(col => { %><th><%= col.label %></th><% }) %></tr></thead>
     <tbody><% c.data.forEach(r2 => { %><tr><% cols.forEach((col, i) => { %>
-      <td data-label="<%= col.label %>"><% if (i === 0) { %><a href="/app/<%= c.def.name %>/<%= r2.id %>"><%= fmt(col, r2[col.name], r2) %></a><% } else { %><%= fmt(col, r2[col.name], r2) %><% } %></td>
+      <td data-label="<%= col.label %>"><% if (i === 0) { %><a class="row-link" href="/app/<%= c.def.name %>/<%= r2.id %>"><%- cell(col, r2[col.name], r2) %></a><% } else { %><%- cell(col, r2[col.name], r2) %><% } %></td>
     <% }) %></tr><% }) %></tbody>
   </table></div>
+  <% if (c.total > c.data.length) { %><p class="small see-all"><a href="/app/<%= c.def.name %>?<%= c.key %>=<%= row.id %>">View all <%= c.total %> <%= c.def.label.toLowerCase() %> →</a></p><% } %>
   <% } else { %><p class="muted">None yet.</p><% } %>
 </section>
 <% }) %>
@@ -134,9 +135,9 @@
          const after = a.after_json ? JSON.parse(a.after_json) : {};
          const changed = Object.keys({ ...before, ...after }).filter(k => k !== 'updated_at' && JSON.stringify(before[k]) !== JSON.stringify(after[k])); %>
       <li>
-        <strong><%= a.action %></strong> by <%= a.actor || 'system' %> <span class="muted small"><%= a.at.replace('T', ' ').slice(0, 19) %> UTC</span>
+        <strong><%= { create: 'Created', update: 'Updated', delete: 'Deleted' }[a.action] || a.action %></strong> by <%= a.actor || 'system' %> <span class="muted small"><%= when(a.at.replace('T', ' ')) %></span>
         <% if (a.action === 'update') { %>
-          <ul class="small"><% changed.forEach(k => { %><li><code><%= k %></code>: <%= before[k] ?? '—' %> → <%= after[k] ?? '—' %></li><% }) %></ul>
+          <ul class="small"><% changed.forEach(k => { %><li><span class="audit-field"><%= k.replace(/_cents$/, '').replace(/_id$/, '').replace(/_/g, ' ') %></span> <span class="audit-old"><%= before[k] ?? '—' %></span> → <span class="audit-new"><%= after[k] ?? '—' %></span></li><% }) %></ul>
         <% } %>
       </li>
     <% }) %>

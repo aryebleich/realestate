@@ -70,6 +70,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.locals.hubs = opsRouter.hubsFor(req.ax);
     res.locals.unread = require('../lib/notify').unreadCount(req.ax.userId);
     res.locals.fmt = (field, value, row) => format(req.ax, field, value, row);
+    res.locals.cell = (field, value, row) => cellHtml(req.ax, field, value, row);
+    res.locals.when = fmtWhen;
     res.locals.mlsNav = {
       staff: mlsWorkspace.isStaff(req.ax),
       market: mlsWorkspace.canAnalyze(req.ax),
@@ -141,7 +143,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const editable = def.canUpdate(req.ax, row) ? R.writableFields(req.ax, def, row) : [];
     const children = (def.children || [])
       .filter(([name]) => R.list(req.ax, name, { per_page: 1 }).total >= 0)
-      .map(([name, key]) => ({ def: R.getDef(name), key, ...R.list(req.ax, name, { [key]: row.id, per_page: 50 }) }))
+      .map(([name, key]) => ({ def: R.getDef(name), key, ...R.list(req.ax, name, { [key]: row.id, per_page: 5 }) }))
       .filter((c) => c.total > 0 || canCreateSomething(req.ax, c.def.name));
     res.status(status).render('app/detail', {
       title: def.title(row),
@@ -283,6 +285,38 @@ function formValue(field, value) {
   if (value === null || value === undefined) return '';
   if (field.type === 'money') return (value / 100).toFixed(2);
   return String(value);
+}
+
+// Display helpers for list and detail pages ------------------------------------------
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TONE = {
+  good: ['active', 'paid', 'succeeded', 'completed', 'approved', 'occupied', 'leased', 'signed', 'passed', 'resolved', 'done', 'current', 'cleared', 'posted', 'accepted', 'won', 'sent', 'reconciled'],
+  warn: ['new', 'open', 'pending', 'pending_signature', 'pending_approval', 'notice', 'in_progress', 'scheduled', 'make_ready', 'assigned', 'on_hold', 'submitted', 'partial', 'partially_paid', 'high', 'review', 'screening', 'expiring', 'contacted', 'touring'],
+  bad: ['emergency', 'failed', 'overdue', 'void', 'voided', 'rejected', 'denied', 'declined', 'expired', 'terminated', 'evicted', 'returned', 'chargeback', 'lost', 'refunded'],
+  muted: ['draft', 'cancelled', 'ended', 'closed', 'inactive', 'archived', 'vacant', 'low', 'normal', 'other', 'withdrawn', 'offline'],
+};
+const toneOf = (v) => Object.keys(TONE).find((t) => TONE[t].includes(v)) || 'neutral';
+const humanize = (v) => { const s = String(v).replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
+const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const dateTimeFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+/** "2026-12-01" → "Dec 1, 2026"; "2026-12-08 19:00:30" → "Dec 8, 2026, 7:00 PM UTC" (or date only). */
+function fmtWhen(v, { time = true } = {}) {
+  if (!v) return '—';
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?/.exec(String(v));
+  if (!m) return String(v);
+  const d = new Date(`${m[1]}T${m[2] || '00:00:00'}Z`);
+  if (Number.isNaN(d.getTime())) return String(v);
+  return m[2] && time ? `${dateTimeFmt.format(d)} UTC` : dateFmt.format(d);
+}
+const isWhenField = (field) => field.type === 'date' || /(_at|_on|_date)$/.test(field.name);
+
+/** Safe HTML for a value: enums as colored pills, dates in words, the rest as text. */
+function cellHtml(ax, field, value, row) {
+  if (value === null || value === undefined || value === '') return '<span class="muted">—</span>';
+  if (field.type === 'enum') return `<span class="pill tone-${toneOf(value)}">${esc(humanize(value))}</span>`;
+  if (field.type === 'money') return `<span class="num">${esc(format(ax, field, value, row))}</span>`;
+  if (isWhenField(field) && /^\d{4}-\d{2}-\d{2}/.test(String(value))) return `<time datetime="${esc(value)}">${esc(fmtWhen(value, { time: false }))}</time>`;
+  return esc(format(ax, field, value, row));
 }
 
 function format(ax, field, value, row) {

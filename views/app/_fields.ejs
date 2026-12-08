@@ -6,7 +6,7 @@
     <% if (f.type === 'enum') { %>
       <select name="<%= f.name %>" <%= f.required ? 'required' : '' %>>
         <% if (!f.required && f.default === undefined) { %><option value="">—</option><% } %>
-        <% f.values.forEach(o => { %><option value="<%= o %>" <%= String(v) === o ? 'selected' : '' %>><%= o.replace(/_/g, ' ') %></option><% }) %>
+        <% f.values.forEach(o => { %><option value="<%= o %>" <%= String(v) === o ? 'selected' : '' %>><%= o.charAt(0).toUpperCase() + o.slice(1).replace(/_/g, ' ') %></option><% }) %>
       </select>
     <% } else if (f.type === 'ref') { %>
       <select name="<%= f.name %>" <%= f.required ? 'required' : '' %>>

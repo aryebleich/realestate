@@ -1,8 +1,9 @@
 <%- include('_open') %>
-<h1><%= title %></h1>
-<% if (errors.length) { %><div class="alert alert-error"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
+<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a></p>
+<header class="page-header"><div><h1><%= title %></h1><p class="muted">Fields marked * are required.</p></div></header>
+<% if (errors.length) { %><div class="alert alert-error" role="alert"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
 <form class="form panel form-grid" method="post" action="/app/<%= def.name %>">
   <%- include('_fields', { fields, values, options, row }) %>
-  <div class="form-actions"><button class="btn" type="submit">Create</button> <a href="/app/<%= def.name %>">Cancel</a></div>
+  <div class="form-actions"><button class="btn btn-glow" type="submit">Create <%= def.singular.toLowerCase() %></button> <a class="btn btn-ghost" href="/app/<%= def.name %>">Cancel</a></div>
 </form>
 <%- include('_close') %>

@@ -47,3 +47,24 @@ test('a manager sees the setup checklist, then feeds scoped to their properties'
   assert.match(dash.text, /Collection rate/);
   assert.match(dash.text, /Net operating income/);
 });
+
+test('list and detail pages show statuses as pills and dates in words', async () => {
+  const m = makeUser('Lena'); R.grantRole(m.user.id, 'property_manager');
+  const ax = R.accessFor(m.user);
+  const p = R.create(ax, 'properties', { name: 'Cedar Point', address_line1: '3 Cedar', city: 'Austin' });
+  const u = R.create(ax, 'units', { property_id: p.id, unit_number: '1', status: 'vacant' });
+  const l = R.create(ax, 'leases', { unit_id: u.id, status: 'active', start_date: '2026-01-01', end_date: '2027-01-31', rent_cents: 120000 });
+  const go = client(srv.base, m.token);
+  const list = await go('/app/leases');
+  assert.match(list.text, /class="pill tone-good">Active</);
+  assert.match(list.text, /Jan 31, 2027/);
+  const empty = await go('/app/leases?q=zzzz-no-match');
+  assert.match(empty.text, /No matches/);
+  const detail = await go(`/app/leases/${l.id}`);
+  assert.match(detail.text, /Jan 1, 2026/);
+  assert.doesNotMatch(detail.text, /<script>/);
+  const evil = R.create(ax, 'work_orders', { property_id: p.id, title: '<script>x</script>' });
+  const wo = await go('/app/work_orders');
+  assert.ok(wo.text.includes('&lt;script&gt;x&lt;/script&gt;'), 'values are escaped');
+  assert.ok(evil.id);
+});
