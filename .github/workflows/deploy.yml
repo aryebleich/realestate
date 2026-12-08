@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      admin_email_sha256:
+        description: "Optional: SHA-256 of the email of an existing account to make admin (never the email itself)"
+        required: false
+        default: ""
 
 concurrency:
   group: deploy
@@ -264,6 +269,14 @@ jobs:
             ssh oracle 'bash realestate/deploy/https-mode.sh off'
             echo "on=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Make an existing account admin
+        if: steps.check.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.admin_email_sha256 != ''
+        env:
+          ADMIN_HASH: ${{ inputs.admin_email_sha256 }}
+        run: |
+          [[ "$ADMIN_HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::admin_email_sha256 must be 64 lower-case hex characters"; exit 1; }
+          ssh oracle "cd realestate && DATA_DIR=\$HOME/realestate-data node --disable-warning=ExperimentalWarning scripts/make-admin.js '$ADMIN_HASH'"
 
       - name: Test the live site
         if: steps.check.outputs.ready == 'true'

@@ -166,3 +166,15 @@ test('with email confirmation off, sign-up signs in at once but grants nothing b
     assert.notEqual(store.getUserByEmail('boss@example.com').role, 'admin');
   } finally { await open.close(); }
 });
+
+test('make-admin script promotes an existing account found by the hash of its email', () => {
+  const { execFileSync } = require('child_process');
+  const crypto = require('crypto');
+  const path = require('path');
+  const u = accounts.signUp({ name: 'Hash Owner', email: 'hash.owner@example.com', password: 'river otter lantern' }, { publicBaseUrl: 'http://x', siteName: 'T', sendLink: false }).user;
+  const hash = crypto.createHash('sha256').update('hash.owner@example.com').digest('hex');
+  const out = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'scripts', 'make-admin.js'), hash], { env: { ...process.env }, encoding: 'utf8' });
+  assert.match(out, /is now an admin/);
+  assert.ok(!out.includes('hash.owner'), 'the email is not printed');
+  assert.equal(store.getUser(u.id).role, 'admin');
+});

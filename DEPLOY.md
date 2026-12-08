@@ -194,3 +194,10 @@ Add them in GitHub under **Settings → Secrets and variables → Actions**, the
 The site's status of each service is on **API & integrations** in the workspace. See
 [docs/OPERATIONS.md](docs/OPERATIONS.md) for what each feature does and what to review before using it.
 
+
+### Make an existing account admin
+
+Actions → **Deploy to Oracle Cloud** → **Run workflow**, and paste the SHA-256 of the
+account's lower-case email into *admin_email_sha256* (for example
+`printf '%s' you@example.com | sha256sum`). The email itself never appears in the repo or
+the logs. The account must already exist (sign up first).
