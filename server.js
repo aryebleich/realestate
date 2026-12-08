@@ -7,6 +7,7 @@ const express = require('express');
 const multer = require('multer');
 const store = require('./db');
 const { createAuth, safeReturnTo } = require('./lib/auth');
+const accounts = require('./lib/accounts');
 const { createGoogleClient, randomToken } = require('./lib/google');
 const manageRouter = require('./routes/manage');
 const apiV1 = require('./routes/api-v1');
@@ -151,8 +152,9 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   // ---------- public pages ----------
-  app.get('/', (req, res) => {
-    res.render('home', {
+  // The homepage also holds the sign-in / create-account card for signed-out visitors.
+  const renderHome = (req, res, authForm = {}, status = 200) => {
+    res.status(status).render('home', {
       title: 'Find your next home',
       featured: store.featuredListings(6),
       cities: store.cities(),
@@ -160,6 +162,16 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       stats: store.db.prepare(`SELECT
         (SELECT COUNT(*) FROM listings WHERE status = 'active') AS listings,
         (SELECT COUNT(DISTINCT city) FROM listings WHERE status = 'active') AS cities`).get(),
+      authForm: { minLen: accounts.MIN_LEN, ...authForm },
+    });
+  };
+  app.get('/', (req, res) => {
+    const q = req.query;
+    renderHome(req, res, {
+      tab: q.auth === 'signup' ? 'signup' : 'login',
+      next: safeReturnTo(q.next || '/app'),
+      error: typeof q.error === 'string' ? q.error.slice(0, 200) : '',
+      notice: q.verified === '1' ? 'Email confirmed. Sign in to continue.' : q.reset === '1' ? 'Password changed. Sign in with your new password.' : '',
     });
   });
 
@@ -232,7 +244,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   app.use(publicOps.routes({ publicBaseUrl: config.publicBaseUrl, siteName: config.siteName }));
 
   // ---------- sign in / sign out ----------
-  app.use(accountRoutes({ auth, publicBaseUrl: config.publicBaseUrl, siteName: config.siteName, adminEmails: config.adminEmails, requireEmailVerification: Boolean(config.requireEmailVerification) }));
+  app.use(accountRoutes({ auth, renderHome, publicBaseUrl: config.publicBaseUrl, siteName: config.siteName, adminEmails: config.adminEmails, requireEmailVerification: Boolean(config.requireEmailVerification) }));
 
   app.get('/auth/google', (req, res) => {
     if (!google.enabled) return res.redirect(303, '/login?error=Google+sign-in+is+not+configured');

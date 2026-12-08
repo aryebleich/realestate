@@ -115,7 +115,7 @@ test('the JSON API only returns the caller’s own listings', async () => {
 test('signed-out visitors are sent to sign in; the API answers 401', async () => {
   const page = await anon('/dashboard');
   assert.equal(page.status, 303);
-  assert.equal(page.headers.get('location'), '/login?next=%2Fdashboard');
+  assert.equal(page.headers.get('location'), '/?next=%2Fdashboard#sign-in');
   for (const p of ['/saved', '/settings', '/admin']) assert.equal((await anon(p)).status, 303, p);
 
   const api = await anon('/api/me');
@@ -161,7 +161,7 @@ test('the data layer refuses queries without an owner', () => {
 });
 
 test('public pages still work for everyone', async () => {
-  for (const p of ['/', '/listings', `/listings/${aliceListingId}`, '/about', '/contact', '/login', '/healthz']) {
+  for (const p of ['/', '/listings', `/listings/${aliceListingId}`, '/about', '/contact', '/healthz']) {
     assert.equal((await anon(p)).status, 200, p);
   }
 });

@@ -38,7 +38,7 @@ A real estate listings site and property-management platform:
 
 ## Accounts
 
-Anyone can **create an account** at `/signup` with name, email and password, or use
+Anyone can **create an account** on the homepage (the Sign in / Create account card; `/login` and `/signup` redirect there) with name, email and password, or use
 **Continue with Google**. Passwords are hashed with scrypt (at least 10 characters; common
 passwords and ones containing the person's name or email are refused). By default a new
 account is signed in straight away with no confirmation email; set

@@ -31,11 +31,23 @@ test('passwords are hashed with scrypt and checked in constant time', () => {
 });
 
 test('sign up, confirm the email, then sign in with the password', async () => {
-  const pages = ['/signup', '/login', '/forgot-password'];
-  for (const p of pages) assert.equal((await anon()(p)).status, 200, p);
+  // Sign-in and sign-up live on the homepage card; the old addresses redirect there.
+  const card = await anon()('/');
+  assert.match(card.text, /id="sign-in"/);
+  assert.match(card.text, /action="\/login"/);
+  assert.match(card.text, /action="\/signup"/);
+  const toLogin = await anon()('/login?next=%2Fapp%2Fleases');
+  assert.equal(toLogin.status, 303);
+  assert.equal(toLogin.headers.get('location'), '/?next=%2Fapp%2Fleases#sign-in');
+  const toSignup = await anon()('/signup');
+  assert.equal(toSignup.headers.get('location'), '/?auth=signup&next=%2Fapp#sign-in');
+  const signupTab = await anon()('/?auth=signup');
+  assert.match(signupTab.text, /data-auth-panel="login" hidden/);
+  assert.equal((await anon()('/forgot-password')).status, 200);
   const bad = await anon()('/signup', { method: 'POST', form: { name: 'Sam', email: 'nope', password: 'short' } });
   assert.equal(bad.status, 400);
   assert.match(bad.text, /valid email/);
+  assert.match(bad.text, /data-auth-panel="signup">/, 'errors come back on the homepage card, sign-up tab open');
   const res = await anon()('/signup', { method: 'POST', form: { name: 'Sam Signup', email: 'Sam@Example.com', password: 'river otter lantern' } });
   assert.equal(res.status, 200);
   assert.match(res.text, /Check your email/);

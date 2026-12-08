@@ -1,0 +1,50 @@
+<%
+// Sign in / create account card on the homepage. Locals (all optional): authForm =
+// { tab: 'login'|'signup', next, error, notice, email, errors, form }. The tabs are links,
+// so they work without JavaScript; /js/auth.js switches them in place.
+const a = Object.assign({ tab: 'login', next: '/app', error: '', notice: '', email: '', errors: [], form: {} }, typeof authForm !== 'undefined' && authForm ? authForm : {});
+const qs = (tab) => '/?' + (tab === 'signup' ? 'auth=signup&' : '') + 'next=' + encodeURIComponent(a.next) + '#sign-in';
+%>
+<section class="hero-login" id="sign-in" aria-label="Sign in or create an account" data-auth-card>
+  <nav class="auth-tabs" aria-label="Account">
+    <a href="<%= qs('login') %>" data-auth-tab="login"<% if (a.tab === 'login') { %> aria-current="page" class="on"<% } %>>Sign in</a>
+    <a href="<%= qs('signup') %>" data-auth-tab="signup"<% if (a.tab === 'signup') { %> aria-current="page" class="on"<% } %>>Create account</a>
+  </nav>
+
+  <div data-auth-panel="login"<% if (a.tab !== 'login') { %> hidden<% } %>>
+    <h2>Welcome back</h2>
+    <p class="muted small">Sign in to your <%= siteName %> workspace.</p>
+    <% if (a.notice) { %><div class="alert alert-success" role="status"><%= a.notice %></div><% } %>
+    <% if (a.error) { %><div class="alert alert-error" role="alert"><%= a.error %></div><% } %>
+    <%- include('google-button', { next: a.next }) %>
+    <form class="form auth-form" method="post" action="/login" data-busy-label="Signing in…">
+      <input type="hidden" name="next" value="<%= a.next %>">
+      <label for="home-email">Email</label>
+      <input id="home-email" type="email" name="email" autocomplete="username" inputmode="email" required value="<%= a.email %>">
+      <span class="label-row"><label for="home-password">Password</label><a class="small" href="/forgot-password">Forgot?</a></span>
+      <%- include('password-input', { id: 'home-password', name: 'password', autocomplete: 'current-password', autofocus: Boolean(a.error) }) %>
+      <button class="btn btn-block btn-glow" type="submit">Sign in</button>
+    </form>
+    <% if (typeof passwordLoginEnabled !== 'undefined' && passwordLoginEnabled) { %><p class="small center muted hero-login-foot"><a href="/login/password?next=<%= encodeURIComponent(a.next) %>">Site owner admin login</a></p><% } %>
+  </div>
+
+  <div data-auth-panel="signup"<% if (a.tab !== 'signup') { %> hidden<% } %>>
+    <h2>Create your account</h2>
+    <p class="muted small">Save searches, list properties and open your workspace.</p>
+    <% if (a.errors.length) { %><div class="alert alert-error" role="alert"><ul><% a.errors.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <%- include('google-button', { next: a.next }) %>
+    <form class="form auth-form" method="post" action="/signup" data-busy-label="Creating account…">
+      <input type="hidden" name="next" value="<%= a.next %>">
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label for="home-su-name">Full name</label>
+      <input id="home-su-name" name="name" autocomplete="name" required maxlength="100" value="<%= a.form.name || '' %>">
+      <label for="home-su-email">Email</label>
+      <input id="home-su-email" type="email" name="email" autocomplete="email" inputmode="email" required maxlength="254" value="<%= a.form.email || '' %>">
+      <label for="home-su-password">Password</label>
+      <%- include('password-input', { id: 'home-su-password', name: 'password', autocomplete: 'new-password', minLen: a.minLen || 10, describedby: 'home-pw-help', meter: true }) %>
+      <span id="home-pw-help" class="small muted">At least <%= a.minLen || 10 %> characters. A short phrase of a few words works well.</span>
+      <button class="btn btn-block btn-glow" type="submit">Create account</button>
+    </form>
+  </div>
+  <p class="secure-note small muted hero-login-foot"><%- include('icon', { name: 'lock' }) %> Encrypted connection · passwords stored as salted hashes</p>
+</section>

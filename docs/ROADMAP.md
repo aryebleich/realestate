@@ -162,3 +162,4 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 Behaviour changes in Phase 0:
 - Property managers no longer see or edit purchase price, value, mortgage, property tax amount or insurance premium.
 - Property managers no longer create owners or change ownership. Admins do.
+- Sign in and create account now happen on the homepage card (`/#sign-in`). `/login` and `/signup` redirect there, and signed-out visits to the workspace land on it; after signing in you still go on to the page you asked for.

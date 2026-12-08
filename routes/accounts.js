@@ -8,7 +8,7 @@ const accounts = require('../lib/accounts');
 const { safeReturnTo } = require('../lib/auth');
 const { limiter } = require('./public-ops');
 
-module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEmails = [], requireEmailVerification = false }) {
+module.exports = function accountRoutes({ auth, renderHome, publicBaseUrl, siteName, adminEmails = [], requireEmailVerification = false }) {
   const r = express.Router();
   const ctx = { publicBaseUrl, siteName };
   const loginIp = limiter({ windowMs: 15 * 60_000, max: 20 });
@@ -23,34 +23,42 @@ module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEm
   };
   const noRef = (res) => res.set('Referrer-Policy', 'no-referrer').set('Cache-Control', 'no-store');
 
-  const renderLogin = (req, res, extra = {}) => res.render('login', {
-    title: 'Sign in', next: safeReturnTo(req.body?.next || req.query.next || '/app'), error: req.query.error || '', email: '',
-    notice: req.query.verified === '1' ? 'Email confirmed. Sign in to continue.' : req.query.reset === '1' ? 'Password changed. Sign in with your new password.' : '',
-    ...extra,
-  });
+  // Sign-in and sign-up live on the homepage card (#sign-in). /login and /signup still answer:
+  // the pages redirect there, and the forms post here and come back to the card on errors.
+  const toCard = (req, tab) => {
+    const q = new URLSearchParams();
+    if (tab === 'signup') q.set('auth', 'signup');
+    q.set('next', safeReturnTo(req.query.next || '/app'));
+    for (const k of ['error', 'verified', 'reset']) if (typeof req.query[k] === 'string') q.set(k, req.query[k]);
+    return `/?${q}#sign-in`;
+  };
+  const loginCard = (req, res, status, extra) => renderHome(req, res, { tab: 'login', next: safeReturnTo(req.body.next || '/app'), ...extra }, status);
+  const signupCard = (req, res, status, errors) => renderHome(req, res, {
+    tab: 'signup', next: safeReturnTo(req.body.next || '/app'), errors, form: { name: req.body.name, email: req.body.email },
+  }, status);
 
   r.get('/login', (req, res) => {
     if (req.user) return res.redirect(303, safeReturnTo(req.query.next || '/app'));
-    renderLogin(req, res);
+    res.redirect(303, toCard(req, 'login'));
   });
   r.post('/login', (req, res) => {
     const email = accounts.normEmail(req.body.email);
     if (!loginIp(req.ip) || !loginEmail(email)) {
-      return res.status(429).render('login', { title: 'Sign in', next: safeReturnTo(req.body.next), email, notice: '', error: 'Too many attempts. Wait 15 minutes and try again, or reset your password.' });
+      return loginCard(req, res, 429, { email, error: 'Too many attempts. Wait 15 minutes and try again, or reset your password.' });
     }
     const user = accounts.signIn(email, req.body.password);
-    if (!user) return res.status(401).render('login', { title: 'Sign in', next: safeReturnTo(req.body.next), email, notice: '', error: 'That email and password do not match an account.' });
+    if (!user) return loginCard(req, res, 401, { email, error: 'That email and password do not match an account.' });
     startSession(req, res, user);
     res.redirect(303, safeReturnTo(req.body.next || '/app'));
   });
 
   r.get('/signup', (req, res) => {
     if (req.user) return res.redirect(303, '/app');
-    res.render('signup', { title: 'Create your account', errors: [], form: {}, next: safeReturnTo(req.query.next || '/app'), minLen: accounts.MIN_LEN });
+    res.redirect(303, toCard(req, 'signup'));
   });
   r.post('/signup', (req, res, next) => {
     if (req.body.website) return res.redirect(303, '/'); // honeypot
-    if (!signupIp(req.ip)) return res.status(429).render('error', { title: 'Too many sign-ups', message: 'Please try again in an hour.' });
+    if (!signupIp(req.ip)) return signupCard(req, res, 429, ['Too many sign-ups from this network. Please try again in an hour.']);
     try {
       const out = accounts.signUp({ name: req.body.name, email: req.body.email, password: req.body.password }, { ...ctx, sendLink: requireEmailVerification });
       if (!requireEmailVerification) {
@@ -69,7 +77,7 @@ module.exports = function accountRoutes({ auth, publicBaseUrl, siteName, adminEm
       noRef(res).render('check-email', { title: 'Check your email', email: accounts.normEmail(req.body.email), kind: 'verify', created: out.created });
     } catch (err) {
       if (err.status !== 400) return next(err);
-      res.status(400).render('signup', { title: 'Create your account', errors: err.errors, form: { name: req.body.name, email: req.body.email }, next: safeReturnTo(req.body.next), minLen: accounts.MIN_LEN });
+      signupCard(req, res, 400, err.errors);
     }
   });
 

@@ -51,6 +51,33 @@
     });
   });
 
+  // Homepage card: switch between "Sign in" and "Create account" without reloading.
+  var card = document.querySelector('[data-auth-card]');
+  if (card) {
+    var show = function (tab, focus) {
+      card.querySelectorAll('[data-auth-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-auth-panel') !== tab; });
+      card.querySelectorAll('.auth-tabs [data-auth-tab]').forEach(function (a) {
+        var on = a.getAttribute('data-auth-tab') === tab;
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      if (focus) {
+        var first = card.querySelector('[data-auth-panel="' + tab + '"] input:not([type=hidden]):not([tabindex="-1"])');
+        if (first) first.focus({ preventScroll: true });
+      }
+    };
+    document.querySelectorAll('[data-auth-tab]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        var tab = a.getAttribute('data-auth-tab');
+        show(tab, !card.contains(a));
+        if (!card.contains(a)) card.scrollIntoView({ block: 'center' });
+        if (window.history && history.replaceState) history.replaceState(null, '', a.getAttribute('href'));
+      });
+    });
+  }
+
   document.querySelectorAll('form.auth-form').forEach(function (form) {
     form.addEventListener('submit', function (e) {
       if (form.dataset.busy === '1') { e.preventDefault(); return; }

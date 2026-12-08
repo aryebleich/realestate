@@ -9,8 +9,8 @@
       <p>We sent a confirmation link to <strong><%= email %></strong>. Open it to finish setting up your account. It works for 48 hours.</p>
       <p class="small muted">Already have an account with this email? We sent sign-in help there instead.</p>
     <% } %>
-    <p class="small muted">Nothing after a few minutes? Check spam, or <a href="<%= kind === 'reset' ? '/forgot-password' : '/login' %>">try again</a>.</p>
-    <a class="btn btn-glow" href="/login">Go to sign in</a>
+    <p class="small muted">Nothing after a few minutes? Check spam, or <a href="<%= kind === 'reset' ? '/forgot-password' : '/?auth=signup#sign-in' %>">try again</a>.</p>
+    <a class="btn btn-glow" href="/#sign-in">Go to sign in</a>
   </div>
 </section>
 <%- include('partials/foot') %>

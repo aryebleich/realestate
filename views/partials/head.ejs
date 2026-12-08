@@ -6,7 +6,7 @@
   <title><%= title %> · <%= siteName %></title>
   <meta name="description" content="<%= siteName %> — listings, property management and investment analysis.">
   <link rel="stylesheet" href="/css/style.css?v=9">
-  <link rel="stylesheet" href="/css/theme.css?v=16">
+  <link rel="stylesheet" href="/css/theme.css?v=17">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -43,8 +43,8 @@
         </details>
       <% } else { %>
         <% const nx = ['/login', '/signup', '/forgot-password', '/reset-password', '/verify-email'].includes(path) || path === '/' ? '/app' : path; %>
-        <a href="/login?next=<%= encodeURIComponent(nx) %>" class="nav-signin <%= path === '/login' ? 'active' : '' %>">Sign in</a>
-        <a href="/signup?next=<%= encodeURIComponent(nx) %>" class="btn btn-small btn-glow">Create account</a>
+        <a href="/?next=<%= encodeURIComponent(nx) %>#sign-in" class="nav-signin" data-auth-tab="login">Sign in</a>
+        <a href="/?auth=signup&amp;next=<%= encodeURIComponent(nx) %>#sign-in" class="btn btn-small btn-glow" data-auth-tab="signup">Create account</a>
       <% } %>
     </nav>
   </div>
