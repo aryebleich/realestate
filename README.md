@@ -64,6 +64,28 @@ Payments are never deleted; they are voided.
 auto-deployed by GitHub Actions after the tests pass. See [DEPLOY.md](DEPLOY.md) and
 [docs/GOOGLE_SIGN_IN.md](docs/GOOGLE_SIGN_IN.md).
 
+## Property overview (for landlords)
+
+Owners and property managers who open a property see one page with everything about it:
+
+- **Numbers:** occupancy, the monthly rent roll compared with market rents, rent collected this month, and past-due balances.
+- **Money:** income, expenses and net operating income for the year so far, plus bills still waiting to be paid.
+- **Monthly owner picture:** the rent roll minus the mortgage payment, property tax and insurance (each divided by 12) and the HOA fee. It also shows equity and the cap rate.
+- **Units grid:** each unit is colour-coded by status and shows the tenant, rent, lease end, past-due balance and open repairs.
+- **Coming up (next 90 days):** lease ends, the insurance renewal, the property tax due date, scheduled inspections and preventive maintenance.
+- **Open repairs and recent bills.**
+- **Documents:** the deed, insurance policy, tax bills, HOA rules and so on.
+  - Managers upload and delete them.
+  - Owners can read them.
+  - Nobody else can open them.
+- **Property facts:** who pays each utility, parking and late-fee terms.
+
+The full record and the edit form are under **Edit details** (`?tab=details`).
+
+The edit form now groups the new fields into sections: Ownership & value, Mortgage, Tax & insurance, HOA & utilities. These fields are private to managers and owners. Residents and vendors still see only the building's public facts. Residents have new fields for an emergency contact, pets and vehicles.
+
+The properties list shows each property as a card with units leased, monthly rent and open repairs.
+
 ## Run on your computer
 
 ```bash

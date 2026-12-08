@@ -22,7 +22,23 @@
   <% if (filtered) { %><a class="small" href="/app/<%= def.name %>">Clear</a><% } %>
 </form>
 <% const cols = def.list.map(n => def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
-<% if (data.length) { %>
+<% if (data.length && typeof propCards !== 'undefined' && propCards) { %>
+<div class="prop-grid">
+  <% data.forEach(p => { const k = propCards.get(p.id) || { units: 0, occupied: 0, rent_cents: 0, open_work: 0 }; const occ = k.units ? Math.round(k.occupied / k.units * 100) : null; %>
+    <a class="prop-card panel" href="/app/properties/<%= p.id %>">
+      <span class="page-kicker"><%= String(p.property_type || '').replace(/_/g, ' ') %></span>
+      <h3><%= p.name %></h3>
+      <span class="muted small"><%= [p.address_line1, p.city, p.state].filter(Boolean).join(', ') %></span>
+      <% if (occ !== null) { %><span class="meter" role="img" aria-label="Occupancy <%= occ %>%"><span class="meter-fill" data-pct="<%= occ %>"></span></span><% } %>
+      <span class="prop-stats">
+        <span><%= k.occupied %>/<%= k.units %><small>units leased</small></span>
+        <span><%= usd0(k.rent_cents) %><small>rent / month</small></span>
+        <span><%= k.open_work %><small>open repairs</small></span>
+      </span>
+    </a>
+  <% }) %>
+</div>
+<% } else if (data.length) { %>
 <div class="table-wrap table-card">
   <table class="table responsive">
     <thead><tr><% cols.forEach(c => { %><th scope="col" class="<%= c.type === 'money' ? 'num' : '' %>"><%= c.label %></th><% }) %></tr></thead>

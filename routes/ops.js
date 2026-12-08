@@ -140,10 +140,30 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
   r.get('/attachments/:id', (req, res, next) => {
     const a = db.prepare('SELECT * FROM attachments WHERE id = ?').get(id(req.params.id));
     if (!a) return next();
-    const allowed = (a.entity_type === 'bill' && R.get(req.ax, 'bills', a.entity_id)) || (a.entity_type === 'lease' && R.get(req.ax, 'leases', a.entity_id) && (a.visibility === 'shared' || R.manages(req.ax, accounting.leaseContext(a.entity_id).property_id)));
+    const ownsOrManages = (pid) => R.manages(req.ax, pid) || require('../lib/reports').propertyIdsFor(req.ax).includes(pid);
+    const allowed = (a.entity_type === 'property' && R.get(req.ax, 'properties', a.entity_id) && ownsOrManages(a.entity_id)) || (a.entity_type === 'bill' && R.get(req.ax, 'bills', a.entity_id)) || (a.entity_type === 'lease' && R.get(req.ax, 'leases', a.entity_id) && (a.visibility === 'shared' || R.manages(req.ax, accounting.leaseContext(a.entity_id).property_id)));
     if (!allowed) return next();
     res.set('Content-Disposition', `inline; filename="${a.original_name.replace(/[^\w.-]/g, '_')}"`).type(a.mime_type).sendFile(aiTools.attachmentPath(a));
   });
+
+  // Property documents (deed, insurance policy, tax bill, HOA rules...): managers upload, managers and owners read.
+  r.post('/properties/:id/documents', upload.single('file'), wrap((req, res, next) => {
+    const p = R.get(req.ax, 'properties', id(req.params.id));
+    if (!p || !R.manages(req.ax, p.id)) return next();
+    if (!req.file) throw Object.assign(new Error('Choose a file to upload.'), { status: 400 });
+    const title = String(req.body.title || '').trim() || req.file.originalname;
+    aiTools.saveAttachment({ entityType: 'property', entityId: p.id, file: req.file, userId: req.ax.userId, title });
+    res.redirect(303, `/app/properties/${p.id}#documents`);
+  }));
+  r.post('/properties/:id/documents/:aid/delete', wrap((req, res, next) => {
+    const p = R.get(req.ax, 'properties', id(req.params.id));
+    if (!p || !R.manages(req.ax, p.id)) return next();
+    const a = db.prepare("SELECT * FROM attachments WHERE id = ? AND entity_type = 'property' AND entity_id = ?").get(id(req.params.aid), p.id);
+    if (!a) return next();
+    db.prepare('DELETE FROM attachments WHERE id = ?').run(a.id);
+    try { require('fs').unlinkSync(aiTools.attachmentPath(a)); } catch { /* already gone */ }
+    res.redirect(303, `/app/properties/${p.id}#documents`);
+  }));
 
   // Bills: workflow actions
   r.post('/bills/:id/:action(submit|approve|reject|pay|void)', wrap((req, res, next) => {

@@ -1,5 +1,5 @@
 <%- include('_open') %>
-<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a></p>
+<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a><% if (typeof hubLink !== 'undefined' && hubLink) { %> · <a href="/app/properties/<%= row.id %>">Property overview</a><% } %></p>
 <div class="app-head">
   <h1><%= title %></h1>
   <% if (canDelete) { %>
@@ -16,7 +16,8 @@
   <section class="panel">
     <h2>Details</h2>
     <dl class="facts-list">
-      <% def.fields.filter(f => row[f.name] !== undefined).forEach(f => { %>
+      <% let lastSec = null; def.fields.filter(f => row[f.name] !== undefined).forEach(f => { %>
+        <% if (f.section && f.section !== lastSec) { lastSec = f.section; %><dt class="facts-section"><%= f.section %></dt><dd class="facts-section"></dd><% } %>
         <dt><%= f.label %></dt><dd><%- cell(f, row[f.name], row) %></dd>
       <% }) %>
       <% if (row.created_at) { %><dt>created</dt><dd><%= when(row.created_at) %></dd><% } %>

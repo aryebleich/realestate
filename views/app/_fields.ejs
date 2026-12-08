@@ -1,4 +1,5 @@
-<% fields.forEach(f => { const v = values[f.name] ?? (f.default !== undefined && !row ? (f.type === 'money' ? (f.default / 100).toFixed(2) : String(f.default)) : ''); %>
+<% let lastSection = null; %>
+<% fields.forEach(f => { if (f.section && f.section !== lastSection) { lastSection = f.section; %><h3 class="form-section"><%= f.section %></h3><% } const v = values[f.name] ?? (f.default !== undefined && !row ? (f.type === 'money' ? (f.default / 100).toFixed(2) : String(f.default)) : ''); %>
   <% if (f.type === 'bool') { %>
     <label class="check"><input type="checkbox" name="<%= f.name %>" value="1" <%= ['1', 1, true, 'on'].includes(v) ? 'checked' : '' %>> <%= f.label %></label>
   <% } else { %>
@@ -19,7 +20,7 @@
       <input name="<%= f.name %>" value="<%= v %>" <%= f.required ? 'required' : '' %>
         type="<%= f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : ['int', 'decimal'].includes(f.type) ? 'number' : 'text' %>"
         <%= f.type === 'money' ? 'inputmode=decimal placeholder=0.00' : '' %>
-        <%= f.type === 'decimal' ? 'step=0.5' : '' %>
+        <%= f.type === 'decimal' ? 'step=any min=0' : '' %>
         <%= f.max && ['string', 'email'].includes(f.type) ? 'maxlength=' + f.max : '' %>>
     <% } %>
   </label>

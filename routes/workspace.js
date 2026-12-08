@@ -110,7 +110,14 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 
   r.get('/:resource', (req, res) => {
     const result = R.list(req.ax, req.def.name, req.query);
-    res.render('app/list', { title: req.def.label, def: req.def, ...result, canCreate: canCreateSomething(req.ax, req.def.name) });
+    // Landlords see their properties as cards with occupancy, rent and open repairs.
+    let propCards = null;
+    if (req.def.name === 'properties' && result.data.length && require('../lib/reports').canReport(req.ax)) {
+      const mine = result.data.map((p) => p.id).filter((pid) => canSeeHub(req.ax, pid));
+      if (mine.length === result.data.length) propCards = require('../lib/property-hub').cards(mine);
+    }
+    res.render('app/list', { title: req.def.label, def: req.def, ...result, propCards, canCreate: canCreateSomething(req.ax, req.def.name),
+      usd0: (c) => money.format(Math.round((c || 0) / 100)).replace(/\.00$/, '') });
   });
 
   r.get('/:resource/new', (req, res) => {
@@ -135,8 +142,24 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   r.get('/:resource/:id', (req, res, next) => {
     const row = R.get(req.ax, req.def.name, id(req.params.id));
     if (!row) return next();
+    if (req.def.name === 'properties' && req.query.tab !== 'details' && canSeeHub(req.ax, row.id)) return renderHub(req, res, row);
     renderDetail(req, res, row, {});
   });
+
+  // Owners and managers get a landlord's overview of the property; everyone
+  // else (and ?tab=details) gets the generic record page.
+  const canSeeHub = (ax, pid) => R.manages(ax, pid) || require('../lib/reports').propertyIdsFor(ax).includes(pid);
+  function renderHub(req, res, row) {
+    const hub = require('../lib/property-hub').forProperty(row);
+    res.render('app/property', {
+      title: row.name, def: req.def, row: R.present(req.ax, 'properties', row), hub,
+      canManage: R.manages(req.ax, row.id),
+      canEdit: req.def.canUpdate(req.ax, row),
+      saved: req.query.saved === '1',
+      usd: (c) => (c === null || c === undefined ? '—' : money.format(c / 100)),
+      usd0: (c) => (c === null || c === undefined ? '—' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
+    });
+  }
 
   function renderDetail(req, res, row, { errors = [], values = null, status = 200 }) {
     const def = req.def;
@@ -153,6 +176,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       canDelete: def.canDelete(req.ax, row),
       children,
       saved: req.query.saved === '1',
+      hubLink: def.name === 'properties' && canSeeHub(req.ax, row.id),
       audit: R.auditTrail(req.ax, def.name, row.id),
       leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
@@ -172,7 +196,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const input = pick(req.body, R.writableFields(req.ax, req.def, row));
     try {
       R.update(req.ax, req.def.name, row.id, input, { source: 'form' });
-      res.redirect(303, `/app/${req.def.name}/${row.id}?saved=1`);
+      res.redirect(303, `/app/${req.def.name}/${row.id}?${req.def.name === 'properties' ? 'tab=details&' : ''}saved=1`);
     } catch (err) {
       if (err instanceof R.ValidationError || err.status === 403) {
         return renderDetail(req, res, row, { errors: err.errors || [err.message], values: req.body, status: err.status || 400 });
