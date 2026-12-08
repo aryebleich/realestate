@@ -113,6 +113,8 @@ To deploy by hand: **Actions → Deploy to Oracle Cloud → Run workflow**.
 
 When the run is green, the website is live at `https://YOUR-IP-WITH-DASHES.sslip.io`
 (for example `https://140-238-12-34.sslip.io`); `http://YOUR_PUBLIC_IP` redirects there.
+Every push to `main` deploys there automatically, and the run only goes green once
+`https://…sslip.io/version` answers with the commit that was just pushed.
 The run's summary shows the exact address.
 
 - **Sign in:** `/login`, with Google, or as the site owner with your `ADMIN_PASSWORD`.

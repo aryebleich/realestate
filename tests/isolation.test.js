@@ -161,7 +161,7 @@ test('the data layer refuses queries without an owner', () => {
 });
 
 test('public pages still work for everyone', async () => {
-  for (const p of ['/', '/listings', `/listings/${aliceListingId}`, '/about', '/contact', '/healthz']) {
+  for (const p of ['/', '/listings', `/listings/${aliceListingId}`, '/about', '/contact', '/healthz', '/version']) {
     assert.equal((await anon(p)).status, 200, p);
   }
 });

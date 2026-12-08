@@ -241,6 +241,9 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   app.get('/healthz', (req, res) => res.type('text').send('ok'));
+  // The commit this copy runs (written by the deploy; "dev" when run from a checkout).
+  const appVersion = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, 'VERSION'), 'utf8').trim(); } catch { return 'dev'; } })();
+  app.get('/version', (req, res) => res.set('Cache-Control', 'no-store').type('text').send(appVersion));
   app.use(publicOps.routes({ publicBaseUrl: config.publicBaseUrl, siteName: config.siteName }));
 
   // ---------- sign in / sign out ----------

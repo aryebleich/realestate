@@ -140,6 +140,8 @@ jobs:
       - name: Copy website to server
         if: steps.check.outputs.ready == 'true'
         run: |
+          # Lets the live site report which commit it runs (checked below).
+          printf '%s\n' "$GITHUB_SHA" > VERSION
           rsync -az --delete \
             --exclude '.git/' --exclude 'node_modules/' --exclude 'data/' --exclude '.env' \
             ./ oracle:realestate/
@@ -273,6 +275,13 @@ jobs:
             if [ "$3" = "$2" ]; then echo "ok   $1 -> $3"; else echo "::error::$1 returned $3, expected $2"; fail=1; fi
           }
           check "GET /healthz" 200 "$(status "$base/healthz")"
+          # The live site must be running this exact commit, not an older copy.
+          live=""
+          for i in $(seq 1 12); do
+            live=$(curl -fsS --max-time 10 "$base/version" 2>/dev/null | tr -d '[:space:]' || true)
+            [ "$live" = "$GITHUB_SHA" ] && break; sleep 5
+          done
+          check "GET /version (running this commit)" "$GITHUB_SHA" "$live"
           check "GET /" 200 "$(status "$base/")"
           check "GET /roi" 200 "$(status "$base/roi")"
           check "GET /mls" 200 "$(status "$base/mls")"
