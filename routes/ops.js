@@ -709,6 +709,89 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     res.redirect(303, '/app/integrations#jobs');
   }));
 
+  // Certificates of insurance (COIs) for commercial tenants and vendors.
+  const coi = require('../lib/coi');
+  const kindType = { leases: 'lease', vendors: 'vendor' };
+  const msg = (v) => (typeof v === 'string' ? v.slice(0, 300) : '');
+  r.get('/insurance', wrap((req, res, next) => {
+    const reg = coi.register(req.ax, { type: ['lease', 'vendor'].includes(req.query.type) ? req.query.type : '', state: String(req.query.state || ''), q: req.query.q });
+    if (!reg.total && !isStaff(req.ax)) return next();
+    res.render('ops/insurance', {
+      title: 'Insurance certificates', reg, coi, f: { type: req.query.type || '', state: req.query.state || '', q: String(req.query.q || '').slice(0, 80) },
+      defaults: { lease: coi.requirement('lease', 0), vendor: coi.requirement('vendor', 0) }, canDefaults: req.ax.isAdmin, saved: req.query.saved, error: msg(req.query.error),
+    });
+  }));
+  r.post('/insurance/defaults/:type(lease|vendor)', wrap((req, res, next) => {
+    if (!req.ax.isAdmin) return next();
+    try { coi.saveRequirement(req.params.type, 0, req.body, req.ax.userId); } catch (err) {
+      if (err.status !== 400) throw err;
+      return res.redirect(303, `/app/insurance?error=${encodeURIComponent(err.message)}#defaults`);
+    }
+    res.redirect(303, '/app/insurance?saved=1#defaults');
+  }));
+  const holderFrom = (req) => {
+    const hid = id(req.params.id);
+    return hid ? coi.holder(kindType[req.params.kind], hid) : null;
+  };
+  r.get('/:kind(leases|vendors)/:id/insurance', wrap((req, res, next) => {
+    const h = holderFrom(req);
+    if (!h) return next();
+    const manage = coi.canManage(req.ax, h);
+    const view = manage || coi.canView(req.ax, h);
+    const mine = coi.isHolder(req.ax, h);
+    if (!view && !mine) return next();
+    const certs = coi.certificates(h.type, h.id);
+    res.render('ops/coi', {
+      title: `Insurance · ${h.name}`, h, coi, certs, req_: coi.requirement(h.type, h.id), st: coi.status(h, { certs }),
+      manage, view, mine, saved: req.query.saved, error: msg(req.query.error),
+    });
+  }));
+  const holderAction = (fn, { holderMay = false } = {}) => wrap((req, res, next) => {
+    const h = holderFrom(req);
+    if (!h) return next();
+    const manage = coi.canManage(req.ax, h);
+    if (!manage && !(holderMay && coi.isHolder(req.ax, h))) return next();
+    const back = `/app/${req.params.kind}/${h.id}/insurance`;
+    try { fn(h, req, manage); } catch (err) {
+      if (err.status !== 400) throw err;
+      return res.redirect(303, `${back}?error=${encodeURIComponent(err.message)}`);
+    }
+    res.redirect(303, `${back}?saved=1`);
+  });
+  r.post('/:kind(leases|vendors)/:id/insurance', upload.single('file'), holderAction((h, req, manage) => {
+    if (!manage && !req.file) throw Object.assign(new Error('Attach the certificate (PDF or photo).'), { status: 400 });
+    const cid = coi.addCertificate({ type: h.type, id: h.id, body: req.body, file: req.file || null, userId: req.ax.userId, accept: manage && req.body.accept === '1' });
+    if (!manage) {
+      for (const uid of db.prepare("SELECT id FROM users WHERE role = 'admin'").all().map((x) => x.id).concat(h.property_id ? db.prepare('SELECT user_id FROM property_staff WHERE property_id = ?').all(h.property_id).map((x) => x.user_id) : [])) {
+        notify.notify(uid, { kind: 'coi_received', title: `New certificate of insurance to review: ${h.name}`, body: h.sub, link: h.href, dedupeKey: `coi-received:${cid}:${uid}` });
+      }
+    }
+  }, { holderMay: true }));
+  r.post('/:kind(leases|vendors)/:id/insurance/requirements', holderAction((h, req) => coi.saveRequirement(h.type, h.id, req.body, req.ax.userId)));
+  r.post('/:kind(leases|vendors)/:id/insurance/requirements/reset', holderAction((h) => coi.resetRequirement(h.type, h.id)));
+  r.post('/insurance/certificates/:cid/:decision(accept|reject)', wrap((req, res, next) => {
+    const c = coi.getCertificate(id(req.params.cid));
+    const h = c && coi.holder(c.holder_type, c.holder_id);
+    if (!h) return next();
+    const kind = h.type === 'lease' ? 'leases' : 'vendors';
+    if (!coi.canManage(R.gate(req.ax, h.type === 'lease' ? 'leasing' : 'maintenance', 'edit'), h)) return next();
+    try { coi.review(c.id, req.params.decision === 'accept' ? 'accepted' : 'rejected', req.body.note, req.ax.userId); } catch (err) {
+      if (err.status !== 400) throw err;
+      return res.redirect(303, `/app/${kind}/${h.id}/insurance?error=${encodeURIComponent(err.message)}`);
+    }
+    res.redirect(303, `/app/${kind}/${h.id}/insurance?saved=1`);
+  }));
+  r.get('/insurance/certificates/:cid/file', wrap((req, res, next) => {
+    const c = coi.getCertificate(id(req.params.cid));
+    const h = c && coi.holder(c.holder_type, c.holder_id);
+    if (!h || !c.attachment_id) return next();
+    const sectionAx = R.gate(req.ax, h.type === 'lease' ? 'leasing' : 'maintenance');
+    if (!coi.canView(sectionAx, h) && !coi.isHolder(req.ax, h)) return next();
+    const a = db.prepare('SELECT * FROM attachments WHERE id = ?').get(c.attachment_id);
+    if (!a) return next();
+    res.set('Content-Disposition', `inline; filename="${a.original_name.replace(/[^\w.-]/g, '_')}"`).set('Cache-Control', 'private, no-store').type(a.mime_type).sendFile(aiTools.attachmentPath(a));
+  }));
+
   return r;
 };
 
@@ -729,6 +812,7 @@ function hubsFor(ax) {
   if (can('accounting')) out.push(['/app/accounting', 'Accounting']);
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
   if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
+  if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);
   if (can('marketing')) out.push(['/app/marketing', 'Marketing']);
   if (can('reports') || owner) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights']);
   if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/owner-statement', 'Owner statements']);

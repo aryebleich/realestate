@@ -19,6 +19,7 @@
   <h3>Renters insurance</h3>
   <% if (l.insurance) { %><p class="small"><%= l.insurance.carrier %> · policy <%= l.insurance.policy_number %> · expires <%= l.insurance.expires_on %></p><% } else { %><p class="small muted">No policy on file.</p><% } %>
   <a class="btn btn-small btn-ghost" href="/app/insurance_policies/new?lease_id=<%= l.id %>">Add a policy</a>
+  <a class="btn btn-small btn-ghost" href="/app/leases/<%= l.id %>/insurance">Business insurance certificate</a>
 </section>
 <% }) %>
 <% if (resident) { %>
@@ -37,6 +38,7 @@
 <% } %>
 <% if (vendor) { %>
 <section class="panel mt"><h2>Vendor</h2>
+  <% vendor.vendorIds.forEach(v => { %><p><a class="btn btn-small btn-ghost" href="/app/vendors/<%= v.id %>/insurance">Insurance certificate<%= vendor.vendorIds.length > 1 ? ' · ' + v.company_name : '' %></a></p><% }) %>
   <h3>Open jobs</h3>
   <% if (vendor.jobs.length) { %><ul><% vendor.jobs.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> · <%= w.priority %> · <%= w.status.replace('_', ' ') %><%= w.due_by ? ' · due ' + w.due_by : '' %> <a class="small" href="/app/bids/new?work_order_id=<%= w.id %>">Bid</a> <a class="small" href="/app/bills/new?work_order_id=<%= w.id %>&property_id=<%= w.property_id %>">Invoice</a></li><% }) %></ul><% } else { %><p class="muted small">No open jobs.</p><% } %>
   <h3>Invoices</h3>

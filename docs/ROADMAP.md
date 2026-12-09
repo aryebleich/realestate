@@ -51,7 +51,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Automated rent escalations | ✅ | % or $ on each anniversary, applied automatically (new) |
 | Staggered and percentage rent | ✅ | Stepped and free rent; percentage rent with natural or fixed (two-tier) breakpoints, monthly sales reports, year-to-date billing and late-report reminders (new). Tenant self-reporting in the portal still to come |
 | Critical dates and renewals | ✅ | Options, notice deadlines, reviews with reminders (new); renewal tasks |
-| Certificates of insurance (COI) | 🟡 | Vendor COI expiry exists; tenant COIs and certificate files queued |
+| Certificates of insurance (COI) | ✅ | Commercial tenants and vendors: required coverage (defaults and per holder), certificate files, review, compliance register, 30/7-day and expired reminders |
 | HOA / association violations | ⬜ | Queued |
 
 ### Marketing & leasing
@@ -111,7 +111,7 @@ The scheduled runs take the first unfinished item:
 
 1. ✅ Commercial lease engine: lease types, recurring NNN / CAM / tax / insurance charges, escalations, stepped and free rent, critical dates with reminders
 2. ✅ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
-3. ⬜ Certificates of insurance for tenants and vendors, with files and expiry alerts
+3. ✅ Certificates of insurance for tenants and vendors, with files and expiry alerts
 4. ⬜ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
 5. ⬜ Custom fields on properties, units, leases, tenants and vendors
 6. ⬜ Work order photo and video attachments, tenant submission with media
@@ -164,3 +164,4 @@ Behaviour changes in Phase 0:
 - Property managers no longer create owners or change ownership. Admins do.
 - Sign in and create account now happen on the homepage card (`/#sign-in`). `/login` and `/signup` redirect there, and signed-out visits to the workspace land on it; after signing in you still go on to the page you asked for.
 - The workspace overview (`/app`) is now the portfolio command center for admins, owners and property managers: filters by residential/commercial, state and search; KPIs; a needs-attention list that follows staff roles; a residential vs commercial comparison; occupancy by state; receivables and aging; income and expenses; lease expirations; the largest past-due balances; and a sortable, paged properties table. The setup checklist, recent work orders and recent payments stay on the page, and the KPI dashboard (`/app/dashboard`) is unchanged. Tenants, vendors and other roles keep the simple overview.
+- A vendor's "insurance (COI) expires" date now follows their latest accepted certificate of insurance when one is recorded. Vendors without certificates keep the date as entered.

@@ -1,0 +1,101 @@
+<%- include('../app/_open') %>
+<%
+const pill = { good: 'pill-active', warn: 'pill-pending', bad: 'pill-danger', info: 'pill-sold' };
+const certPill = { accepted: 'pill-active', pending: 'pill-pending', rejected: 'pill-danger' };
+const back = h.type === 'lease' ? `/app/leases/${h.id}` : `/app/vendors/${h.id}`;
+const kind = h.type === 'lease' ? 'leases' : 'vendors';
+const req = req_;
+const needs = coi.COVERAGES.filter(([k]) => req[k]).map(([k, label]) => `${label} ${coi.usd0(req[k])}`).concat(coi.FLAGS.filter(([k]) => req[k]).map(([, label]) => label));
+const fmt = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '—';
+%>
+<p class="crumbs"><% if (view) { %><a href="/app/insurance">← Insurance certificates</a> · <% } %><a href="<%= back %>"><%= h.type === 'lease' ? 'Lease #' + h.id : h.name %></a></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Certificate of insurance · <%= h.type === 'lease' ? 'Tenant' : 'Vendor' %></p>
+    <h1><%= h.name %></h1>
+    <p class="muted"><%= h.sub %></p>
+  </div>
+  <div class="page-actions"><span class="pill <%= pill[st.tone] %>"><%= st.label %></span></div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'shield', label: 'Status', value: st.label, sub: st.pending ? st.pending + ' waiting for review' : (st.current ? st.current.insurer : 'no accepted certificate') }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'Expires', value: st.expires_on ? fmt(st.expires_on) : '—', sub: st.days_left === null ? 'nothing on file' : st.days_left < 0 ? (-st.days_left) + ' days ago' : st.days_left + ' days left' }) %>
+  <%- include('../partials/stat', { icon: 'receipt', label: 'Certificates', value: String(certs.length), sub: certs.filter(c => c.status === 'accepted').length + ' accepted' }) %>
+</div>
+
+<% if (st.issues.length) { %>
+<div class="alert alert-error" role="alert"><strong>The current certificate falls short:</strong><ul class="coi-issues"><% st.issues.forEach(i => { %><li><%= i %></li><% }) %></ul></div>
+<% } %>
+
+<div class="hub-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Required coverage</h2><span class="muted small"><%= req.custom ? 'Set for this ' + (h.type === 'lease' ? 'lease' : 'vendor') : 'Default for all ' + (h.type === 'lease' ? 'commercial tenants' : 'vendors') %></span></div>
+    <% if (needs.length) { %><ul class="coi-needs"><% needs.forEach(n => { %><li><%= n %></li><% }) %></ul><% } else { %><p class="muted">No coverage required.</p><% } %>
+    <% if (req.notes) { %><p class="muted small"><%= req.notes %></p><% } %>
+    <% if (h.type === 'lease') { %><p class="muted small">Check the lease's insurance clause; amounts that depend on state law need attorney review.</p><% } %>
+    <% if (manage) { %>
+    <details class="mt"><summary class="link">Change for this <%= h.type === 'lease' ? 'lease' : 'vendor' %></summary>
+      <form class="form" method="post" action="/app/<%= kind %>/<%= h.id %>/insurance/requirements">
+        <%- include('_coi-fields', { coi, v: req }) %>
+        <label>Notes<input name="notes" maxlength="1000" value="<%= req.notes || '' %>" placeholder="e.g. liquor liability required"></label>
+        <button class="btn btn-small" type="submit">Save requirement</button>
+      </form>
+      <% if (req.custom) { %><form class="inline-form mt" method="post" action="/app/<%= kind %>/<%= h.id %>/insurance/requirements/reset"><button class="link">Use the default instead</button></form><% } %>
+    </details>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2><%= manage ? 'Add a certificate' : 'Send a certificate' %></h2></div>
+    <form class="form" method="post" action="/app/<%= kind %>/<%= h.id %>/insurance" enctype="multipart/form-data">
+      <label>Certificate file (PDF or photo)<input type="file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp"<% if (!manage) { %> required<% } %>></label>
+      <div class="form-row">
+        <label>Insurance company<input name="insurer" maxlength="160" required></label>
+        <label>Policy number<input name="policy_number" maxlength="80"></label>
+      </div>
+      <div class="form-row">
+        <label>Effective<input type="date" name="effective_on"></label>
+        <label>Expires<input type="date" name="expires_on" required></label>
+      </div>
+      <div class="form-row">
+        <label>Agent or broker<input name="broker" maxlength="160"></label>
+        <label>Broker email<input type="email" name="broker_email" maxlength="200"></label>
+      </div>
+      <%- include('_coi-fields', { coi, v: {} }) %>
+      <% if (manage) { %><label class="check"><input type="checkbox" name="accept" value="1" checked> I checked the certificate; accept it now</label><% } else { %><p class="muted small">The property team checks it against the required coverage and tells you if anything is missing.</p><% } %>
+      <button class="btn btn-small" type="submit"><%= manage ? 'Save certificate' : 'Send certificate' %></button>
+    </form>
+  </section>
+</div>
+
+<section class="panel mt">
+  <div class="app-head"><h2>Certificates</h2></div>
+  <% if (!certs.length) { %><p class="muted">No certificates yet.</p><% } else { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Insurer</th><th scope="col">Policy</th><th scope="col">Effective</th><th scope="col">Expires</th><th scope="col">Coverage</th><th scope="col">Status</th><th scope="col">File</th><% if (manage) { %><th scope="col"><span class="sr-only">Review</span></th><% } %></tr></thead>
+    <tbody>
+    <% certs.forEach(c => { const gaps = coi.issues(c, req); %>
+      <tr>
+        <td data-label="Insurer"><strong><%= c.insurer %></strong><% if (c.broker) { %><br><span class="muted small"><%= c.broker %></span><% } %></td>
+        <td data-label="Policy"><%= c.policy_number || '—' %></td>
+        <td class="nowrap" data-label="Effective"><%= fmt(c.effective_on) %></td>
+        <td class="nowrap" data-label="Expires"><%= fmt(c.expires_on) %></td>
+        <td data-label="Coverage"><% if (gaps.length) { %><span class="pill pill-danger"><%= gaps.length %> short</span><span class="sr-only">: <%= gaps.join('; ') %></span><% } else { %><span class="pill pill-active">Meets requirement</span><% } %></td>
+        <td data-label="Status"><span class="pill <%= certPill[c.status] %>"><%= c.status === 'pending' ? 'Waiting for review' : c.status %></span><% if (c.review_note) { %><br><span class="muted small"><%= c.review_note %></span><% } %></td>
+        <td data-label="File"><% if (c.attachment_id) { %><a href="/app/insurance/certificates/<%= c.id %>/file" target="_blank" rel="noopener">Open</a><% } else { %>—<% } %></td>
+        <% if (manage) { %><td data-label="Review">
+          <form class="inline-form coi-review" method="post" action="/app/insurance/certificates/<%= c.id %>/accept">
+            <% if (c.status !== 'accepted') { %><button class="btn btn-small">Accept</button><% } %>
+            <% if (c.status !== 'rejected') { %><label class="sr-only" for="note-<%= c.id %>">Reason</label><input id="note-<%= c.id %>" name="note" maxlength="500" placeholder="Reason to reject"><button class="btn btn-small btn-ghost danger" formaction="/app/insurance/certificates/<%= c.id %>/reject">Reject</button><% } %>
+          </form>
+        </td><% } %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

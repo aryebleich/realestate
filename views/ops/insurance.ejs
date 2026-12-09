@@ -1,0 +1,84 @@
+<%- include('../app/_open') %>
+<%
+const pill = { good: 'pill-active', warn: 'pill-pending', bad: 'pill-danger', info: 'pill-sold' };
+const fmt = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '—';
+const qs = (o) => { const p = new URLSearchParams(); const m = { ...f, ...o }; for (const k of ['type', 'state', 'q']) if (m[k]) p.set(k, m[k]); const s = p.toString(); return '/app/insurance' + (s ? '?' + s : ''); };
+const c = reg.counts;
+const rows = reg.rows.slice(0, 500);
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Compliance</p>
+    <h1>Insurance certificates</h1>
+    <p class="muted">Certificates of insurance from commercial tenants and vendors, checked against the coverage each must carry. Tenants and vendors get reminders 30 and 7 days before expiry.</p>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'alert', label: 'Need action', value: String(reg.problems), sub: c.expired + ' expired · ' + c.missing + ' missing · ' + c.deficient + ' too low' }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'Expiring in 30 days', value: String(c.expiring), sub: 'reminders go out automatically' }) %>
+  <%- include('../partials/stat', { icon: 'clock', label: 'Waiting for review', value: String(c.pending), sub: 'sent by tenants and vendors' }) %>
+  <%- include('../partials/stat', { icon: 'shield', label: 'Compliant', value: String(c.compliant), sub: 'of ' + reg.total + ' tracked' }) %>
+</div>
+
+<div class="panel cc-filters">
+  <nav class="seg-links" aria-label="Who">
+    <a href="<%= qs({ type: '' }) %>" class="<%= !f.type ? 'on' : '' %>">All</a>
+    <a href="<%= qs({ type: 'lease' }) %>" class="<%= f.type === 'lease' ? 'on' : '' %>">Tenants</a>
+    <a href="<%= qs({ type: 'vendor' }) %>" class="<%= f.type === 'vendor' ? 'on' : '' %>">Vendors</a>
+  </nav>
+  <form class="cc-form" method="get" action="/app/insurance">
+    <% if (f.type) { %><input type="hidden" name="type" value="<%= f.type %>"><% } %>
+    <label class="sr-only" for="coi-state">Status</label>
+    <select id="coi-state" name="state">
+      <option value="">Any status</option>
+      <option value="problem"<% if (f.state === 'problem') { %> selected<% } %>>Needs action</option>
+      <% Object.entries(coi.STATUS).forEach(([k, s]) => { %><option value="<%= k %>"<% if (f.state === k) { %> selected<% } %>><%= s.label %> (<%= c[k] %>)</option><% }) %>
+    </select>
+    <label class="sr-only" for="coi-q">Search</label>
+    <input id="coi-q" type="search" name="q" value="<%= f.q %>" placeholder="Tenant, vendor or property">
+    <button class="btn btn-small" type="submit">Apply</button>
+  </form>
+</div>
+
+<section class="panel">
+  <div class="app-head"><h2>Tenants and vendors</h2><span class="muted small"><%= reg.rows.length %> shown<% if (reg.rows.length > rows.length) { %>, first <%= rows.length %> listed; narrow the filters to see more<% } %></span></div>
+  <% if (!rows.length) { %><p class="muted"><%= reg.total ? 'Nothing matches these filters.' : 'No commercial leases or vendors yet.' %></p><% } else { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Property or trade</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">What's wrong</th></tr></thead>
+    <tbody>
+    <% rows.forEach(r => { %>
+      <tr>
+        <td data-label="Name"><a href="<%= r.href %>"><strong><%= r.name %></strong></a></td>
+        <td data-label="Type"><%= r.type === 'lease' ? 'Tenant' : 'Vendor' %></td>
+        <td data-label="Property or trade"><%= r.sub %></td>
+        <td data-label="Status"><span class="pill <%= pill[r.s.tone] %>"><%= r.s.label %></span></td>
+        <td class="nowrap" data-label="Expires"><span><%= fmt(r.s.expires_on) %><% if (r.s.days_left !== null && r.s.days_left >= 0 && r.s.days_left <= 30) { %> <span class="muted small">· <%= r.s.days_left %>d</span><% } %></span></td>
+        <% if (r.s.issues.length) { %><td data-label="What's wrong"><%= r.s.issues[0] %><% if (r.s.issues.length > 1) { %> <span class="muted small">+<%= r.s.issues.length - 1 %> more</span><% } %></td><% } else { %><td class="hide-empty"></td><% } %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<% if (canDefaults) { %>
+<section class="panel mt" id="defaults">
+  <div class="app-head"><h2>Default required coverage</h2><span class="muted small">Used unless a lease or vendor has its own</span></div>
+  <div class="hub-grid">
+    <% [['lease', 'Commercial tenants'], ['vendor', 'Vendors']].forEach(([t, label]) => { %>
+    <details><summary class="link"><%= label %></summary>
+      <form class="form" method="post" action="/app/insurance/defaults/<%= t %>">
+        <%- include('_coi-fields', { coi, v: defaults[t] }) %>
+        <label>Notes<input name="notes" maxlength="1000" value="<%= defaults[t].notes || '' %>"></label>
+        <button class="btn btn-small" type="submit">Save default</button>
+      </form>
+    </details>
+    <% }) %>
+  </div>
+  <p class="muted small">Lease insurance amounts often depend on the lease and state law: needs attorney review.</p>
+</section>
+<% } %>
+<%- include('../app/_close') %>

@@ -117,6 +117,19 @@ the overage on year-to-date net sales is billed to the Percentage rent account (
 straight away, and a correction downward is credited. Staff are reminded once when last
 month's report is late (after the due day). Breakpoints are not prorated for partial years.
 
+## Certificates of insurance
+
+Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.
+
+- **Required coverage:** general liability (each occurrence and aggregate), auto, umbrella, property, workers' compensation, owner as additional insured, waiver of subrogation. Admins set the default for tenants and for vendors; a lease or vendor can have its own. Amounts typed as `1M`, `500k` or `1,000,000` all work.
+- **Certificates:** staff add them with the file (PDF or photo) and accept them at once; tenants and vendors send their own from the portal, and staff accept or reject them with a reason the sender is told. Files are private to the holder and staff of that section.
+- **Status:** compliant, expiring (30 days), expired, coverage too low (with what is short), waiting for review, no certificate file, or missing. The register filters by tenants or vendors, status and search.
+- **Reminders:** the daily job tells staff and asks the tenant or vendor (by notification and email) for a new certificate 30 and 7 days before expiry and when it expires, once each.
+- A vendor's COI expiry date follows their latest accepted certificate, so vendor matching and the insights check keep working. Residential renters insurance is unchanged.
+- Leasing staff handle tenant certificates, maintenance staff vendor certificates. The command center lists insurance problems under Needs attention.
+
+Insurance amounts in leases often depend on state law: needs attorney review.
+
 ## Portfolio command center
 
 The workspace overview (`/app`) is built for large portfolios (thousands of tenants across many states, residential and commercial). Admins, owners and property managers see:

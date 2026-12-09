@@ -1,0 +1,13 @@
+<%# Coverage amounts and endorsements, for a requirement or a certificate. Locals: coi, v (values), idp (id prefix). %>
+<% const amt = (c) => (c ? String(c / 100) : ''); %>
+<div class="form-row coi-amounts">
+  <% coi.COVERAGES.forEach(([k, label]) => { %>
+    <label><%= label %> ($)<input name="<%= k %>" inputmode="decimal" value="<%= amt(v[k]) %>" placeholder="e.g. 1M" autocomplete="off"></label>
+  <% }) %>
+</div>
+<fieldset class="coi-flags">
+  <legend class="sr-only">Endorsements and other coverage</legend>
+  <% coi.FLAGS.forEach(([k, label]) => { %>
+    <label class="check"><input type="checkbox" name="<%= k %>" value="1"<% if (v[k]) { %> checked<% } %>> <%= label %></label>
+  <% }) %>
+</fieldset>

@@ -782,3 +782,8 @@ td.nowrap { white-space: nowrap; }
   .cc-filters .seg-links { width: 100%; justify-content: space-between; }
 }
 @media (max-width: 560px) { .seg-table .seg-total { display: none; } }
+/* Certificates of insurance */
+.coi-amounts { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.coi-flags { border: 0; padding: 0; margin: .2rem 0 .6rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.coi-needs, .coi-issues { margin: .4rem 0; padding-left: 1.1rem; display: grid; gap: .2rem; }
+.coi-review input { width: 10rem; }
