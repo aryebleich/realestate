@@ -1,0 +1,33 @@
+<%- include('_open') %>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Menu</p>
+    <h1>Everything in your workspace</h1>
+  </div>
+</header>
+<section class="panel" id="favorites">
+  <div class="app-head"><h2>Favorites</h2><span class="muted small">Use ☆ in the top bar to pin any page or filtered list</span></div>
+  <% if (!favorites.length) { %><p class="muted">No favorites yet.</p><% } else { %>
+  <ul class="fav-list">
+    <% favorites.forEach(f => { %>
+      <li>
+        <a href="<%= f.href %>"><span aria-hidden="true">★</span> <%= f.label %></a>
+        <details><summary class="link small">Rename</summary>
+          <form class="inline-form" method="post" action="/app/favorites/<%= f.id %>/rename"><label class="sr-only" for="fav-<%= f.id %>">Name</label><input id="fav-<%= f.id %>" name="label" value="<%= f.label %>" maxlength="80"><button class="btn btn-small">Save</button></form>
+        </details>
+        <form class="inline-form" method="post" action="/app/favorites/<%= f.id %>/remove"><button class="link danger small">Remove</button></form>
+      </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</section>
+<div class="menu-grid">
+<% sideNav.forEach(s => { %>
+  <section class="panel">
+    <h2 class="menu-head"><span class="side-icon" aria-hidden="true"><%- include('../partials/icon', { name: s.icon }) %></span><%= s.label %></h2>
+    <ul class="menu-links"><% s.items.forEach(it => { %><li><a href="<%= it.href %>"><%= it.label %></a></li><% }) %></ul>
+  </section>
+<% }) %>
+</div>
+<% if (workspaceView) { %><p class="muted small mt">Showing the <%= views.find(([k]) => k === workspaceView)[1].toLowerCase() %> view. Switch to “All my roles” in the top bar to see every section. Views only change the menu; what you may open is the same.</p><% } %>
+<%- include('_close') %>

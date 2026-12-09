@@ -1,31 +1,24 @@
 <%- include('../partials/head') %>
 <div class="app-shell">
   <aside class="app-side" aria-label="Workspace">
-    <a class="app-side-link <%= path === '/app' ? 'active' : '' %>" href="/app">Overview</a>
-    <% if (typeof hubs !== 'undefined' && hubs.length) { %>
-      <details class="side-section" open>
-        <summary class="app-side-group">Workspaces</summary>
-        <% hubs.forEach(([href, label]) => { %>
-          <a class="app-side-link <%= path === href.replace(/^\/app/, '/app') && (path === href || path.startsWith(href + '/')) ? 'active' : '' %>" href="<%= href %>"><%= label %><% if (href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a>
-        <% }) %>
-      </details>
-    <% } %>
-    <% const fewGroups = nav.reduce((a, [, ns]) => a + ns.length, 0) <= 8; %>
-    <% nav.forEach(([group, names]) => { const here = names.some(n => path.startsWith('/app/' + n)); %>
-      <details class="side-section"<% if (here || fewGroups) { %> open<% } %>>
-        <summary class="app-side-group"><%= group %></summary>
-        <% names.forEach(n => { const d = R.getDef(n); %>
-          <a class="app-side-link <%= path.startsWith('/app/' + n) ? 'active' : '' %>" href="/app/<%= n %>"><%= d.label %></a>
-        <% }) %>
-      </details>
-    <% }) %>
-    <% if (typeof mlsNav !== 'undefined' && (mlsNav.staff || mlsNav.market)) { %>
-      <div class="app-side-group">MLS</div>
-      <% if (mlsNav.staff) { %>
-        <a class="app-side-link <%= path === '/app/mls' ? 'active' : '' %>" href="/app/mls">Sync health</a>
-        <a class="app-side-link <%= path.startsWith('/app/mls/listings') ? 'active' : '' %>" href="/app/mls/listings">MLS listings</a>
+    <% if (typeof sideNav !== 'undefined') { %>
+      <% if (favorites.length) { %>
+        <div class="side-favs">
+          <div class="app-side-group">Favorites</div>
+          <% favorites.forEach(f => { %><a class="app-side-link <%= currentUrl === f.href ? 'active' : '' %>" href="<%= f.href %>"><span class="fav-star" aria-hidden="true">★</span><%= f.label %></a><% }) %>
+        </div>
       <% } %>
-      <a class="app-side-link <%= path.startsWith('/app/mls/market') ? 'active' : '' %>" href="/app/mls/market">Market analytics</a>
+      <% const fewItems = sideNav.reduce((a, s) => a + s.items.length, 0) <= 10; %>
+      <% sideNav.forEach(s => { %>
+        <% if (s.key === 'home' && s.items.length <= 4) { %>
+          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
+        <% } else { %>
+        <details class="side-section"<% if (s.open || fewItems) { %> open<% } %>>
+          <summary class="app-side-group"><span class="side-icon" aria-hidden="true"><%- include('../partials/icon', { name: s.icon }) %></span><%= s.label %></summary>
+          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
+        </details>
+        <% } %>
+      <% }) %>
     <% } %>
     <div class="app-side-group">Roles</div>
     <div class="app-roles">
@@ -35,3 +28,4 @@
     </div>
   </aside>
   <div class="app-main">
+    <% if (typeof sideNav !== 'undefined') { %><%- include('_topbar') %><% } %>

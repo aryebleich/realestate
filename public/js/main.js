@@ -45,4 +45,16 @@
       if (!window.confirm(form.dataset.confirm || 'Are you sure?')) e.preventDefault();
     });
   });
+
+  // Workspace top bar: "/" or Ctrl/Cmd+K focuses search; menus close on Escape or a click outside.
+  var q = document.querySelector('[data-hotkey="/"]');
+  document.querySelectorAll('.top-view-go').forEach(function (b) { b.hidden = true; });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (q && ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)))) { e.preventDefault(); q.focus(); q.select(); }
+    if (e.key === 'Escape') document.querySelectorAll('details.top-menu[open]').forEach(function (d) { d.open = false; d.querySelector('summary').focus(); });
+  });
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.top-menu[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
 })();

@@ -1,0 +1,25 @@
+<%- include('_open') %>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Search</p>
+    <h1><%= out.q ? 'Results for “' + out.q + '”' : 'Search the workspace' %></h1>
+    <p class="muted"><% if (out.q && !out.short) { %><%= out.total %> <%= out.total === 1 ? 'match' : 'matches' %> across properties, units, leases, tenants, vendors, work orders and more.<% } else { %>Type at least 2 letters: a property, address, unit number, tenant, vendor, invoice or work order. Press <kbd>/</kbd> anywhere to search.<% } %></p>
+  </div>
+</header>
+<% if (out.q && !out.short && !out.groups.length) { %>
+  <div class="panel empty"><p>Nothing matches. Try part of a name, an address or a unit number.</p></div>
+<% } %>
+<div class="search-groups">
+<% out.groups.forEach(g => { const cols = g.def.list.filter(f => f !== g.def.list[0]).slice(0, 2); %>
+  <section class="panel">
+    <div class="app-head"><h2><%= g.label %> <span class="count-badge"><%= g.total %></span></h2><% if (g.total > g.rows.length) { %><a class="small" href="<%= g.more %>">All <%= g.total %> →</a><% } %></div>
+    <ul class="search-list">
+      <% g.rows.forEach(row => { %>
+        <li><a href="/app/<%= g.name %>/<%= row.id %>"><strong><%= g.def.title(row) || ('#' + row.id) %></strong></a>
+          <span class="muted small"><%= cols.map(c => fmt(R.getDef(g.name).fields.find(f => f.name === c), row[c], row)).filter(v => v && v !== '—').join(' · ') %></span></li>
+      <% }) %>
+    </ul>
+  </section>
+<% }) %>
+</div>
+<%- include('_close') %>

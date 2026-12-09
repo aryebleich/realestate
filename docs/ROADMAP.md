@@ -112,7 +112,7 @@ The scheduled runs take the first unfinished item:
 1. ✅ Commercial lease engine: lease types, recurring NNN / CAM / tax / insurance charges, escalations, stepped and free rent, critical dates with reminders
 2. ✅ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
 3. ✅ Certificates of insurance for tenants and vendors, with files and expiry alerts
-4. ⬜ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
+4. ✅ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
 5. ⬜ Custom fields on properties, units, leases, tenants and vendors
 6. ⬜ Work order photo and video attachments, tenant submission with media
 7. ⬜ HOA and association violations: notices, fines, hearings, cure tracking
@@ -153,7 +153,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
   - Settings → Team & roles.
   - Every list, record, API call and operations page follows the role.
 - ✅ **Field-level access**: the owner's financials and ownership records are limited by role.
-- ⬜ New navigation (11 sections, favorites), top bar (global search, quick create, notifications, role switcher).
+- ✅ New navigation (11 sections, favorites), top bar (global search, quick create, notifications, role switcher).
 - ⬜ Two-factor sign-in (authenticator app plus recovery codes).
 - ⬜ Audit history page per record, with filters.
 - ⬜ Demo seed: 100 properties.
@@ -165,3 +165,6 @@ Behaviour changes in Phase 0:
 - Sign in and create account now happen on the homepage card (`/#sign-in`). `/login` and `/signup` redirect there, and signed-out visits to the workspace land on it; after signing in you still go on to the page you asked for.
 - The workspace overview (`/app`) is now the portfolio command center for admins, owners and property managers: filters by residential/commercial, state and search; KPIs; a needs-attention list that follows staff roles; a residential vs commercial comparison; occupancy by state; receivables and aging; income and expenses; lease expirations; the largest past-due balances; and a sortable, paged properties table. The setup checklist, recent work orders and recent payments stay on the page, and the KPI dashboard (`/app/dashboard`) is unchanged. Tenants, vendors and other roles keep the simple overview.
 - A vendor's "insurance (COI) expires" date now follows their latest accepted certificate of insurance when one is recorded. Vendors without certificates keep the date as entered.
+- The workspace sidebar is now 11 sections (Home, Properties, Leasing, Tenants, Maintenance, Accounting, Compliance, Marketing, Reports, Communication, Settings). Every link it had is still there, in one of the sections; a link with no section goes under Home. Hub pages are named Leasing pipeline, Maintenance board, Accounting home and Marketing home inside their sections.
+- On phones the bottom bar is Overview, (Portal), Properties, Repairs, Payments and a new Menu page that lists every section, favorites, search and quick create. Messages and Leases moved from the bottom bar into Menu (and the top bar keeps search and notifications). The bottom bar no longer blurs what is behind it.
+- People with more than one role (for example a manager who is also a tenant) can pick a view. The view only narrows the menu and, for the tenant or vendor view, opens the portal first; it never changes what they may open.

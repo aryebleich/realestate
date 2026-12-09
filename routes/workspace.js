@@ -7,6 +7,7 @@ const R = require('../lib/resources');
 const store = require('../db');
 const mlsWorkspace = require('./mls-workspace');
 const opsRouter = require('./ops');
+const nav = require('../lib/nav');
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -76,7 +77,54 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       staff: mlsWorkspace.isStaff(req.ax),
       market: mlsWorkspace.canAnalyze(req.ax),
     };
+    // Sidebar sections, favorites, quick create and role views (lib/nav.js).
+    const view = nav.currentView(req.ax);
+    res.locals.workspaceView = view;
+    res.locals.views = nav.viewsFor(req.ax);
+    res.locals.sideNav = nav.settleActive(nav.build({
+      hubs: res.locals.hubs, resources: res.locals.nav.flatMap(([, names]) => names.map((n) => [n, R.getDef(n).label])),
+      mls: res.locals.mlsNav, view, path: req.baseUrl + req.path,
+    }), (req.baseUrl + req.path).replace(/\/$/, '') || '/app');
+    res.locals.favorites = nav.favorites(req.ax.userId);
+    res.locals.currentUrl = req.originalUrl.slice(0, 300);
+    res.locals.isFav = res.locals.favorites.some((f) => f.href === req.originalUrl);
+    res.locals.quickCreate = nav.QUICK_CREATE.filter(([n]) => R.getDef(n) && canCreateSomething(req.ax, n));
     next();
+  });
+
+  // ---- Top bar: search, favorites, role view, and the phone menu ----
+  const backTo = (req, fallback = '/app') => {
+    const ref = req.get('referer') || '';
+    try { const u = new URL(ref); return nav.cleanHref(u.pathname + u.search) || fallback; } catch { return fallback; }
+  };
+  r.get('/search', (req, res) => {
+    const out = require('../lib/search').search(req.ax, req.query.q);
+    res.render('app/search', { title: out.q ? `Search: ${out.q}` : 'Search', out });
+  });
+  r.get('/menu', (req, res) => res.render('app/menu', { title: 'Menu' }));
+  r.post('/favorites', (req, res, next) => {
+    try { nav.toggleFavorite(req.ax.userId, req.body.href, req.body.label); } catch (err) {
+      if (err.status !== 400) return next(err);
+      return res.status(400).render('ops/message', { title: 'Favorites', message: err.message, errors: [err.message], back: backTo(req) });
+    }
+    res.redirect(303, nav.cleanHref(req.body.href) || backTo(req));
+  });
+  r.post('/favorites/:fid/remove', (req, res) => {
+    nav.removeFavorite(req.ax.userId, id(req.params.fid));
+    res.redirect(303, backTo(req, '/app/menu'));
+  });
+  r.post('/favorites/:fid/rename', (req, res, next) => {
+    try { nav.renameFavorite(req.ax.userId, id(req.params.fid), req.body.label); } catch (err) {
+      if (err.status !== 400) return next(err);
+    }
+    res.redirect(303, '/app/menu#favorites');
+  });
+  r.post('/view', (req, res, next) => {
+    try { nav.setView(req.ax, String(req.body.view || '')); } catch (err) {
+      if (err.status !== 400) return next(err);
+    }
+    const v = nav.currentView(req.ax);
+    res.redirect(303, v === 'resident' || v === 'vendor' ? '/app/portal' : '/app');
   });
 
   r.use(require('./team')());
@@ -101,6 +149,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   }
 
   r.get('/', (req, res) => {
+    // Someone who chose their tenant or vendor view starts on their portal.
+    if (['resident', 'vendor'].includes(res.locals.workspaceView)) return res.redirect(303, '/app/portal');
     const home = homeData(req.ax);
     // Staff, owners and admins get the portfolio command center (filters: segment, state, search, sort, page).
     const cc = home.canReport ? require('../lib/portfolio').build(req.ax, req.query) : null;

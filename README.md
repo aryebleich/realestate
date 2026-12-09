@@ -117,6 +117,17 @@ the overage on year-to-date net sales is billed to the Percentage rent account (
 straight away, and a correction downward is credited. Staff are reminded once when last
 month's report is late (after the due day). Breakpoints are not prorated for partial years.
 
+## Navigation, search and favorites
+
+- **Sidebar:** 11 sections: Home, Properties, Leasing, Tenants, Maintenance, Accounting, Compliance, Marketing, Reports, Communication, Settings. It only shows what the person's role can open, and the section of the current page opens by itself.
+- **Top bar** on every workspace page:
+  - **Search** (press `/` or Ctrl/Cmd+K): properties, units, leases (also by tenant name), residents, prospects, owners, vendors, work orders, bills, payments and more, only within what the person may see.
+  - **+ New:** create any record the person's role allows.
+  - **☆ Favorite:** pin the page, including a filtered list such as "active leases" or "insurance problems". Pinned pages sit at the top of the sidebar (up to 20); rename or remove them on the Menu page.
+  - **Notifications** with the unread count.
+  - **View switcher** for people with more than one role (management, owner, tenant, vendor). It narrows the menu only; permissions stay the same.
+- **Phones:** a bottom bar with Overview, Properties, Repairs, Payments and Menu, which lists every section.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.
