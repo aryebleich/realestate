@@ -165,6 +165,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.render('app/property', {
       title: row.name, def: req.def, row: R.present(req.ax, 'properties', row), hub,
       canManage: R.manages(req.ax, row.id),
+      sharedCosts: require('../lib/cam').hasSharedCostLeases(row.id),
       // What this person may see and do on the page, by section of their role.
       sees: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents'].map((sec) => [sec,
         req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none'])),

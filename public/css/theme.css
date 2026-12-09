@@ -692,3 +692,8 @@ html { scroll-behavior: auto; }
 tr.upcoming td { color: var(--muted); }
 .row-actions { display: inline-flex; gap: .7rem; margin-left: auto; }
 .feed li form { margin-left: auto; }
+.num-input { width: 8rem; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.cam-explain { display: grid; gap: .2rem; margin: 0 0 .8rem; }
+.cam-explain dt { font-weight: 600; margin-top: .5rem; }
+.cam-explain dd { margin: 0; color: var(--muted); font-size: .9rem; }
+@media (max-width: 640px) { .table.responsive .num-input { width: 8rem; } }

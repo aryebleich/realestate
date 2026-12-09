@@ -187,6 +187,35 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
   });
 
   // Property documents (deed, insurance policy, tax bill, HOA rules...): managers upload, managers and owners read.
+  // Year-end CAM / operating expense reconciliation for a property (accounting section).
+  const cam = require('../lib/cam');
+  const camYear = (v) => (/^\d{4}$/.test(String(v || '')) ? Number(v) : new Date().getUTCFullYear() - 1);
+  r.get('/properties/:id/cam', wrap((req, res, next) => {
+    const p = R.get(req.ax, 'properties', id(req.params.id));
+    if (!p || !(isStaff(req.ax) || req.ax.isAdmin || req.ax.roles.has('owner'))) return next();
+    const year = camYear(req.query.year);
+    res.render('ops/cam', {
+      title: `CAM reconciliation ${year} · ${p.name}`, p, v: cam.view(p.id, year), cam,
+      canEdit: R.manages(req.ax, p.id, 'accounting'), saved: req.query.saved, error: typeof req.query.error === 'string' ? req.query.error.slice(0, 200) : '',
+    });
+  }));
+  const camAction = (fn) => wrap((req, res, next) => {
+    const p = R.get(req.ax, 'properties', id(req.params.id));
+    const year = /^\d{4}$/.test(req.params.year) ? Number(req.params.year) : null;
+    if (!p || !year || !R.manages(req.ax, p.id, 'accounting')) return next();
+    try { fn(p, year, req); } catch (err) {
+      if (err.status !== 400) throw err;
+      return res.redirect(303, `/app/properties/${p.id}/cam?year=${year}&error=${encodeURIComponent(err.message)}`);
+    }
+    res.redirect(303, `/app/properties/${p.id}/cam?year=${year}&saved=1`);
+  });
+  r.post('/properties/:id/cam/:year/save', camAction((p, year, req) => cam.saveDraft(p.id, year, req.body, req.ax.userId)));
+  r.post('/properties/:id/cam/:year/post', camAction((p, year, req) => {
+    if (req.body.recalc !== '0') cam.saveDraft(p.id, year, req.body, req.ax.userId);
+    cam.post(p.id, year, { due_date: req.body.due_date }, req.ax.userId);
+  }));
+  r.post('/properties/:id/cam/:year/unpost', camAction((p, year, req) => cam.unpost(p.id, year, req.ax.userId)));
+
   r.post('/properties/:id/documents', upload.single('file'), wrap((req, res, next) => {
     const p = R.get(req.ax, 'properties', id(req.params.id));
     if (!p || !R.manages(req.ax, p.id)) return next();

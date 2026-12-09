@@ -1,0 +1,104 @@
+<%- include('../app/_open') %>
+<%
+const dollars = (c) => (c / 100).toFixed(2);
+const signed = (c) => (c > 0 ? usd(c) : c < 0 ? '−' + usd(-c) : usd(0));
+const typeLabel = { modified_gross: 'Modified gross', nnn: 'NNN', percentage: 'Percentage' };
+const posted = v.rec && v.rec.status === 'posted';
+const thisYear = new Date().getUTCFullYear();
+const years = [thisYear, thisYear - 1, thisYear - 2, thisYear - 3];
+if (!years.includes(v.year)) years.push(v.year);
+const due30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+%>
+<p class="crumbs"><a href="/app/properties/<%= p.id %>">← <%= p.name %></a></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">CAM reconciliation</p>
+    <h1><%= p.name %> · <%= v.year %></h1>
+    <p class="muted">Each tenant's share of the year's actual costs, minus the estimates they were billed.</p>
+  </div>
+  <form class="page-actions inline-form" method="get" action="/app/properties/<%= p.id %>/cam">
+    <label class="sr-only" for="cam-year">Year</label>
+    <select id="cam-year" name="year"><% years.sort((a, b) => b - a).forEach(y => { %><option value="<%= y %>"<% if (y === v.year) { %> selected<% } %>><%= y %></option><% }) %></select>
+    <button class="btn btn-ghost btn-small" type="submit">Show</button>
+  </form>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<% if (posted) { %><div class="alert alert-success" role="status">Posted. Tenants were billed or credited the differences, due <%= v.rec.due_date %>.</div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'receipt', label: 'Tenants\' share of actual costs', value: usd(v.totals.share), sub: 'for ' + v.year }) %>
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Estimates billed', value: usd(v.totals.billed), sub: 'recurring CAM, tax and insurance charges' }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'To bill', value: usd(v.totals.owed), sub: posted ? 'posted as charges' : 'not posted yet' }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'To credit', value: usd(v.totals.refund), sub: posted ? 'posted as credits' : 'not posted yet' }) %>
+</div>
+
+<div class="hub-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Actual costs</h2><span class="muted small">From the ledger; change a figure if the books are incomplete</span></div>
+    <form class="form" method="post" action="/app/properties/<%= p.id %>/cam/<%= v.year %>/save" id="cam-pools">
+      <div class="table-wrap"><table class="table responsive">
+        <thead><tr><th scope="col">Pool</th><th scope="col" class="num">In the ledger</th><th scope="col" class="num">Use</th></tr></thead>
+        <tbody>
+        <% cam.POOLS.forEach(k => { %>
+          <tr>
+            <td data-label="Pool"><%= cam.POOL_LABEL[k] %><br><span class="muted small"><%= k === 'cam' ? 'Repairs, utilities, landscaping, management, other' : k === 'tax' ? 'Property tax' : 'Property insurance' %></span></td>
+            <td class="num nowrap" data-label="In the ledger"><%= usd(v.ledger[k]) %></td>
+            <td class="num" data-label="Use"><% if (canEdit && !posted) { %><label class="sr-only" for="actual-<%= k %>"><%= cam.POOL_LABEL[k] %> actual</label><input id="actual-<%= k %>" name="actual_<%= k %>" inputmode="decimal" value="<%= dollars(v.actuals[k]) %>" class="num-input"><% } else { %><%= usd(v.actuals[k]) %><% } %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% if (canEdit && !posted) { %><div class="form-actions"><button class="btn btn-small" type="submit">Save and recalculate</button></div><% } %>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>How it's worked out</h2></div>
+    <dl class="cam-explain">
+      <dt>Each tenant's share</dt><dd>actual cost × pro-rata share × days occupied ÷ days in the year</dd>
+      <dt>Who pays which pool</dt><dd>NNN and percentage leases pay all three · modified gross pays CAM only · gross pays none</dd>
+      <dt>Not applied yet</dt><dd>caps, base years, gross-ups, admin fees and items a lease excludes</dd>
+    </dl>
+    <p class="muted small">Check each figure against the lease before posting. What may be passed through, and how, depends on the lease and local law (needs attorney review).</p>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="app-head"><h2>Tenants</h2><span class="muted small"><%= v.lines.length ? '' : 'No leases share costs this year' %></span></div>
+  <% if (v.lines.length) { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Unit</th><th scope="col">Tenant</th><th scope="col">Pool</th><th scope="col" class="num">Share</th><th scope="col" class="num">Days</th><th scope="col" class="num">Their share</th><th scope="col" class="num">Billed</th><th scope="col" class="num">Difference</th></tr></thead>
+    <tbody>
+    <% v.lines.forEach(l => { %>
+      <tr>
+        <td class="nowrap" data-label="Unit"><a href="/app/leases/<%= l.lease_id %>/ledger"><%= l.unit_number %></a></td>
+        <td data-label="Tenant"><%= l.tenant || '—' %> <span class="muted small">· <%= typeLabel[l.lease_type] || l.lease_type %></span></td>
+        <td data-label="Pool"><%= cam.POOL_LABEL[l.category] %></td>
+        <td class="num" data-label="Share"><%= l.share_pct %>%</td>
+        <td class="num nowrap" data-label="Days"><%= l.occupied_days %> / <%= l.year_days %></td>
+        <td class="num nowrap" data-label="Their share"><%= usd(l.share_cents) %></td>
+        <td class="num nowrap" data-label="Billed"><%= usd(l.billed_cents) %></td>
+        <td class="num nowrap" data-label="Difference"><strong><%= signed(l.diff_cents) %></strong> <span class="muted small"><%= l.diff_cents > 0 ? 'to bill' : l.diff_cents < 0 ? 'to credit' : '' %></span></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } else { %>
+  <p class="muted">A lease takes part when its type is NNN, percentage or modified gross and it has a pro-rata share. Set these on the lease (Lease type &amp; space).</p>
+  <% } %>
+  <% if (canEdit && v.lines.length) { %>
+    <% if (!posted) { %>
+    <form class="inline-form confirm" method="post" action="/app/properties/<%= p.id %>/cam/<%= v.year %>/post" data-confirm="Bill and credit every difference shown? You can undo this.">
+      <input type="hidden" name="recalc" value="0">
+      <label>Due date <input type="date" name="due_date" value="<%= due30 %>" required></label>
+      <button class="btn btn-glow btn-small" type="submit">Post to tenant ledgers</button>
+    </form>
+    <% } else { %>
+    <form class="inline-form confirm" method="post" action="/app/properties/<%= p.id %>/cam/<%= v.year %>/unpost" data-confirm="Void the reconciliation charges and credits and reopen <%= v.year %>?">
+      <button class="btn btn-ghost btn-small" type="submit">Undo posting</button>
+    </form>
+    <% } %>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

@@ -5,9 +5,9 @@
 <section class="panel">
   <div class="table-wrap"><table class="table responsive"><thead><tr><th>Date</th><th>Item</th><th>Description</th><th>Charge</th><th>Payment</th><th>Balance</th><th></th></tr></thead><tbody>
   <% rows.forEach(r => { %><tr class="<%= r.counts ? '' : 'muted' %>">
-    <td data-label="Date"><%= r.date %></td><td data-label="Item"><a href="/app/<%= r.type === 'charge' ? 'charges' : 'payments' %>/<%= r.id %>"><%= r.label %></a><% if (!r.counts) { %> <span class="pill pill-sold"><%= r.status %></span><% } %></td>
+    <td data-label="Date"><%= r.date %></td><td data-label="Item"><% if (r.type === 'credit') { %><%= r.label %><% if (r.description) { %> <span class="muted small">· <%= r.description %></span><% } %><% } else { %><a href="/app/<%= r.type === 'charge' ? 'charges' : 'payments' %>/<%= r.id %>"><%= r.label %></a><% } %><% if (!r.counts) { %> <span class="pill pill-sold"><%= r.status %></span><% } %></td>
     <td data-label="Description"><%= r.description || '' %></td>
-    <td data-label="Charge"><%= r.type === 'charge' ? usd(r.amount_cents) : '' %></td><td data-label="Payment"><%= r.type === 'payment' ? usd(r.amount_cents) : '' %></td><td data-label="Balance"><%= usd(r.balance_cents) %></td>
+    <td data-label="Charge"><%= r.type === 'charge' ? usd(r.amount_cents) : '' %></td><td data-label="Payment"><%= r.type !== 'charge' ? usd(r.amount_cents) : '' %></td><td data-label="Balance"><%= usd(r.balance_cents) %></td>
     <td><% if (canManage && r.type === 'charge' && r.status !== 'void') { %><form method="post" action="/app/charges/<%= r.id %>/void" class="confirm" data-confirm="Void this charge? A reversing entry is posted."><button class="link danger">Void</button></form><% } %></td></tr><% }) %>
   <% if (!rows.length) { %><tr><td colspan="7" class="muted">No charges or payments yet.</td></tr><% } %>
   </tbody></table></div>

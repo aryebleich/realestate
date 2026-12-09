@@ -97,6 +97,17 @@ Each lease has a **Terms** page (`/app/leases/:id/terms`):
 
 Posting runs in the daily job and never posts twice.
 
+## CAM reconciliation
+
+On a property with NNN, percentage or modified gross leases, **CAM reconciliation** (on the
+property page, or `/app/properties/:id/cam?year=2025`) works out each tenant's share of the
+year's actual CAM, property tax and insurance costs (from the ledger, adjustable by hand):
+cost × pro-rata share × days occupied ÷ days in the year. The estimates they were billed are
+subtracted. **Post to tenant ledgers** bills each shortfall to the recovery account and credits
+each overpayment (a lease credit, which pays open charges but is not cash); **Undo posting**
+voids them. Staff need the accounting section; owners can view. Caps, base years and
+gross-ups are not applied yet; check each figure against the lease.
+
 ## Property overview (for landlords)
 
 Owners and property managers who open a property see one page with everything about it:

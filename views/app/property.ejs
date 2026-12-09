@@ -86,6 +86,7 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
     <h2>Units <span class="count-badge"><%= c.units %></span></h2>
     <span class="page-actions">
       <% if (hub.units.length) { %><a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>/rent-roll.csv" download>Download rent roll</a><% } %>
+      <% if (sharedCosts && sees.accounting) { %><a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>/cam">CAM reconciliation</a><% } %>
       <% if (may.properties) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>"><%- include('../partials/icon', { name: 'plus' }) %> Add unit</a><% } %>
     </span>
   </div>
