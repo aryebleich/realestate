@@ -4,6 +4,7 @@
 <% if (errors.length) { %><div class="alert alert-error" role="alert"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
 <form class="form panel form-grid" method="post" action="/app/<%= def.name %>">
   <%- include('_fields', { fields, values, options, row }) %>
+  <%- include('_custom-fields', { cfRows, values }) %>
   <div class="form-actions"><button class="btn btn-glow" type="submit">Create <%= def.singular.toLowerCase() %></button> <a class="btn btn-ghost" href="/app/<%= def.name %>">Cancel</a></div>
 </form>
 <%- include('_close') %>

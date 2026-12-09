@@ -20,6 +20,7 @@
         <% if (f.section && f.section !== lastSec) { lastSec = f.section; %><dt class="facts-section"><%= f.section %></dt><dd class="facts-section"></dd><% } %>
         <dt><%= f.label %></dt><dd><%- cell(f, row[f.name], row) %></dd>
       <% }) %>
+      <% if (cfRows.length) { %><dt class="facts-section">More details</dt><dd class="facts-section"></dd><% cfRows.forEach(c => { %><dt><%= c.def.label %></dt><dd><% if (c.def.type === 'url' && c.text) { %><a href="<%= c.text %>" rel="noopener nofollow" target="_blank"><%= c.text %></a><% } else if (c.def.type === 'long_text' && c.text) { %><span class="prewrap"><%= c.text %></span><% } else { %><%= c.text || '—' %><% } %></dd><% }) %><% } %>
       <% if (row.created_at) { %><dt>created</dt><dd><%= when(row.created_at) %></dd><% } %>
       <% if (row.updated_at) { %><dt>updated</dt><dd><%= when(row.updated_at) %></dd><% } %>
     </dl>
@@ -30,6 +31,7 @@
     <h2>Edit</h2>
     <form class="form" method="post" action="/app/<%= def.name %>/<%= row.id %>">
       <%- include('_fields', { fields: editable, values, options, row }) %>
+      <%- include('_custom-fields', { cfRows, values }) %>
       <button class="btn" type="submit">Save changes</button>
     </form>
   </section>

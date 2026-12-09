@@ -1,0 +1,66 @@
+<%- include('_open') %>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Settings</p>
+    <h1>Custom fields</h1>
+    <p class="muted">Add your own fields to properties, units, leases, residents and vendors. They show on each record's page and form, and in the API as <code>custom_fields</code>. Whoever can edit a record can fill them in.</p>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<nav class="seg-links cf-tabs" aria-label="Record type">
+  <% CF.RESOURCES.forEach(n => { %><a href="/app/settings/custom-fields?type=<%= n %>" class="<%= n === resource ? 'on' : '' %>"<% if (n === resource) { %> aria-current="page"<% } %>><%= label(n) %></a><% }) %>
+</nav>
+
+<div class="hub-grid mt">
+  <section class="panel">
+    <div class="app-head"><h2><%= label(resource) %> fields</h2><span class="muted small"><%= defs.filter(d => !d.archived).length %> in use · up to <%= CF.MAX_PER_RESOURCE %></span></div>
+    <% if (!defs.length) { %><p class="muted">No custom fields yet. Add one on the right.</p><% } else { %>
+    <ul class="cf-list">
+      <% defs.forEach((d, i) => { %>
+      <li class="<%= d.archived ? 'cf-archived' : '' %>">
+        <div class="cf-row">
+          <div class="cf-name"><strong><%= d.label %></strong>
+            <span class="muted small"><%= CF.TYPES[d.type] %> · <code><%= d.key %></code><%= d.required ? ' · required' : '' %><%= d.is_private ? ' · private' : '' %><%= d.archived ? ' · archived' : '' %> · <%= d.used %> <%= d.used === 1 ? 'record' : 'records' %></span>
+            <% if (d.type === 'select') { %><span class="muted small">Choices: <%= d.options.join(', ') %></span><% } %>
+          </div>
+          <div class="cf-actions">
+            <form class="inline-form" method="post" action="/app/settings/custom-fields/<%= d.id %>/up"><button class="btn btn-small btn-ghost" <%= i === 0 ? 'disabled' : '' %> aria-label="Move <%= d.label %> up">↑</button></form>
+            <form class="inline-form" method="post" action="/app/settings/custom-fields/<%= d.id %>/down"><button class="btn btn-small btn-ghost" <%= i === defs.length - 1 ? 'disabled' : '' %> aria-label="Move <%= d.label %> down">↓</button></form>
+            <form class="inline-form" method="post" action="/app/settings/custom-fields/<%= d.id %>/<%= d.archived ? 'restore' : 'archive' %>"><button class="btn btn-small btn-ghost"><%= d.archived ? 'Restore' : 'Archive' %></button></form>
+          </div>
+        </div>
+        <details><summary class="link small">Change</summary>
+          <form class="form" method="post" action="/app/settings/custom-fields/<%= d.id %>">
+            <label>Name<input name="label" value="<%= d.label %>" maxlength="80" required></label>
+            <% if (d.type === 'select') { %><label>Choices (one per line)<textarea name="options" rows="4"><%= d.options.join('\n') %></textarea></label><% } %>
+            <label>Help text<input name="help" value="<%= d.help %>" maxlength="200"></label>
+            <label class="check"><input type="checkbox" name="required" value="1"<%= d.required ? ' checked' : '' %>> Required</label>
+            <label class="check"><input type="checkbox" name="is_private" value="1"<%= d.is_private ? ' checked' : '' %>> Private (hidden from people who cannot see this record's private details)</label>
+            <p class="muted small">The type and key stay the same so saved values keep working.</p>
+            <button class="btn btn-small">Save</button>
+          </form>
+        </details>
+      </li>
+      <% }) %>
+    </ul>
+    <p class="muted small">Archiving hides a field from forms and pages but keeps its values; restore it any time.</p>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>Add a field</h2></div>
+    <form class="form" method="post" action="/app/settings/custom-fields">
+      <input type="hidden" name="resource" value="<%= resource %>">
+      <label>Name<input name="label" maxlength="80" required placeholder="e.g. Parking spaces"></label>
+      <label>Type<select name="type"><% Object.entries(CF.TYPES).forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></label>
+      <label>Choices, for a choice list (one per line)<textarea name="options" rows="3" placeholder="Gas&#10;Electric&#10;Solar"></textarea></label>
+      <label>Help text<input name="help" maxlength="200" placeholder="Shown under the field"></label>
+      <label class="check"><input type="checkbox" name="required" value="1"> Required on new records</label>
+      <label class="check"><input type="checkbox" name="is_private" value="1"> Private</label>
+      <button class="btn btn-small">Add field to <%= label(resource).toLowerCase() %></button>
+    </form>
+  </section>
+</div>
+<%- include('_close') %>

@@ -102,7 +102,7 @@ The owner asked us to make these calls. Each can be revisited.
 | AI assistants (leasing, maintenance, accounting) | 🟡 | Ticket triage, invoice reading, lease abstraction, report questions, leasing chat (needs the AI key); 24/7 agent mode queued |
 | Workflow automation | ✅ | Rules, approvals, tasks, webhooks |
 | App marketplace integrations | 🟡 | REST API, webhooks, AI connector (MCP); named app connectors queued |
-| Custom fields | ⬜ | Queued |
+| Custom fields | 🟡 | Properties, units, leases, residents and vendors: 10 field types, required, private, help text, order, archive; on forms, record pages and the API. Columns, filters, search and export queued |
 | Read-only and read-write APIs | ✅ | API tokens with read or write scope |
 
 ## Build queue
@@ -113,7 +113,7 @@ The scheduled runs take the first unfinished item:
 2. ✅ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
 3. ✅ Certificates of insurance for tenants and vendors, with files and expiry alerts
 4. ✅ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
-5. ⬜ Custom fields on properties, units, leases, tenants and vendors
+5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export follow in Phase 1)
 6. ⬜ Work order photo and video attachments, tenant submission with media
 7. ⬜ HOA and association violations: notices, fines, hearings, cure tracking
 8. ⬜ Owner contributions and cash flow statement; customizable chart of accounts
@@ -129,7 +129,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 |
-| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll) |
+| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger) |
@@ -168,3 +168,5 @@ Behaviour changes in Phase 0:
 - The workspace sidebar is now 11 sections (Home, Properties, Leasing, Tenants, Maintenance, Accounting, Compliance, Marketing, Reports, Communication, Settings). Every link it had is still there, in one of the sections; a link with no section goes under Home. Hub pages are named Leasing pipeline, Maintenance board, Accounting home and Marketing home inside their sections.
 - On phones the bottom bar is Overview, (Portal), Properties, Repairs, Payments and a new Menu page that lists every section, favorites, search and quick create. Messages and Leases moved from the bottom bar into Menu (and the top bar keeps search and notifications). The bottom bar no longer blurs what is behind it.
 - People with more than one role (for example a manager who is also a tenant) can pick a view. The view only narrows the menu and, for the tenant or vendor view, opens the portal first; it never changes what they may open.
+- Property, unit, lease, resident and vendor records in the API now include a `custom_fields` object (empty when none are set up). Private custom fields only appear for admins, owners and staff whose role covers that section. Deleting a record also deletes its custom values.
+- Property detail lists now wrap long values on phones instead of running past the screen edge.

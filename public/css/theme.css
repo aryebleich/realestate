@@ -504,6 +504,9 @@ a.stat { transition: transform .2s ease, box-shadow .25s ease, border-color .25s
 .facts-list dt { text-transform: none; font-size: .88rem; }
 .facts-list dt::first-letter { text-transform: uppercase; }
 .facts-list dd { font-weight: 550; }
+.facts-list { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+.facts-list dt, .facts-list dd { min-width: 0; overflow-wrap: anywhere; }
+.facts-list dd .pill { white-space: normal; max-width: 100%; }
 .form label { text-transform: none; }
 .form label::first-letter { text-transform: uppercase; }
 .form-actions .btn-ghost { padding: .72rem 1.2rem; }
@@ -841,3 +844,12 @@ td.nowrap { white-space: nowrap; }
 .side-favs { display: grid; gap: .1rem; }
 .side-favs .app-side-link, .app-side > .app-side-link { display: block; }
 .side-section > .app-side-link { padding-left: 2.25rem; }
+/* Custom fields settings */
+.cf-tabs { flex-wrap: wrap; }
+.cf-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; }
+.cf-list > li { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.cf-list > li:last-child { border-bottom: 0; }
+.cf-row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; justify-content: space-between; }
+.cf-name { display: grid; gap: .15rem; min-width: 0; flex: 1 1 220px; }
+.cf-actions { display: flex; gap: .3rem; flex-wrap: wrap; }
+.cf-archived .cf-name strong { color: var(--muted); text-decoration: line-through; }

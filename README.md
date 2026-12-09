@@ -128,6 +128,15 @@ month's report is late (after the due day). Breakpoints are not prorated for par
   - **View switcher** for people with more than one role (management, owner, tenant, vendor). It narrows the menu only; permissions stay the same.
 - **Phones:** a bottom bar with Overview, Properties, Repairs, Payments and Menu, which lists every section.
 
+## Custom fields
+
+Admins (and staff with Settings: edit) add their own fields under **Settings → Custom fields** (`/app/settings/custom-fields`) for properties, units, leases, residents and vendors.
+
+- **Types:** short text, long text, number, money, date, choice list, yes/no, link, email, phone. Up to 50 per record type.
+- **Options:** required on new records, private (only admins, owners and staff whose role covers that section), help text, order (up and down), archive and restore. Archiving hides a field but keeps its values. A field's key and type are fixed once created.
+- **Where they show:** a "More details" group on the record's form and page, and `custom_fields` in the API (`{ "parking_spaces": 12 }`). Values are checked together with the record, so a bad value saves nothing. Money is stored in cents.
+- Every change is in the audit log.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.

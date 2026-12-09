@@ -818,6 +818,7 @@ function hubsFor(ax) {
   if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/owner-statement', 'Owner statements']);
   out.push(['/app/messages', 'Messages'], ['/app/notifications', 'Notifications'], ['/app/approvals', 'Approvals'], ['/app/integrations', 'API & integrations']);
   if (ax.isAdmin) out.push(['/app/settings/team', 'Team & roles']);
+  if (ax.isAdmin || ax.level('settings') === 'edit') out.push(['/app/settings/custom-fields', 'Custom fields']);
   return out;
 }
 module.exports.hubsFor = hubsFor;

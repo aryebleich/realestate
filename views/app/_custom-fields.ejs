@@ -1,0 +1,27 @@
+<%# Custom field inputs (lib/custom-fields.js). Locals: cfRows, values (form body after an error, may hold cf_<key>). %>
+<% if (typeof cfRows !== 'undefined' && cfRows.length) { %>
+  <h3 class="form-section">More details</h3>
+  <% cfRows.forEach(({ def: d, form }) => { const name = 'cf_' + d.key; const v = values && values[name] !== undefined ? values[name] : form; const id = 'f-' + name; %>
+    <% if (d.type === 'checkbox') { %>
+      <input type="hidden" name="<%= name %>__present" value="1">
+      <label class="check"><input type="checkbox" name="<%= name %>" value="1" <%= ['1', 'on', true].includes(v) ? 'checked' : '' %>> <%= d.label %><% if (d.is_private) { %> <span class="muted small">(private)</span><% } %></label>
+    <% } else { %>
+    <label for="<%= id %>"><span><%= d.label %><%= d.required ? ' *' : '' %><% if (d.is_private) { %> <span class="muted small">(private)</span><% } %></span>
+      <% if (d.type === 'select') { %>
+        <select id="<%= id %>" name="<%= name %>"<%= d.required ? ' required' : '' %>>
+          <option value="">—</option>
+          <% d.options.forEach(o => { %><option value="<%= o %>"<%= String(v) === o ? ' selected' : '' %>><%= o %></option><% }) %>
+        </select>
+      <% } else if (d.type === 'long_text') { %>
+        <textarea id="<%= id %>" name="<%= name %>" rows="3" maxlength="5000"<%= d.required ? ' required' : '' %>><%= v %></textarea>
+      <% } else { %>
+        <input id="<%= id %>" name="<%= name %>" value="<%= v %>"<%= d.required ? ' required' : '' %>
+          type="<%= ({ date: 'date', email: 'email', url: 'url', phone: 'tel', number: 'text' })[d.type] || 'text' %>"
+          <%= d.type === 'money' ? 'inputmode=decimal placeholder=0.00' : d.type === 'number' ? 'inputmode=decimal' : '' %>
+          <%= d.type === 'text' ? 'maxlength=200' : '' %>>
+      <% } %>
+      <% if (d.help) { %><small class="muted"><%= d.help %></small><% } %>
+    </label>
+    <% } %>
+  <% }) %>
+<% } %>

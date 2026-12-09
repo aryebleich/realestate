@@ -8,6 +8,7 @@ const store = require('../db');
 const mlsWorkspace = require('./mls-workspace');
 const opsRouter = require('./ops');
 const nav = require('../lib/nav');
+const CF = require('../lib/custom-fields');
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -119,6 +120,37 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     }
     res.redirect(303, '/app/menu#favorites');
   });
+  // ---- Settings → Custom fields (admins, or staff with edit access to Settings) ----
+  const canFields = (ax) => ax.isAdmin || ax.level('settings') === 'edit';
+  r.get('/settings/custom-fields', (req, res, next) => {
+    if (!canFields(req.ax)) return next();
+    const resource = CF.supports(req.query.type) ? req.query.type : 'properties';
+    res.render('app/custom-fields', {
+      title: 'Custom fields', CF, resource, defs: CF.defsFor(resource, { archived: true }).map((d) => ({ ...d, used: CF.usage(d.id) })),
+      label: (n) => R.getDef(n).label, saved: req.query.saved === '1', error: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '',
+    });
+  });
+  const fieldAction = (fn) => (req, res, next) => {
+    if (!canFields(req.ax)) return next();
+    let resource = CF.supports(req.body.resource) ? req.body.resource : 'properties';
+    try {
+      const out = fn(req);
+      if (out) resource = out;
+    } catch (err) {
+      if (err.status !== 400) return next(err);
+      return res.redirect(303, `/app/settings/custom-fields?type=${resource}&error=${encodeURIComponent(err.message)}`);
+    }
+    res.redirect(303, `/app/settings/custom-fields?type=${resource}&saved=1`);
+  };
+  r.post('/settings/custom-fields', fieldAction((req) => { CF.saveDef({ ...req.body, id: null }, req.ax.userId); }));
+  r.post('/settings/custom-fields/:fid(\\d+)', fieldAction((req) => { const d = CF.getDef(Number(req.params.fid)); CF.saveDef({ ...req.body, id: d ? d.id : -1 }, req.ax.userId); return d && d.resource; }));
+  r.post('/settings/custom-fields/:fid(\\d+)/:act(archive|restore|up|down)', fieldAction((req) => {
+    const fid = Number(req.params.fid); const d = CF.getDef(fid);
+    if (!d) throw Object.assign(new Error('Field not found.'), { status: 400 });
+    if (['up', 'down'].includes(req.params.act)) CF.move(fid, req.params.act); else CF.setArchived(fid, req.params.act === 'archive');
+    return d.resource;
+  }));
+
   r.post('/view', (req, res, next) => {
     try { nav.setView(req.ax, String(req.body.view || '')); } catch (err) {
       if (err.status !== 400) return next(err);
@@ -143,7 +175,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const fields = R.writableFields(req.ax, def, row);
     res.status(status).render('app/form', {
       title: row ? `Edit ${def.title(row)}` : `New ${def.singular.toLowerCase()}`,
-      def, row, fields, values, errors,
+      def, row, fields, values, errors, cfRows: CF.rowsFor(def.name, row ? row.id : null, { showPrivate: R.seesPrivate(req.ax, def) }),
       options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
     });
   }
@@ -182,6 +214,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 
   r.post('/:resource', (req, res, next) => {
     const input = pick(req.body, R.writableFields(req.ax, req.def, null));
+    const cfIn = CF.fromForm(req.def.name, req.body);
+    if (cfIn) input.custom_fields = cfIn;
     try {
       const row = R.create(req.ax, req.def.name, input, { source: 'form' });
       res.redirect(303, `/app/${req.def.name}/${row.id}?saved=1`);
@@ -239,7 +273,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       .filter((c) => c.total > 0 || canCreateSomething(req.ax, c.def.name));
     res.status(status).render('app/detail', {
       title: def.title(row),
-      def, row: R.present(req.ax, def.name, row), editable, errors,
+      def, row: R.present(req.ax, def.name, row), editable, errors, cfRows: CF.rowsFor(def.name, row.id, { showPrivate: R.seesPrivate(req.ax, def) }),
       values: values || Object.fromEntries(editable.map((x) => [x.name, formValue(x, row[x.name])])),
       options: Object.fromEntries(editable.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
       canDelete: def.canDelete(req.ax, row),
@@ -263,6 +297,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const row = R.get(req.ax, req.def.name, id(req.params.id));
     if (!row) return next();
     const input = pick(req.body, R.writableFields(req.ax, req.def, row));
+    const cfIn = CF.fromForm(req.def.name, req.body);
+    if (cfIn) input.custom_fields = cfIn;
     try {
       R.update(req.ax, req.def.name, row.id, input, { source: 'form' });
       res.redirect(303, `/app/${req.def.name}/${row.id}?${req.def.name === 'properties' ? 'tab=details&' : ''}saved=1`);
