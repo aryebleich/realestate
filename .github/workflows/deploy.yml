@@ -329,7 +329,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first_try.outputs.page_url || steps.deployment.outputs.page_url }}
     env:
       ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
       DOMAIN: ${{ vars.DOMAIN }}
@@ -372,7 +372,20 @@ jobs:
         with:
           path: site
 
+      # GitHub sometimes cannot see a just-uploaded artifact yet ("Fetching
+      # artifact metadata failed"). Try once, wait, then try again in the same job
+      # (re-running the job uploads a second artifact and fails differently).
       - name: Publish to GitHub Pages
-        id: deployment
+        id: first_try
         if: steps.mode.outputs.ok == 'true'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before trying again
+        if: steps.mode.outputs.ok == 'true' && steps.first_try.outcome == 'failure'
+        run: sleep 45
+
+      - name: Publish to GitHub Pages (second try)
+        id: deployment
+        if: steps.mode.outputs.ok == 'true' && steps.first_try.outcome == 'failure'
         uses: actions/deploy-pages@v4
