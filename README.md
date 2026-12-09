@@ -108,6 +108,15 @@ each overpayment (a lease credit, which pays open charges but is not cash); **Un
 voids them. Staff need the accounting section; owners can view. Caps, base years and
 gross-ups are not applied yet; check each figure against the lease.
 
+## Percentage rent
+
+On a lease's **Terms** page, set a rate and a breakpoint: *natural* (the year's base rent ÷
+the rate, following the rent schedule) or a *fixed* yearly amount, with an optional second
+tier. Staff with the accounting section record each month's gross sales and exclusions;
+the overage on year-to-date net sales is billed to the Percentage rent account (4500)
+straight away, and a correction downward is credited. Staff are reminded once when last
+month's report is late (after the due day). Breakpoints are not prorated for partial years.
+
 ## Property overview (for landlords)
 
 Owners and property managers who open a property see one page with everything about it:

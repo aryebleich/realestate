@@ -125,14 +125,32 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       title: `Lease terms · ${ctx.property_name} unit ${ctx.unit_number}`, lease, ctx, C: commercial,
       schedule: commercial.schedule(lease), recurring: commercial.recurringFor(lease.id), critical: commercial.criticalFor(lease.id),
       monthlyRecurring: commercial.monthlyRecurring(lease.id), canEdit: R.manages(req.ax, ctx.property_id), saved: req.query.saved,
+      termsError: typeof req.query.error === 'string' ? req.query.error.slice(0, 200) : '', pr: pctRentView(req, lease, ctx),
     });
   });
-  const termsAction = (fn) => wrap((req, res, next) => {
+  const termsAction = (fn, section = null) => wrap((req, res, next) => {
     const found = leaseFor(req);
-    if (!found || !R.manages(req.ax, found.ctx.property_id)) return next();
-    fn(found.lease, req);
-    res.redirect(303, `/app/leases/${found.lease.id}/terms?saved=1`);
+    if (!found || !R.manages(req.ax, found.ctx.property_id, section)) return next();
+    try { fn(found.lease, req); } catch (err) {
+      if (err.status !== 400) throw err;
+      return res.redirect(303, `/app/leases/${found.lease.id}/terms?error=${encodeURIComponent(err.message)}#percentage-rent`);
+    }
+    res.redirect(303, `/app/leases/${found.lease.id}/terms?saved=1${section === 'accounting' ? '#percentage-rent' : ''}`);
   });
+  // Percentage rent: terms are part of the lease (leasing); sales reports bill money (accounting).
+  const pctRent = require('../lib/percentage-rent');
+  function pctRentView(req, lease, ctx) {
+    const terms = pctRent.getTerms(lease.id);
+    const reports = terms ? pctRent.reportsFor(lease.id) : [];
+    const years = [...new Set(reports.map((r) => Number(r.period.slice(0, 4))))].slice(0, 2);
+    if (terms && !years.length) years.push(new Date().getUTCFullYear());
+    return {
+      lib: pctRent, terms, reports, years: terms ? years.map((y) => pctRent.yearSummary(lease, y, terms)) : [],
+      show: Boolean(terms) || lease.lease_type === 'percentage', canSales: R.manages(req.ax, ctx.property_id, 'accounting'),
+    };
+  }
+  r.post('/leases/:id/terms/percentage', termsAction((lease, req) => pctRent.saveTerms(lease.id, req.body, req.ax.userId)));
+  r.post('/leases/:id/sales', termsAction((lease, req) => pctRent.saveReport(lease, req.body, req.ax.userId), 'accounting'));
   r.post('/leases/:id/terms/steps', termsAction((lease, req) => commercial.addStep(lease.id, req.body, req.ax.userId)));
   r.post('/leases/:id/terms/escalations', termsAction((lease, req) => commercial.addAnnualEscalations(lease, { method: req.body.method === 'amount' ? 'amount' : 'percent', value: req.body.value, every_months: req.body.every_months }, req.ax.userId)));
   r.post('/leases/:id/terms/steps/:sid/delete', termsAction((lease, req) => db.prepare('DELETE FROM lease_rent_steps WHERE id = ? AND lease_id = ? AND applied_at IS NULL').run(id(req.params.sid), lease.id)));

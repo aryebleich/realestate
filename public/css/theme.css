@@ -697,3 +697,4 @@ tr.upcoming td { color: var(--muted); }
 .cam-explain dt { font-weight: 600; margin-top: .5rem; }
 .cam-explain dd { margin: 0; color: var(--muted); font-size: .9rem; }
 @media (max-width: 640px) { .table.responsive .num-input { width: 8rem; } }
+@media (max-width: 640px) { .table.responsive td.hide-empty { display: none; } }

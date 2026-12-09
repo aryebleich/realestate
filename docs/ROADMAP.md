@@ -49,7 +49,7 @@ The owner asked us to make these calls. Each can be revisited.
 | CAM tracking and OpEx reconciliation | ✅ | CAM estimates bill automatically; year-end reconciliation per property bills shortfalls and credits overpayments, with undo (new). Caps, base years and gross-ups still to come |
 | Triple net (NNN) charges | ✅ | Lease type, CAM / tax / insurance recurring charges to recovery accounts (new) |
 | Automated rent escalations | ✅ | % or $ on each anniversary, applied automatically (new) |
-| Staggered and percentage rent | 🟡 | Stepped and free rent ✅ (new); percentage rent with sales reports is next |
+| Staggered and percentage rent | ✅ | Stepped and free rent; percentage rent with natural or fixed (two-tier) breakpoints, monthly sales reports, year-to-date billing and late-report reminders (new). Tenant self-reporting in the portal still to come |
 | Critical dates and renewals | ✅ | Options, notice deadlines, reviews with reminders (new); renewal tasks |
 | Certificates of insurance (COI) | 🟡 | Vendor COI expiry exists; tenant COIs and certificate files queued |
 | HOA / association violations | ⬜ | Queued |
@@ -110,7 +110,7 @@ The owner asked us to make these calls. Each can be revisited.
 The scheduled runs take the first unfinished item:
 
 1. ✅ Commercial lease engine: lease types, recurring NNN / CAM / tax / insurance charges, escalations, stepped and free rent, critical dates with reminders
-2. 🟡 CAM / operating expense year-end reconciliation ✅ and percentage rent (sales reports, breakpoints) ⬜
+2. ✅ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
 3. ⬜ Certificates of insurance for tenants and vendors, with files and expiry alerts
 4. ⬜ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
 5. ⬜ Custom fields on properties, units, leases, tenants and vendors

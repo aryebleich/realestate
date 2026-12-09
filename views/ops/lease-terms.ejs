@@ -19,6 +19,7 @@ const nextFirst = (() => { const d = new Date(); return new Date(Date.UTC(d.getU
   </div>
 </header>
 <% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+<% if (typeof termsError !== 'undefined' && termsError) { %><div class="alert alert-error" role="alert"><%= termsError %></div><% } %>
 
 <div class="stat-grid stat-grid-3">
   <%- include('../partials/stat', { icon: 'dollar', label: 'Base rent now', value: usd(lease.rent_cents), sub: 'per month' }) %>
@@ -134,4 +135,74 @@ const nextFirst = (() => { const d = new Date(); return new Date(Date.UTC(d.getU
     </details>
   <% } %>
 </section>
+<% if (pr.show) { const PR = pr.lib; const t = pr.terms; const whole = (c) => '$' + Math.round(c / 100).toLocaleString('en-US'); %>
+<section class="panel mt" id="percentage-rent">
+  <div class="app-head"><h2>Percentage rent</h2><span class="muted small">A share of sales above the breakpoint, billed as reports come in</span></div>
+  <% if (t) { %>
+    <p class="muted small"><%= t.rate_pct %>% of net sales above <%= t.breakpoint_type === 'natural' ? 'the natural breakpoint (the year\'s base rent ÷ the rate)' : usd(t.breakpoint_cents) + ' a year' %><% if (t.rate2_pct) { %>, then <%= t.rate2_pct %>% above <%= usd(t.breakpoint2_cents) %><% } %> · sales reports due by day <%= t.report_due_day %> of the next month</p>
+    <% pr.years.forEach(y => { %>
+      <div class="stat-grid">
+        <%- include('../partials/stat', { icon: 'receipt', label: y.year + ' net sales', value: whole(y.sales_cents), sub: y.months + (y.months === 1 ? ' month' : ' months') + ' reported' }) %>
+        <%- include('../partials/stat', { icon: 'chart', label: 'Breakpoint', value: whole(y.tiers[0].from_cents), sub: y.tiers.length > 1 ? 'second tier from ' + whole(y.tiers[1].from_cents) : 'a year' }) %>
+        <%- include('../partials/stat', { icon: 'dollar', label: 'Overage rent', value: whole(y.overage_cents), sub: 'year to date' }) %>
+        <%- include('../partials/stat', { icon: 'calendar', label: 'Billed', value: whole(y.billed_cents), sub: y.to_bill_cents ? usd(y.to_bill_cents) + ' not billed yet' : 'up to date' }) %>
+      </div>
+    <% }) %>
+    <% if (pr.reports.length) { const recent = pr.reports.slice(0, 6), older = pr.reports.slice(6); %>
+    <div class="table-wrap"><table class="table responsive">
+      <thead><tr><th scope="col">Month</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Exclusions</th><th scope="col" class="num">Net sales</th><th scope="col">Notes</th></tr></thead>
+      <tbody><% recent.forEach(r => { %>
+        <tr><td class="nowrap" data-label="Month"><%= PR.MONTHS[Number(r.period.slice(5)) - 1] %> <%= r.period.slice(0, 4) %></td>
+          <td class="num nowrap" data-label="Gross sales"><%= usd(r.gross_sales_cents) %></td>
+          <td class="num nowrap" data-label="Exclusions"><%= usd(r.exclusions_cents) %></td>
+          <td class="num nowrap" data-label="Net sales"><%= usd(r.gross_sales_cents - r.exclusions_cents) %></td>
+          <% if (r.notes) { %><td data-label="Notes"><%= r.notes %></td><% } else { %><td class="hide-empty"></td><% } %></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% if (older.length) { %><details class="mt"><summary class="link">Show older months (<%= older.length %>)</summary>
+    <div class="table-wrap"><table class="table responsive">
+      <thead><tr><th scope="col">Month</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Exclusions</th><th scope="col" class="num">Net sales</th><th scope="col">Notes</th></tr></thead>
+      <tbody><% older.forEach(r => { %>
+        <tr><td class="nowrap" data-label="Month"><%= PR.MONTHS[Number(r.period.slice(5)) - 1] %> <%= r.period.slice(0, 4) %></td>
+          <td class="num nowrap" data-label="Gross sales"><%= usd(r.gross_sales_cents) %></td>
+          <td class="num nowrap" data-label="Exclusions"><%= usd(r.exclusions_cents) %></td>
+          <td class="num nowrap" data-label="Net sales"><%= usd(r.gross_sales_cents - r.exclusions_cents) %></td>
+          <% if (r.notes) { %><td data-label="Notes"><%= r.notes %></td><% } else { %><td class="hide-empty"></td><% } %></tr>
+      <% }) %></tbody>
+    </table></div></details><% } %>
+    <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'receipt' }) %><p>No sales reported yet.</p></div><% } %>
+    <% if (pr.canSales) { %>
+    <details class="mt"<% if (!pr.reports.length) { %> open<% } %>><summary class="link">Record a month's sales</summary>
+      <form class="form" method="post" action="/app/leases/<%= lease.id %>/sales">
+        <div class="form-row">
+          <label>Month<input type="month" name="period" required></label>
+          <label>Gross sales ($)<input name="gross_sales" inputmode="decimal" required></label>
+          <label>Exclusions ($)<input name="exclusions" inputmode="decimal" placeholder="returns, sales tax…"></label>
+        </div>
+        <label>Notes<input name="notes" maxlength="500"></label>
+        <p class="muted small">Entering a month again replaces it. Any change in overage rent is billed or credited right away.</p>
+        <button class="btn btn-small" type="submit">Save sales</button>
+      </form>
+    </details>
+    <% } %>
+  <% } else if (!canEdit) { %><p class="muted">No percentage rent terms yet.</p><% } %>
+  <% if (canEdit) { %>
+    <details class="mt"<% if (!t) { %> open<% } %>><summary class="link"><%= t ? 'Change the terms' : 'Set the terms' %></summary>
+      <form class="form" method="post" action="/app/leases/<%= lease.id %>/terms/percentage">
+        <div class="form-row">
+          <label>Rate (%)<input name="rate_pct" inputmode="decimal" required value="<%= t ? t.rate_pct : '' %>" placeholder="6"></label>
+          <label>Breakpoint<select name="breakpoint_type"><option value="natural"<% if (!t || t.breakpoint_type === 'natural') { %> selected<% } %>>Natural (base rent ÷ rate)</option><option value="fixed"<% if (t && t.breakpoint_type === 'fixed') { %> selected<% } %>>Fixed amount</option></select></label>
+          <label>Fixed breakpoint ($ a year)<input name="breakpoint" inputmode="decimal" value="<%= t && t.breakpoint_cents !== null ? (t.breakpoint_cents / 100).toFixed(2) : '' %>"></label>
+        </div>
+        <div class="form-row">
+          <label>Second rate (%)<input name="rate2_pct" inputmode="decimal" value="<%= t && t.rate2_pct ? t.rate2_pct : '' %>" placeholder="optional"></label>
+          <label>Second breakpoint ($ a year)<input name="breakpoint2" inputmode="decimal" value="<%= t && t.breakpoint2_cents !== null ? (t.breakpoint2_cents / 100).toFixed(2) : '' %>" placeholder="optional"></label>
+          <label>Reports due (day of month)<input name="report_due_day" inputmode="numeric" value="<%= t ? t.report_due_day : 20 %>"></label>
+        </div>
+        <button class="btn btn-small" type="submit">Save terms</button>
+      </form>
+    </details>
+  <% } %>
+</section>
+<% } %>
 <%- include('../app/_close') %>
