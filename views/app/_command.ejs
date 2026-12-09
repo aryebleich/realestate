@@ -1,0 +1,190 @@
+<%
+// Portfolio command center (overview for staff, owners and admins). Locals: cc (lib/portfolio build), svg (lib/dashboard-svg).
+const f = cc.filters;
+const money0 = (c) => '$' + Math.round((c || 0) / 100).toLocaleString('en-US');
+const big = (c) => svg.compact(c);
+const pctTxt = (p) => (p === null || p === undefined ? '—' : p + '%');
+const qs = (over) => {
+  const o = Object.assign({ seg: f.seg, state: f.state, q: f.q, sort: f.sort === 'past_due' ? '' : f.sort, page: '' }, over);
+  const p = new URLSearchParams(); for (const k in o) if (o[k]) p.set(k, o[k]);
+  const s = p.toString(); return '/app' + (s ? '?' + s : '');
+};
+const segName = { residential: 'Residential', commercial: 'Commercial', mixed: 'Mixed' };
+const scope = [f.seg ? segName[f.seg] : '', f.state ? cc.stateRows.find((s) => s.code === f.state)?.name || f.state : ''].filter(Boolean).join(' · ');
+const T = cc.totals;
+const occTone = (p) => (p === null ? '' : p >= 95 ? 'good' : p >= 90 ? 'warn' : 'bad');
+const res = cc.segments.find((s) => s.key === 'residential');
+const com = cc.segments.find((s) => s.key === 'commercial');
+const financeChart = { format: 'money', labels: cc.finance.map((x) => x.month), series: [{ name: 'Income', values: cc.finance.map((x) => x.income) }, { name: 'Expenses', values: cc.finance.map((x) => x.expenses) }] };
+const expTotal = cc.expirations.reduce((s, r) => s + r.residential + r.commercial, 0);
+const agingTotal = cc.aging.d30 + cc.aging.d60 + cc.aging.d90 + cc.aging.over90;
+%>
+<p class="cc-scope muted">
+  <strong><%= cc.propertyCount.toLocaleString('en-US') %></strong> <%= cc.propertyCount === 1 ? 'property' : 'properties' %> ·
+  <strong><%= T.units.toLocaleString('en-US') %></strong> units ·
+  <strong><%= cc.tenants.toLocaleString('en-US') %></strong> tenants<% if (cc.stateCount) { %> ·
+  <strong><%= cc.stateCount %></strong> <%= cc.stateCount === 1 ? 'state' : 'states' %><% } %><% if (scope) { %> · showing <strong><%= scope %></strong><% } %>
+</p>
+
+<form class="cc-filters panel" method="get" action="/app" aria-label="Filter the dashboard">
+  <div class="seg-links" role="group" aria-label="Segment">
+    <a href="<%= qs({ seg: '' }) %>" class="<%= !f.seg ? 'on' : '' %>"<% if (!f.seg) { %> aria-current="true"<% } %>>All</a>
+    <a href="<%= qs({ seg: 'residential' }) %>" class="<%= f.seg === 'residential' ? 'on' : '' %>"<% if (f.seg === 'residential') { %> aria-current="true"<% } %>>Residential</a>
+    <a href="<%= qs({ seg: 'commercial' }) %>" class="<%= f.seg === 'commercial' ? 'on' : '' %>"<% if (f.seg === 'commercial') { %> aria-current="true"<% } %>>Commercial</a>
+  </div>
+  <input type="hidden" name="seg" value="<%= f.seg %>">
+  <label class="sr-only" for="cc-state">State</label>
+  <select id="cc-state" name="state">
+    <option value="">All states</option>
+    <% cc.states.forEach(s => { %><option value="<%= s %>"<% if (s === f.state) { %> selected<% } %>><%= s %></option><% }) %>
+  </select>
+  <label class="sr-only" for="cc-q">Find a property</label>
+  <input id="cc-q" type="search" name="q" value="<%= f.q %>" placeholder="Find a property, city or state">
+  <button class="btn btn-small" type="submit">Apply</button>
+  <% if (f.seg || f.state || f.q) { %><a class="btn btn-ghost btn-small" href="/app">Clear</a><% } %>
+</form>
+
+<div class="stat-grid cc-kpis">
+  <%- include('../partials/stat', { icon: 'gauge', label: 'Occupancy', value: pctTxt(T.occupancy_pct), pct: T.occupancy_pct, sub: T.occupied.toLocaleString('en-US') + ' of ' + T.units.toLocaleString('en-US') + ' units · ' + T.vacant + ' vacant', tone: occTone(T.occupancy_pct), href: '/app/units' }) %>
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Monthly rent roll', value: big(T.rent_roll_cents), sub: money0(T.rent_roll_cents * 12) + ' a year in place', href: '/app/leases?status=active' }) %>
+  <%- include('../partials/stat', { icon: 'receipt', label: 'Collected this month', value: pctTxt(cc.collections.rate_pct), pct: cc.collections.rate_pct, sub: big(cc.collections.collected_cents) + ' of ' + big(cc.collections.billed_cents) + ' billed', tone: cc.collections.rate_pct === null ? '' : cc.collections.rate_pct >= 95 ? 'good' : cc.collections.rate_pct >= 85 ? 'warn' : 'bad', href: '/app/payments' }) %>
+  <%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: big(T.past_due_cents), sub: T.past_due_leases + (T.past_due_leases === 1 ? ' tenant' : ' tenants') + ' behind', tone: T.past_due_cents > 0 ? 'bad' : 'good', href: '/app/accounting' }) %>
+  <%- include('../partials/stat', { icon: 'chart', label: 'Net operating income', value: big(cc.noi12), sub: 'last 12 months' + (cc.margin_pct === null ? '' : ' · ' + cc.margin_pct + '% margin'), tone: cc.noi12 < 0 ? 'bad' : '', href: '/app/dashboard' }) %>
+  <%- include('../partials/stat', { icon: 'wrench', label: 'Open work orders', value: cc.work.open.toLocaleString('en-US'), sub: cc.work.emergency ? cc.work.emergency + ' emergency' : cc.work.avg_days !== null ? cc.work.avg_days + ' days avg to close' : 'no emergencies', tone: cc.work.emergency ? 'bad' : '', href: '/app/maintenance' }) %>
+</div>
+
+<div class="cc-grid">
+  <section class="panel cc-attention">
+    <div class="app-head"><h2>Needs attention</h2><a class="small" href="/app/insights">Insights →</a></div>
+    <% if (cc.attention.length) { %>
+      <ul class="action-list">
+        <% cc.attention.forEach(a => { %>
+          <li><a href="<%= a.href %>" class="action-row">
+            <span class="sev-badge sev-<%= a.tone %>"><%- include('../partials/icon', { name: a.tone === 'high' ? 'alert' : a.tone === 'warn' ? 'clock' : 'check' }) %><span class="sr-only"><%= a.tone === 'high' ? 'Urgent' : a.tone === 'warn' ? 'Soon' : 'To do' %></span></span>
+            <span class="action-text"><%= a.label %><% if (a.amount) { %> <span class="muted small">· <%= money0(a.amount) %><%= a.amountLabel ? ' ' + a.amountLabel : '' %></span><% } %></span>
+            <% if (!a.hideCount) { %><span class="action-count"><%= a.count.toLocaleString('en-US') %></span><% } %>
+          </a></li>
+        <% }) %>
+      </ul>
+    <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'check' }) %><p>All clear. Nothing needs attention right now.</p></div><% } %>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>Residential and commercial</h2></div>
+    <% if (cc.segments.length) { %>
+    <div class="table-wrap"><table class="table seg-table">
+      <thead><tr><th scope="col"><span class="sr-only">Measure</span></th><% cc.segments.forEach(s => { %><th scope="col" class="num"><span class="key-dot key-<%= s.key === 'residential' ? 'res' : 'com' %>" aria-hidden="true"></span><%= segName[s.key] %></th><% }) %><% if (cc.segments.length > 1) { %><th scope="col" class="num seg-total">Total</th><% } %></tr></thead>
+      <tbody>
+        <% const rowsDef = [
+          ['Units', (s) => s.units.toLocaleString('en-US')],
+          ['Occupancy', (s) => pctTxt(s.occupancy_pct)],
+          ['Rent roll a month', (s) => money0(s.rent_roll_cents)],
+          ['Average rent', (s) => s.avg_rent_cents === null ? '—' : money0(s.avg_rent_cents)],
+          ['Leased sq ft', (s) => s.leased_sqft ? s.leased_sqft.toLocaleString('en-US') : '—'],
+          ['Rent per sq ft a year', (s) => s.rent_psf_year_cents === null ? '—' : '$' + (s.rent_psf_year_cents / 100).toFixed(2)],
+          ['Past due', (s) => money0(s.past_due_cents)],
+          ['On notice', (s) => s.notice],
+          ['Vacant', (s) => s.vacant],
+        ]; rowsDef.forEach(([label, fn]) => { %>
+          <tr><th scope="row"><%= label %></th><% cc.segments.forEach(s => { %><td class="num nowrap"><%= fn(s) %></td><% }) %><% if (cc.segments.length > 1) { %><td class="num nowrap seg-total"><strong><%= fn(T) %></strong></td><% } %></tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'building' }) %><p>No units yet.</p></div><% } %>
+  </section>
+</div>
+
+<div class="cc-grid cc-grid-wide">
+  <section class="panel">
+    <div class="app-head"><h2>Occupancy by state</h2><span class="muted small">Select a state to focus the dashboard</span></div>
+    <div class="map-wrap"><%- svg.tileMap(cc.stateRows, { selected: f.state, hrefFor: (code) => qs({ state: code === f.state ? '' : code }) }) %></div>
+    <div class="legend" aria-label="Occupancy legend"><%- svg.mapLegend() %><span class="legend-item"><span class="legend-swatch tile-b0" aria-hidden="true"></span>No properties</span></div>
+    <details class="mt"><summary class="link">Table by state</summary>
+      <div class="table-wrap"><table class="table responsive">
+        <thead><tr><th scope="col">State</th><th scope="col" class="num">Properties</th><th scope="col" class="num">Units</th><th scope="col" class="num">Occupancy</th><th scope="col" class="num">Rent a month</th><th scope="col" class="num">Past due</th></tr></thead>
+        <tbody><% cc.stateRows.forEach(s => { %><tr>
+          <td data-label="State"><% if (s.code !== '—') { %><a href="<%= qs({ state: s.code }) %>"><%= s.name %></a><% } else { %><%= s.name %><% } %></td>
+          <td class="num" data-label="Properties"><%= s.properties %></td><td class="num" data-label="Units"><%= s.units.toLocaleString('en-US') %></td>
+          <td class="num" data-label="Occupancy"><%= pctTxt(s.occupancy_pct) %></td><td class="num nowrap" data-label="Rent a month"><%= money0(s.rent_roll_cents) %></td>
+          <td class="num nowrap" data-label="Past due"><%= money0(s.past_due_cents) %></td></tr><% }) %></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>Receivables</h2><a class="small" href="/app/accounting">Aging report →</a></div>
+    <dl class="money-list cc-money">
+      <dt>Billed this month</dt><dd><%= money0(cc.collections.billed_cents) %></dd>
+      <dt>Collected</dt><dd class="pos"><%= money0(cc.collections.collected_cents) %></dd>
+      <dt class="strong">Still open this month</dt><dd class="strong"><%= money0(cc.collections.outstanding_cents) %></dd>
+    </dl>
+    <h3 class="cc-sub">Past due by age <span class="muted small">· <%= money0(agingTotal) %></span></h3>
+    <%- svg.agingBars(cc.aging) %>
+    <p class="muted small">Each tenant's balance is counted at the age of their oldest unpaid charge.</p>
+  </section>
+</div>
+
+<div class="cc-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Income and expenses</h2><span class="muted small">Ledger, last 12 months</span></div>
+    <figure class="viz" data-title="Income and expenses by month" data-chart="<%= JSON.stringify(financeChart) %>"></figure>
+    <details><summary class="link">Table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net</th></tr></thead><tbody>
+      <% cc.finance.forEach(m => { %><tr><td><%= m.month %></td><td class="num"><%= money0(m.income) %></td><td class="num"><%= money0(m.expenses) %></td><td class="num"><%= money0(m.income - m.expenses) %></td></tr><% }) %>
+    </tbody></table></div></details>
+  </section>
+  <section class="panel">
+    <div class="app-head"><h2>Lease expirations</h2><span class="muted small"><%= expTotal %> in the next 12 months<%= cc.monthToMonth ? ' · ' + cc.monthToMonth + ' month to month' : '' %></span></div>
+    <div class="legend"><span class="legend-item"><span class="legend-swatch ser-res" aria-hidden="true"></span>Residential</span><span class="legend-item"><span class="legend-swatch ser-com" aria-hidden="true"></span>Commercial</span></div>
+    <%- svg.expirationBars(cc.expirations) %>
+    <details><summary class="link">Table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th class="num">Residential</th><th class="num">Commercial</th><th class="num">Commercial sq ft</th><th class="num">Rent a month</th></tr></thead><tbody>
+      <% cc.expirations.forEach(r => { %><tr><td><%= svg.monthShort(r.month) %> <%= r.month.slice(0, 4) %></td><td class="num"><%= r.residential %></td><td class="num"><%= r.commercial %></td><td class="num"><%= r.commercial_sqft ? r.commercial_sqft.toLocaleString('en-US') : '—' %></td><td class="num"><%= money0(r.rent_cents) %></td></tr><% }) %>
+    </tbody></table></div></details>
+  </section>
+</div>
+
+<% if (cc.delinquents.length) { %>
+<section class="panel mt">
+  <div class="app-head"><h2>Largest past-due balances</h2><a class="small" href="/app/accounting">All receivables →</a></div>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Tenant</th><th scope="col">Property</th><th scope="col">Segment</th><th scope="col" class="num">Days late</th><th scope="col" class="num">Past due</th></tr></thead>
+    <tbody><% cc.delinquents.forEach(d => { %><tr>
+      <td data-label="Tenant"><a href="/app/leases/<%= d.lease_id %>/ledger"><%= d.tenant %></a></td>
+      <td data-label="Property"><span><a href="/app/properties/<%= d.property_id %>"><%= d.property_name %></a> <span class="muted small">· Unit <%= d.unit_number %><%= d.state ? ' · ' + d.state : '' %></span></span></td>
+      <td data-label="Segment" class="nowrap"><span><span class="key-dot key-<%= d.segment === 'residential' ? 'res' : 'com' %>" aria-hidden="true"></span><%= segName[d.segment] %></span></td>
+      <td class="num" data-label="Days late"><%= d.days_late %></td>
+      <td class="num nowrap" data-label="Past due"><strong><%= money0(d.past_due_cents) %></strong></td></tr><% }) %></tbody>
+  </table></div>
+</section>
+<% } %>
+
+<section class="panel mt" id="cc-properties">
+  <div class="app-head">
+    <h2>Properties <span class="count-badge"><%= cc.properties.total.toLocaleString('en-US') %></span></h2>
+    <span class="muted small">Sort:
+      <% [['past_due', 'Past due'], ['occupancy', 'Lowest occupancy'], ['rent', 'Rent roll'], ['units', 'Units'], ['work', 'Open work'], ['name', 'Name']].forEach(([k, label], i) => { %><%= i ? ' · ' : '' %><a href="<%= qs({ sort: k === 'past_due' ? '' : k }) %>#cc-properties"<% if (f.sort === k) { %> aria-current="true" class="on-link"<% } %>><%= label %></a><% }) %>
+    </span>
+  </div>
+  <% if (cc.properties.rows.length) { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Property</th><th scope="col">Location</th><th scope="col">Segment</th><th scope="col" class="num">Units</th><th scope="col" class="num">Occupancy</th><th scope="col" class="num">Rent a month</th><th scope="col" class="num">Past due</th><th scope="col" class="num">Open work</th><th scope="col" class="num">Ending in 90 days</th></tr></thead>
+    <tbody><% cc.properties.rows.forEach(p => { %><tr>
+      <td data-label="Property"><a href="/app/properties/<%= p.id %>"><strong><%= p.name %></strong></a></td>
+      <td data-label="Location"><%= [p.city, p.state].filter(Boolean).join(', ') || '—' %></td>
+      <td data-label="Segment" class="nowrap"><span><% if (p.segment !== 'mixed') { %><span class="key-dot key-<%= p.segment === 'residential' ? 'res' : 'com' %>" aria-hidden="true"></span><% } %><%= segName[p.segment] %></span></td>
+      <td class="num" data-label="Units"><%= p.units %></td>
+      <td class="num" data-label="Occupancy"><span class="occ occ-<%= occTone(p.occupancy_pct) || 'none' %>"><%= pctTxt(p.occupancy_pct) %></span></td>
+      <td class="num nowrap" data-label="Rent a month"><%= money0(p.rent_roll_cents) %></td>
+      <td class="num nowrap" data-label="Past due"><%= p.past_due_cents ? money0(p.past_due_cents) : '—' %></td>
+      <td class="num" data-label="Open work"><%= p.open_work || '—' %></td>
+      <td class="num" data-label="Ending in 90 days"><%= p.ending_90 || '—' %></td></tr><% }) %></tbody>
+  </table></div>
+  <% if (cc.properties.pages > 1) { %>
+    <nav class="pager" aria-label="Properties pages">
+      <% if (cc.properties.page > 1) { %><a class="btn btn-ghost btn-small" href="<%= qs({ page: cc.properties.page - 1 }) %>#cc-properties">← Previous</a><% } %>
+      <span class="muted small">Page <%= cc.properties.page %> of <%= cc.properties.pages %></span>
+      <% if (cc.properties.page < cc.properties.pages) { %><a class="btn btn-ghost btn-small" href="<%= qs({ page: cc.properties.page + 1 }) %>#cc-properties">Next →</a><% } %>
+    </nav>
+  <% } %>
+  <% } else { %><div class="empty-mini"><%- include('../partials/icon', { name: 'building' }) %><p><%= f.q ? 'No property matches “' + f.q + '”.' : 'No properties in this view.' %></p></div><% } %>
+</section>
+<script src="/js/charts.js?v=8" defer></script>

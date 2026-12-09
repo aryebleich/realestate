@@ -117,6 +117,21 @@ the overage on year-to-date net sales is billed to the Percentage rent account (
 straight away, and a correction downward is credited. Staff are reminded once when last
 month's report is late (after the due day). Breakpoints are not prorated for partial years.
 
+## Portfolio command center
+
+The workspace overview (`/app`) is built for large portfolios (thousands of tenants across many states, residential and commercial). Admins, owners and property managers see:
+
+- **Filters:** all, residential or commercial; one state; a search by property name, city or state. Every number on the page follows them, and links keep them.
+- **KPIs:** occupancy, monthly rent roll, collected this month, past due, net operating income for 12 months, open work orders.
+- **Needs attention:** emergencies, tenants past due, balances over 90 days, leases ending in 30 days, critical dates, notices, vacant units (with lost market rent), applications, old or unassigned work orders, overdue inspections, approvals, bills, missing CAM reconciliations, late sales reports and leads. Each item only shows to people whose role covers that section.
+- **Residential and commercial:** units, occupancy, rent roll, average rent, leased square feet and rent per square foot, past due, notices and vacancies side by side.
+- **Occupancy by state:** a tile map of the US; select a state to focus the whole page. A table version sits under it.
+- **Receivables:** billed, collected and still open this month, and past-due balances by age (a balance counts at the age of its oldest unpaid charge).
+- **Income and expenses** for 12 months, and **lease expirations** for the next 12 months split by segment.
+- **Largest past-due balances** and a **properties table** sortable by past due, lowest occupancy, rent roll, units, open work or name, 25 per page.
+
+Property managers only see the properties assigned to them. Charts are plain SVG with tooltips and a table view, in light and dark mode.
+
 ## Property overview (for landlords)
 
 Owners and property managers who open a property see one page with everything about it:

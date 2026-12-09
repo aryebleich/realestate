@@ -9,10 +9,11 @@ const woTone = (w) => w.priority === 'emergency' ? 'pill-danger' : w.status === 
 %>
 <header class="page-header">
   <div>
-    <p class="page-kicker">Overview</p>
+    <p class="page-kicker"><%= cc ? 'Portfolio command center' : 'Overview' %></p>
     <h1>Welcome back, <%= first %></h1>
     <p class="muted">
-      <% if (home.staff) { %>Here's what's happening across your portfolio.
+      <% if (cc) { %>Every property, tenant and dollar you manage, residential and commercial.
+      <% } else if (home.staff) { %>Here's what's happening across your portfolio.
       <% } else if (ax.roles.size) { %>Everything you have access to, in one place.
       <% } else { %>Welcome to <%= siteName %>. Here's how to get going.<% } %>
     </p>
@@ -65,6 +66,9 @@ const woTone = (w) => w.priority === 'emergency' ? 'pill-danger' : w.status === 
   </section>
   <% } %>
 
+  <% if (cc) { %>
+  <%- include('_command') %>
+  <% } else { %>
   <div class="stat-grid stat-grid-3">
     <%- include('../partials/stat', { icon: 'building', label: 'Properties', value: overview.properties, sub: overview.units + ' units', href: '/app/properties' }) %>
     <%- include('../partials/stat', { icon: 'gauge', label: 'Occupancy', value: overview.occupancy_pct === null ? '—' : overview.occupancy_pct + '%', pct: overview.occupancy_pct, sub: overview.occupied + ' of ' + overview.units + ' occupied', tone: overview.occupancy_pct === null ? '' : overview.occupancy_pct >= 93 ? 'good' : overview.occupancy_pct >= 85 ? 'warn' : 'bad' }) %>
@@ -80,8 +84,10 @@ const woTone = (w) => w.priority === 'emergency' ? 'pill-danger' : w.status === 
     <% } %>
   </div>
 
+  <% } %>
+
   <div class="home-grid">
-    <% if (home.canReport) { %>
+    <% if (home.canReport && !cc) { %>
     <section class="panel">
       <div class="app-head"><h2>Needs attention</h2><a class="small" href="/app/insights">All insights →</a></div>
       <% if (home.attention.length) { %>
