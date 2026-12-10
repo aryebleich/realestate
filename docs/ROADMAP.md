@@ -37,7 +37,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Bank feeds & reconciliation | 🟡 | CSV import, auto-matching, reconciliation; live bank feed adapter queued |
 | Online rent: eCheck, ACH, credit, debit | 🟡 | Card checkout via Stripe adapter; ACH and autopay queued (Phase 4) |
 | Automated late fees, recurring transactions | ✅ | Late fees by rule with state caps; recurring charges (new) |
-| Owner contributions, distributions, cash flow statements | 🟡 | Distributions and owner statements exist; contributions and a cash flow statement are queued |
+| Owner contributions, distributions, cash flow statements | ✅ | Distributions, owner statements, owner contributions (recorded and voided on the owner statement) and a direct-method cash flow statement with CSV |
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
 | Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
 | Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
@@ -116,7 +116,7 @@ The scheduled runs take the first unfinished item:
 5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export follow in Phase 1)
 6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
-8. ⬜ Owner contributions and cash flow statement; customizable chart of accounts
+8. 🟡 Owner contributions and cash flow statement (done); customizable chart of accounts (next)
 9. ⬜ Tenant debt collection: collections status, payment plans
 10. ⬜ Two-factor sign-in, audit history page, 100-property demo data, backups
 11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -172,6 +172,8 @@ Behaviour changes in Phase 0:
 - Property detail lists now wrap long values on phones instead of running past the screen edge.
 - The new work order form now sends as a file upload form (it can carry photos and videos). Records created through the API or without files are unchanged. Deleting a work order also deletes its photos and videos.
 - "Workspace" is now called the **Dashboard** everywhere people read it: the site menu, the sidebar's first link and the phone tab bar (both were "Overview"), sign-in text, search and the homepage. The address stays `/app`, so bookmarks and links keep working; `/dashboard` is still "My listings". The portal's link to `/app/dashboard` now reads "KPI dashboard".
+- Accounting has a new equity account, **Owner contributions** (code 3050, or 3060 if 3050 was taken). Owner statements show contributions received per property and in the totals and have an Owner contributions section; the suggested distribution is unchanged. The financial statements page adds a cash flow statement between the trial balance and budget vs actual.
+- The filter rows on the financial statements and owner statement pages now wrap on phones, and their wide tables scroll inside their panels, instead of pushing the page sideways.
 - On phones, the dashboard's properties and past-due lists show compact cards (name on top, figures in three columns) instead of one line per field, and a past-due lease with no tenant on file says so instead of showing a dash.
 - New staff role section **HOA & violations** (Settings → Team & roles). The built-in property manager role has it at edit; other built-in roles and existing custom roles start at none, so an admin gives it to the roles that should handle violations. Owners read their properties' violations.
 - Compliance in the sidebar now also lists Violations and Association rules, and the dashboard's needs-attention list counts violations past their cure date.

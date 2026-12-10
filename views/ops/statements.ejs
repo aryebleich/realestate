@@ -9,7 +9,7 @@
 <div class="detail-grid">
 <section class="panel">
   <h2>Income statement <span class="muted small">(accrual) <%= from %> to <%= to %></span></h2>
-  <table class="table"><tbody>
+  <div class="table-wrap"><table class="table"><tbody>
     <tr><th colspan="2">Income</th></tr>
     <% income.income.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td><%= usd(r.amount_cents) %></td></tr><% }) %>
     <tr><td><strong>Total income</strong></td><td><strong><%= usd(income.total_income_cents) %></strong></td></tr>
@@ -17,25 +17,41 @@
     <% income.expenses.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td><%= usd(r.amount_cents) %></td></tr><% }) %>
     <tr><td><strong>Total expenses</strong></td><td><strong><%= usd(income.total_expenses_cents) %></strong></td></tr>
     <tr><td><strong>Net operating income</strong></td><td><strong><%= usd(income.net_cents) %></strong></td></tr>
-  </tbody></table>
+  </tbody></table></div>
 </section>
 <section class="panel">
   <h2>Trial balance <span class="muted small">as of <%= to %></span></h2>
   <% const td = trial.reduce((s, r) => s + r.debits, 0), tc = trial.reduce((s, r) => s + r.credits, 0); %>
-  <table class="table"><thead><tr><th>Account</th><th>Debits</th><th>Credits</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Account</th><th>Debits</th><th>Credits</th></tr></thead><tbody>
     <% trial.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td><%= usd(r.debits) %></td><td><%= usd(r.credits) %></td></tr><% }) %>
     <tr><td><strong>Totals</strong> <%= td === tc ? '✓ balanced' : '✗ out of balance' %></td><td><strong><%= usd(td) %></strong></td><td><strong><%= usd(tc) %></strong></td></tr>
-  </tbody></table>
+  </tbody></table></div>
 </section>
 </div>
+<section class="panel mt" id="cash-flow">
+  <div class="app-head"><h2>Cash flow <span class="muted small"><%= from %> to <%= to %></span></h2>
+    <a class="btn btn-small btn-ghost" href="?<%= new URLSearchParams({ ...(pick ? { property_id: pick } : {}), from, to, report: 'cashflow', format: 'csv' }).toString() %>">Download CSV</a></div>
+  <p class="muted small">Every dollar that went in or out of the operating and bank accounts, grouped by what it was for (direct method).</p>
+  <table class="table cash-flow"><tbody>
+    <tr><td><strong>Opening cash</strong></td><td class="num"><strong><%= usd(cash.opening_cents) %></strong></td></tr>
+    <% [['operating', 'Operating activities'], ['investing', 'Investing activities'], ['financing', 'Financing activities (owner contributions and distributions)']].forEach(([k, label]) => { %>
+      <tr><th colspan="2"><%= label %></th></tr>
+      <% if (!cash.sections[k].length) { %><tr><td class="muted">&nbsp;&nbsp;No movements</td><td class="num">—</td></tr><% } %>
+      <% cash.sections[k].forEach(r => { %><tr><td>&nbsp;&nbsp;<%= r.code %> <%= r.name %></td><td class="num"><%= r.amount_cents < 0 ? '−' + usd(-r.amount_cents) : usd(r.amount_cents) %></td></tr><% }) %>
+      <tr><td>Net cash from <%= k %> activities</td><td class="num"><%= cash.totals[k] < 0 ? '−' + usd(-cash.totals[k]) : usd(cash.totals[k]) %></td></tr>
+    <% }) %>
+    <tr><td><strong>Net change in cash</strong></td><td class="num"><strong><%= cash.net_change_cents < 0 ? '−' + usd(-cash.net_change_cents) : usd(cash.net_change_cents) %></strong></td></tr>
+    <tr><td><strong>Closing cash</strong> <%= cash.reconciles ? '✓ reconciles' : '✗ does not reconcile' %></td><td class="num"><strong><%= usd(cash.closing_cents) %></strong></td></tr>
+  </tbody></table>
+</section>
 <section class="panel mt">
   <h2>Budget vs actual <span class="muted small"><%= year %></span></h2>
   <% if (!budget) { %><p class="muted">Choose one property to compare with its budget. <a href="/app/budgets/new">Add budget lines →</a></p>
   <% } else if (!budget.length) { %><p class="muted">No budget or activity for <%= year %>. <a href="/app/budgets/new?property_id=<%= pick %>">Add budget lines →</a></p>
   <% } else { %>
-  <table class="table"><thead><tr><th>Account</th><th>Budget</th><th>Actual</th><th>Variance</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Account</th><th>Budget</th><th>Actual</th><th>Variance</th></tr></thead><tbody>
     <% budget.forEach(b => { %><tr><td><%= b.code %> <%= b.name %></td><td><%= usd(b.budget_cents) %></td><td><%= usd(b.actual_cents) %></td><td class="<%= b.variance_cents < 0 ? 'danger' : '' %>"><%= b.variance_cents < 0 ? '▼ ' : '▲ ' %><%= usd(b.variance_cents) %></td></tr><% }) %>
-  </tbody></table><p class="muted small">▲ favourable (more income or less spending than budgeted), ▼ unfavourable.</p>
+  </tbody></table></div><p class="muted small">▲ favourable (more income or less spending than budgeted), ▼ unfavourable.</p>
   <% } %>
 </section>
 <%- include('../app/_close') %>

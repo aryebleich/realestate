@@ -295,8 +295,19 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : `${y}-01-01`;
     const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : accounting.today();
     const year = Number.parseInt(req.query.year, 10) || y;
+    const cash = accounting.cashFlow({ propertyIds: sel, from, to });
+    if (req.query.format === 'csv' && req.query.report === 'cashflow') {
+      const lines = [['Section', 'Account', 'Amount']];
+      lines.push(['', 'Opening cash', (cash.opening_cents / 100).toFixed(2)]);
+      for (const k of ['operating', 'investing', 'financing']) {
+        for (const r of cash.sections[k]) lines.push([k, `${r.code} ${r.name}`, (r.amount_cents / 100).toFixed(2)]);
+        lines.push([k, `Net cash from ${k} activities`, (cash.totals[k] / 100).toFixed(2)]);
+      }
+      lines.push(['', 'Net change in cash', (cash.net_change_cents / 100).toFixed(2)], ['', 'Closing cash', (cash.closing_cents / 100).toFixed(2)]);
+      return res.type('text/csv').set('Content-Disposition', `attachment; filename="cash-flow-${from}-to-${to}.csv"`).send(lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n'));
+    }
     res.render('ops/statements', {
-      title: 'Financial statements', props: propsList(ids), pick, from, to, year,
+      title: 'Financial statements', props: propsList(ids), pick, from, to, year, cash,
       income: accounting.incomeStatement({ propertyIds: sel, from, to }),
       trial: accounting.trialBalance({ propertyIds: sel, asOf: to }),
       budget: pick && ids.includes(pick) ? accounting.budgetVsActual(pick, year) : null,
@@ -315,13 +326,37 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       for (const p of st.properties) lines.push([p.property.name, p.property.ownership_pct, ...[p.receipts_cents, p.expenses_cents, p.management_fee_cents, p.owner_share_cents, p.reserve_cents, p.suggested_distribution_cents, p.distributed_cents].map((c) => (c / 100).toFixed(2))]);
       return res.type('text/csv').set('Content-Disposition', `attachment; filename="owner-statement-${ownerId}-${period}.csv"`).send(lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n'));
     }
-    res.render('ops/owner-statement', { title: `Owner statement · ${st.owner.name} · ${period}`, st, owners: ownersVisible, ownerId, period, canPay: isStaff(req.ax) });
+    res.render('ops/owner-statement', {
+      title: `Owner statement · ${st.owner.name} · ${period}`, st, owners: ownersVisible, ownerId, period, canPay: isStaff(req.ax),
+      canContribute: st.properties.filter((p) => R.manages(req.ax, p.property.id, 'accounting')).map((p) => p.property),
+      methods: accounting.CONTRIB_METHODS, today: accounting.today(), error: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '',
+    });
   });
   r.post('/accounting/distributions', staffOnly, wrap((req, res) => {
     const ownerId = id(req.body.owner_id), pid = id(req.body.property_id);
     if (!pid || !R.manages(req.ax, pid) || !R.get(req.ax, 'owners', ownerId)) throw Object.assign(new Error('Choose an owner of a property you manage.'), { status: 403 });
     accounting.recordDistribution({ ownerId, propertyId: pid, period: String(req.body.period), amount_cents: R.dollarsToCents(req.body.amount), feeCents: Number(req.body.fee_cents) || 0 }, req.ax);
     res.redirect(303, `/app/accounting/owner-statement?owner_id=${ownerId}&period=${encodeURIComponent(req.body.period)}`);
+  }));
+  // Owner contributions: money an owner puts into a property (accounting staff of that property).
+  const contribBack = (res, ownerId, period, q = '') => res.redirect(303, `/app/accounting/owner-statement?owner_id=${ownerId}&period=${encodeURIComponent(period)}${q}#contributions`);
+  r.post('/accounting/contributions', staffOnly, wrap((req, res) => {
+    const ownerId = id(req.body.owner_id), pid = id(req.body.property_id);
+    const period = /^\d{4}-\d{2}$/.test(req.body.period || '') ? req.body.period : String(req.body.received_on || '').slice(0, 7);
+    if (!pid || !R.manages(req.ax, pid, 'accounting') || !R.get(req.ax, 'owners', ownerId)) throw Object.assign(new Error('Choose an owner of a property whose accounting you manage.'), { status: 403 });
+    try {
+      accounting.recordContribution({ owner_id: ownerId, property_id: pid, amount_cents: R.dollarsToCents(req.body.amount), received_on: String(req.body.received_on || accounting.today()), method: String(req.body.method || 'ach'), reference: String(req.body.reference || ''), purpose: String(req.body.purpose || '') }, req.ax.userId);
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      return contribBack(res, ownerId, period, `&error=${encodeURIComponent(err.message)}`);
+    }
+    contribBack(res, ownerId, period);
+  }));
+  r.post('/accounting/contributions/:cid/void', staffOnly, wrap((req, res, next) => {
+    const c = db.prepare('SELECT * FROM owner_contributions WHERE id = ?').get(id(req.params.cid));
+    if (!c || !R.manages(req.ax, c.property_id, 'accounting')) return next();
+    accounting.voidContribution(c.id, req.ax.userId);
+    contribBack(res, c.owner_id, /^\d{4}-\d{2}$/.test(req.body.period || '') ? req.body.period : c.received_on.slice(0, 7));
   }));
   r.get('/accounting/1099', staffOnly, (req, res) => {
     const year = Number.parseInt(req.query.year, 10) || new Date().getUTCFullYear() - 1;

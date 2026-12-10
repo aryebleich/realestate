@@ -18,6 +18,7 @@
     <tr><td>Reserve kept</td><td>−<%= usd(p.reserve_cents) %></td></tr>
     <tr><td><strong>Suggested distribution</strong></td><td><strong><%= usd(p.suggested_distribution_cents) %></strong></td></tr>
     <tr><td>Already distributed</td><td><%= usd(p.distributed_cents) %></td></tr>
+    <% if (p.contributions_cents) { %><tr><td>Owner contributions received</td><td><%= usd(p.contributions_cents) %></td></tr><% } %>
   </tbody></table>
   <% if (canPay && p.suggested_distribution_cents > p.distributed_cents) { %>
   <form class="inline-form" method="post" action="/app/accounting/distributions">
@@ -29,7 +30,40 @@
   <% } %>
 </section>
 <% }) %>
+<% if (error) { %><div class="alert alert-error mt" role="alert"><%= error %></div><% } %>
+<% if (st.properties.length && (st.contributions.length || canContribute.length)) { %>
+<section class="panel mt" id="contributions">
+  <div class="app-head"><h2>Owner contributions</h2><span class="muted small"><%= st.from %> to <%= st.to %></span></div>
+  <p class="muted small">Money the owner put into a property, for example to cover a shortfall, a repair or a capital project. Each one is recorded as cash in and owner equity, separate from rent.</p>
+  <% if (st.contributions.length) { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th scope="col">Received</th><th scope="col">Property</th><th scope="col">Purpose</th><th scope="col">Method</th><th scope="col" class="num">Amount</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody><% st.contributions.forEach(c => { %>
+      <tr class="<%= c.status === 'void' ? 'muted' : '' %>">
+        <td data-label="Received"><%= c.received_on %></td><td data-label="Property"><%= c.property_name %></td>
+        <td data-label="Purpose"><%= c.purpose || '—' %><%= c.reference ? ' · ' + c.reference : '' %></td>
+        <td data-label="Method"><%= c.method.toUpperCase() %></td>
+        <td class="num nowrap" data-label="Amount"><%= c.status === 'void' ? 'void' : usd(c.amount_cents) %></td>
+        <td class="hide-empty"><% if (c.status !== 'void' && canContribute.some(p => p.id === c.property_id)) { %><form class="inline-form confirm" method="post" action="/app/accounting/contributions/<%= c.id %>/void" data-confirm="Void this contribution? The ledger entry is reversed."><input type="hidden" name="period" value="<%= period %>"><button class="link danger" type="submit">Void</button></form><% } %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } else { %><p class="muted small">None this month.</p><% } %>
+  <% if (canContribute.length) { %>
+  <form class="form form-grid mt" method="post" action="/app/accounting/contributions">
+    <input type="hidden" name="owner_id" value="<%= ownerId %>"><input type="hidden" name="period" value="<%= period %>">
+    <label>Property<select name="property_id"><% canContribute.forEach(p => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select></label>
+    <label>Amount ($)<input name="amount" inputmode="decimal" required></label>
+    <label>Received on<input type="date" name="received_on" value="<%= today %>" max="<%= today %>" required></label>
+    <label>Method<select name="method"><% methods.forEach(m => { %><option value="<%= m %>"><%= m === 'ach' ? 'ACH' : m.charAt(0).toUpperCase() + m.slice(1) %></option><% }) %></select></label>
+    <label>Reference <span class="muted small">(check or wire number)</span><input name="reference" maxlength="80"></label>
+    <label>Purpose<input name="purpose" maxlength="300" placeholder="e.g. Roof replacement"></label>
+    <div class="form-actions"><button class="btn btn-small" type="submit">Record contribution</button></div>
+  </form>
+  <% } %>
+</section>
+<% } %>
 <% if (!st.properties.length) { %><p class="muted">This owner has no properties.</p><% } else { %>
-<section class="panel mt"><h2>Totals</h2><p>Receipts <%= usd(st.totals.receipts_cents) %> · expenses <%= usd(st.totals.expenses_cents) %> · fees <%= usd(st.totals.management_fee_cents) %> · owner share <%= usd(st.totals.owner_share_cents) %> · suggested distribution <strong><%= usd(st.totals.suggested_distribution_cents) %></strong></p></section>
+<section class="panel mt"><h2>Totals</h2><p>Receipts <%= usd(st.totals.receipts_cents) %> · expenses <%= usd(st.totals.expenses_cents) %> · fees <%= usd(st.totals.management_fee_cents) %> · owner share <%= usd(st.totals.owner_share_cents) %> · suggested distribution <strong><%= usd(st.totals.suggested_distribution_cents) %></strong><% if (st.totals.contributions_cents) { %> · owner contributions <%= usd(st.totals.contributions_cents) %><% } %></p></section>
 <% } %>
 <%- include('../app/_close') %>

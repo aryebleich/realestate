@@ -910,3 +910,10 @@ td.nowrap { white-space: nowrap; }
   .no-print, .app-side, .app-top, .app-tabbar, .site-header, .site-footer { display: none !important; }
   .letter { border: 0; box-shadow: none; max-width: none; padding: 0; color: #000; background: #fff; }
 }
+
+/* Filter rows wrap on narrow screens instead of pushing the page sideways. */
+.inline-search { flex-wrap: wrap; align-items: end; }
+.inline-search label.small { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.inline-search label.small input { width: 100%; min-width: 0; }
+.table.cash-flow th { text-align: left; }
+.detail-grid > * { min-width: 0; }

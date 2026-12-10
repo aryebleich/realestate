@@ -163,6 +163,11 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - **Reminders:** the property's managers hear once when a cure date passes and on the day of a hearing. The dashboard counts cases past their cure date.
 - **Access:** the staff role section **HOA & violations** (view or edit); owners read their properties' cases.
 
+## Owner contributions and cash flow
+
+- **Owner contributions** (Accounting → Owner statements, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
+- **Cash flow statement** (Accounting → Statements, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.
