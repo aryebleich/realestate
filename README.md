@@ -148,6 +148,21 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - Files are kept in `DATA_DIR/attachments/work-orders`, served only to people who can see the work order (videos stream with range requests so phones can seek). Staff remove any file; others remove their own within a day.
 - The property's managers get an in-app note when a resident or vendor adds files, and the portal shows how many photos and videos each request has.
 
+## HOA and association violations
+
+**Compliance → Violations** (`/app/violations`) tracks rule violations at associations and other properties.
+
+- **Rules** (`/app/violations/rules`): the covenants violations are recorded against, with days to cure and a default fine. Admins add rules for every property; managers add rules for their properties.
+- **A case** names the property, the unit, and the account (the unit's current lease, which notices go to and fines post to), with where and when it was seen and a cure date (from the rule, or 14 days).
+- **Notices:** courtesy notice, notice of violation, and final notice and notice of hearing. Each goes to the residents on the account in the app and by email, and has a printable letter. The letter wording is a template that **needs attorney review** for your state and governing documents.
+- **Hearings:** schedule a date, time and place (the residents are told), then record the outcome: upheld, dismissed or continued.
+- **Fines** need a notice and an upheld hearing first. A fine posts a charge to the account's ledger (a balanced journal entry); voiding it reverses the charge.
+- **Re-inspection:** close as cured, or record "not corrected" with a new cure date. Cases can be dismissed, closed and reopened. Notes can be team-only.
+- **Photos and documents** from the team (optionally team-only) and from residents.
+- **Residents** see their association notices in the portal, read the shared timeline and letters, respond, and add photos.
+- **Reminders:** the property's managers hear once when a cure date passes and on the day of a hearing. The dashboard counts cases past their cure date.
+- **Access:** the staff role section **HOA & violations** (view or edit); owners read their properties' cases.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.

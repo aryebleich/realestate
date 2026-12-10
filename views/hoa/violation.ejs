@@ -1,0 +1,156 @@
+<%- include('../app/_open') %>
+<%
+const pill = { good: 'pill-active', warn: 'pill-pending', bad: 'pill-danger', info: 'pill-sold', neutral: 'tone-neutral' };
+const fmt = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d.slice(0, 10) + 'T00:00:00Z')) : '—';
+const s = V.STATUS[v.status];
+const manage = access === 'manage';
+const staff = access !== 'resident';
+const open = V.isOpen(v);
+const overdue = V.overdue(v);
+const nextLevel = Math.min(3, v.notice_level + 1);
+%>
+<p class="crumbs"><% if (staff) { %><a href="/app/violations">← Violations</a><% } else { %><a href="/app/portal">← My portal</a><% } %></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker"><%= v.property_name %><%= v.unit_number ? ' · Unit ' + v.unit_number : '' %></p>
+    <h1><%= v.title %></h1>
+    <p><span class="pill <%= pill[s.tone] %>"><%= s.label %></span> <% if (open && v.cure_by) { %><span class="<%= overdue ? 'text-bad' : 'muted' %>">Cure by <%= fmt(v.cure_by) %><%= overdue ? ' · past due' : '' %></span><% } %></p>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Details</h2>
+    <dl class="facts-list">
+      <dt>Account</dt><dd><%= who %><% if (staff && v.lease_id) { %> · <a href="/app/leases/<%= v.lease_id %>/ledger">ledger</a><% } %></dd>
+      <% if (v.rule_title) { %><dt>Rule</dt><dd><%= v.rule_code ? v.rule_code + ' · ' : '' %><%= v.rule_title %></dd><% } %>
+      <dt>Where</dt><dd><%= v.location || '—' %></dd>
+      <dt>Seen on</dt><dd><%= fmt(v.observed_on) %></dd>
+      <dt>Cure by</dt><dd><%= fmt(v.cure_by) %></dd>
+      <dt>Notices</dt><dd><%= v.notice_level ? V.NOTICES[v.notice_level].name : 'None sent' %></dd>
+      <dt>Fines</dt><dd><%= v.fines_cents ? V.usd(v.fines_cents) : '—' %></dd>
+    </dl>
+    <% if (v.description) { %><p class="prewrap mt"><%= v.description %></p><% } %>
+    <% if (v.rule_description) { %><p class="muted small prewrap"><%= v.rule_description %></p><% } %>
+  </section>
+
+  <% if (manage) { %>
+  <section class="panel viol-actions">
+    <h2>Next step</h2>
+    <% if (open) { %>
+    <details<%= v.notice_level === 0 ? ' open' : '' %>><summary class="link">Send <%= V.NOTICES[nextLevel].name.toLowerCase() %></summary>
+      <form class="form" method="post" action="/app/violations/<%= v.id %>/notice">
+        <label>Notice<select name="level"><% Object.entries(V.NOTICES).forEach(([k, n]) => { %><option value="<%= k %>"<% if (Number(k) === nextLevel) { %> selected<% } %>><%= n.name %></option><% }) %></select></label>
+        <label>New cure date <span class="muted small">(optional)</span><input type="date" name="cure_by"></label>
+        <label>Added to the letter <span class="muted small">(optional)</span><textarea name="body" rows="2" maxlength="4000"></textarea></label>
+        <p class="muted small"><%= hasAccounts ? 'Goes to the residents on the account in the app and by email; print the letter to mail it.' : 'Nobody on this account has a login: print the letter and mail or deliver it.' %></p>
+        <button class="btn btn-small" type="submit">Send notice</button>
+      </form>
+    </details>
+    <details><summary class="link">Re-inspect</summary>
+      <form class="form" method="post" action="/app/violations/<%= v.id %>/act/cured"><label>Note<input name="body" maxlength="4000" placeholder="Optional"></label><button class="btn btn-small" type="submit">Corrected: close as cured</button></form>
+      <form class="form mt" method="post" action="/app/violations/<%= v.id %>/act/not_cured"><label>New cure date <span class="muted small">(optional)</span><input type="date" name="cure_by"></label><label>Note<input name="body" maxlength="4000" placeholder="Optional"></label><button class="btn btn-small btn-ghost" type="submit">Not corrected</button></form>
+    </details>
+    <% if (v.notice_level) { %>
+    <details<%= v.status === 'hearing' ? ' open' : '' %>><summary class="link"><%= hearingSet ? 'Hearing' : 'Schedule a hearing' %></summary>
+      <% if (!hearingSet || v.status !== 'hearing') { %>
+      <form class="form" method="post" action="/app/violations/<%= v.id %>/hearing">
+        <label>Date and time<input type="datetime-local" name="hearing_at" required></label>
+        <label>Place<input name="place" maxlength="200" placeholder="e.g. Clubhouse, or a video link"></label>
+        <button class="btn btn-small" type="submit">Schedule hearing</button>
+      </form>
+      <% } %>
+      <% if (hearingSet) { %>
+      <form class="form mt" method="post" action="/app/violations/<%= v.id %>/hearing-outcome">
+        <label>Outcome<select name="outcome"><option value="upheld">Upheld: violation confirmed</option><option value="dismissed">Dismissed</option><option value="continued">Continued to a later date</option></select></label>
+        <label>Notes<textarea name="body" rows="2" maxlength="4000"></textarea></label>
+        <button class="btn btn-small" type="submit">Record outcome</button>
+      </form>
+      <% } %>
+    </details>
+    <% } %>
+    <details><summary class="link">Fine</summary>
+      <% if (fineBlock) { %><p class="muted small"><%= fineBlock %></p><% } else { %>
+      <form class="form" method="post" action="/app/violations/<%= v.id %>/fine">
+        <label>Amount ($)<input name="amount" inputmode="decimal" required value="<%= v.default_fine_cents ? (v.default_fine_cents / 100).toFixed(2) : '' %>"></label>
+        <label>Due<input type="date" name="due_date"></label>
+        <label>Note<input name="body" maxlength="4000" placeholder="Optional"></label>
+        <p class="muted small">Posts a charge to the account's ledger. Fine limits depend on state law and your documents: needs attorney review.</p>
+        <button class="btn btn-small" type="submit">Post fine</button>
+      </form>
+      <% } %>
+    </details>
+    <div class="viol-close">
+      <form class="inline-form confirm" method="post" action="/app/violations/<%= v.id %>/act/dismiss" data-confirm="Dismiss this violation?"><button class="link" type="submit">Dismiss</button></form>
+      <form class="inline-form" method="post" action="/app/violations/<%= v.id %>/act/close"><button class="link" type="submit">Close</button></form>
+    </div>
+    <% } else { %>
+      <form class="form" method="post" action="/app/violations/<%= v.id %>/act/reopen"><label>Why<input name="body" maxlength="4000" placeholder="Optional"></label><button class="btn btn-small" type="submit">Reopen</button></form>
+    <% } %>
+  </section>
+  <% } else if (access === 'resident') { %>
+  <section class="panel">
+    <h2>Your response</h2>
+    <p class="muted small">Tell the association what you did, or why you think this is a mistake. You can add a photo below.</p>
+    <form class="form" method="post" action="/app/violations/<%= v.id %>/respond">
+      <label class="sr-only" for="resp">Response</label><textarea id="resp" name="body" rows="4" maxlength="4000" required></textarea>
+      <button class="btn btn-small" type="submit">Send response</button>
+    </form>
+  </section>
+  <% } %>
+</div>
+
+<section class="panel mt" id="timeline">
+  <div class="app-head"><h2>Timeline</h2></div>
+  <ol class="viol-timeline">
+    <% evs.forEach(e => { %>
+    <li class="viol-ev viol-<%= e.kind %>">
+      <div class="viol-ev-head"><strong><%= e.kind === 'notice' ? V.NOTICES[e.notice_level || 1].name : V.EVENT_LABEL[e.kind] %></strong>
+        <span class="muted small"><%= fmt(e.created_at) %><%= e.author && staff ? ' · ' + e.author : '' %><% if (!e.shared) { %> · <span class="pill tone-neutral">team only</span><% } %></span></div>
+      <% if (e.kind === 'hearing_scheduled') { %><div><%= fmt(e.hearing_at) %> at <%= e.hearing_at.slice(11, 16) %><%= e.hearing_place ? ' · ' + e.hearing_place : '' %></div><% } %>
+      <% if (e.kind === 'hearing_held') { %><div>Outcome: <%= e.outcome %></div><% } %>
+      <% if (e.amount_cents) { %><div><%= V.usd(e.amount_cents) %><% if (e.kind === 'fine' && voided.has(e.charge_id)) { %> <span class="pill tone-neutral">voided</span><% } %></div><% } %>
+      <% if (e.body) { %><p class="prewrap"><%= e.body %></p><% } %>
+      <div class="viol-ev-links small">
+        <% if (e.kind === 'notice') { %><a href="/app/violations/<%= v.id %>/letters/<%= e.id %>" target="_blank" rel="noopener">Letter</a><% } %>
+        <% if (manage && e.kind === 'fine' && !voided.has(e.charge_id)) { %><form class="inline-form confirm" method="post" action="/app/violations/<%= v.id %>/fines/<%= e.id %>/void" data-confirm="Void this fine? The charge is reversed on the ledger."><button class="link danger" type="submit">Void fine</button></form><% } %>
+      </div>
+    </li>
+    <% }) %>
+  </ol>
+  <% if (manage) { %>
+  <form class="form viol-addnote" method="post" action="/app/violations/<%= v.id %>/act/note">
+    <label>Add a note<textarea name="body" rows="2" maxlength="4000" required></textarea></label>
+    <label class="check"><input type="checkbox" name="internal" value="1" checked> Team only</label>
+    <button class="btn btn-small btn-ghost" type="submit">Add note</button>
+  </form>
+  <% } %>
+</section>
+
+<section class="panel mt" id="files">
+  <div class="app-head"><h2>Photos &amp; documents</h2><span class="muted small"><%= files.length %></span></div>
+  <% if (files.length) { %>
+  <ul class="media-grid">
+    <% files.forEach(a => { const src = `/app/violations/${v.id}/files/${a.id}`; %>
+    <li class="media-item">
+      <% if (/^image\/(jpeg|png|webp|gif)$/.test(a.mime_type)) { %><a class="media-frame" href="<%= src %>" target="_blank" rel="noopener"><img src="<%= src %>" alt="<%= a.title %>" loading="lazy" decoding="async"></a>
+      <% } else { %><a class="media-frame media-file" href="<%= src %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: 'file' }) %><span><%= a.mime_type.split('/')[1].toUpperCase() %></span></a><% } %>
+      <div class="media-meta"><div class="media-caption"><%= a.title %></div><div class="muted small"><%= fmt(a.created_at) %><% if (a.visibility === 'internal') { %> · <span class="pill tone-neutral">team only</span><% } %></div></div>
+    </li>
+    <% }) %>
+  </ul>
+  <% } else { %><p class="muted small">No photos yet.</p><% } %>
+  <% if (access !== 'view') { %>
+  <form class="form media-upload" method="post" action="/app/violations/<%= v.id %>/files" enctype="multipart/form-data">
+    <div class="media-upload-row">
+      <label>Photo or PDF<input type="file" name="file" accept="image/*,application/pdf" required></label>
+      <label>Caption<input name="title" maxlength="200"></label>
+      <% if (manage) { %><label class="check"><input type="checkbox" name="internal" value="1"> Team only</label><% } %>
+    </div>
+    <button class="btn btn-small" type="submit">Upload</button>
+  </form>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

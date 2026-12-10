@@ -1,0 +1,50 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/violations">← Violations</a></p>
+<header class="page-header"><div><p class="page-kicker">Compliance</p><h1>Association rules</h1><p class="muted">The covenants and rules violations are recorded against, with the days allowed to cure and a default fine. Copy the wording from your governing documents.</p></div></header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<div class="hub-grid">
+<section class="panel">
+  <div class="app-head"><h2>Rules</h2><span class="muted small"><%= rules.length %></span></div>
+  <% if (!rules.length) { %><p class="muted">No rules yet.</p><% } %>
+  <ul class="cf-list">
+  <% rules.forEach(ru => { %>
+    <li class="cf-row<%= ru.active ? '' : ' cf-archived' %>">
+      <div class="cf-name"><strong><%= ru.code ? ru.code + ' · ' : '' %><%= ru.title %></strong>
+        <div class="muted small"><%= ru.property_name || 'Every property' %> · <%= ru.cure_days %> days to cure · default fine <%= ru.default_fine_cents !== null ? usd(ru.default_fine_cents) : 'none' %> · used <%= ru.used %><%= ru.active ? '' : ' · inactive' %></div>
+        <% if (ru.description) { %><div class="small prewrap"><%= ru.description %></div><% } %>
+        <% if (canEdit(ru)) { %>
+        <details><summary class="link">Change</summary>
+          <form class="form" method="post" action="/app/violations/rules/<%= ru.id %>">
+            <label>Code<input name="code" maxlength="30" value="<%= ru.code %>"></label>
+            <label>Title<input name="title" maxlength="120" required value="<%= ru.title %>"></label>
+            <label>Wording<textarea name="description" rows="3" maxlength="2000"><%= ru.description %></textarea></label>
+            <label>Days to cure<input name="cure_days" type="number" min="0" max="365" value="<%= ru.cure_days %>"></label>
+            <label>Default fine ($)<input name="default_fine" inputmode="decimal" value="<%= ru.default_fine_cents !== null ? (ru.default_fine_cents / 100).toFixed(2) : '' %>"></label>
+            <label>In use<select name="active"><option value="1"<% if (ru.active) { %> selected<% } %>>Active</option><option value="0"<% if (!ru.active) { %> selected<% } %>>Inactive</option></select></label>
+            <button class="btn btn-small" type="submit">Save</button>
+          </form>
+        </details>
+        <% } %>
+      </div>
+    </li>
+  <% }) %>
+  </ul>
+</section>
+<% if (isAdmin || props.length) { %>
+<section class="panel">
+  <h2>Add a rule</h2>
+  <form class="form" method="post" action="/app/violations/rules">
+    <label>For<select name="property_id"><% if (isAdmin) { %><option value="">Every property</option><% } %><% props.forEach(p => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select></label>
+    <label>Code <span class="muted small">(optional, e.g. CC&amp;R 4.2)</span><input name="code" maxlength="30"></label>
+    <label>Title<input name="title" maxlength="120" required placeholder="e.g. Trash containers out of sight"></label>
+    <label>Wording<textarea name="description" rows="3" maxlength="2000"></textarea></label>
+    <label>Days to cure<input name="cure_days" type="number" min="0" max="365" value="14"></label>
+    <label>Default fine ($) <span class="muted small">(optional)</span><input name="default_fine" inputmode="decimal"></label>
+    <p class="muted small">Fine amounts and cure periods may be limited by state law: needs attorney review.</p>
+    <button class="btn btn-glow" type="submit">Add rule</button>
+  </form>
+</section>
+<% } %>
+</div>
+<%- include('../app/_close') %>

@@ -52,7 +52,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Staggered and percentage rent | ✅ | Stepped and free rent; percentage rent with natural or fixed (two-tier) breakpoints, monthly sales reports, year-to-date billing and late-report reminders (new). Tenant self-reporting in the portal still to come |
 | Critical dates and renewals | ✅ | Options, notice deadlines, reviews with reminders (new); renewal tasks |
 | Certificates of insurance (COI) | ✅ | Commercial tenants and vendors: required coverage (defaults and per holder), certificate files, review, compliance register, 30/7-day and expired reminders |
-| HOA / association violations | ⬜ | Queued |
+| HOA / association violations | ✅ | Rule library (per property or every property), cases with cure dates, three notice levels with printable letters (needs attorney review), hearings and outcomes, fines posted to the account ledger after an upheld hearing (void reverses them), photos, resident responses in the portal, cure-date and hearing-day reminders, dashboard count (new). Mailing letters waits for the mail adapter |
 
 ### Marketing & leasing
 | Feature | Status | Notes |
@@ -115,7 +115,7 @@ The scheduled runs take the first unfinished item:
 4. ✅ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
 5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export follow in Phase 1)
 6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
-7. ⬜ HOA and association violations: notices, fines, hearings, cure tracking
+7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ⬜ Owner contributions and cash flow statement; customizable chart of accounts
 9. ⬜ Tenant debt collection: collections status, payment plans
 10. ⬜ Two-factor sign-in, audit history page, 100-property demo data, backups
@@ -137,7 +137,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
 | 8 | Communication: templates, text messages, shared inbox, quiet hours | 🟡 (existing messages) |
-| 9 | Documents and compliance, legal notices | ⬜ |
+| 9 | Documents and compliance, legal notices | 🟡 (association violation notices) |
 | 10 | Reporting and exports (PDF, Excel, CSV, scheduled) | 🟡 (existing report writer) |
 | 11 | Budget and capital planning | 🟡 (existing budgets) |
 | 12 | Marketing funnel and showings | 🟡 (existing funnel, feeds) |
@@ -173,3 +173,5 @@ Behaviour changes in Phase 0:
 - The new work order form now sends as a file upload form (it can carry photos and videos). Records created through the API or without files are unchanged. Deleting a work order also deletes its photos and videos.
 - "Workspace" is now called the **Dashboard** everywhere people read it: the site menu, the sidebar's first link and the phone tab bar (both were "Overview"), sign-in text, search and the homepage. The address stays `/app`, so bookmarks and links keep working; `/dashboard` is still "My listings". The portal's link to `/app/dashboard` now reads "KPI dashboard".
 - On phones, the dashboard's properties and past-due lists show compact cards (name on top, figures in three columns) instead of one line per field, and a past-due lease with no tenant on file says so instead of showing a dash.
+- New staff role section **HOA & violations** (Settings → Team & roles). The built-in property manager role has it at edit; other built-in roles and existing custom roles start at none, so an admin gives it to the roles that should handle violations. Owners read their properties' violations.
+- Compliance in the sidebar now also lists Violations and Association rules, and the dashboard's needs-attention list counts violations past their cure date.

@@ -1,0 +1,32 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/violations">← Violations</a></p>
+<header class="page-header"><div><h1>New violation</h1><p class="muted">What was seen, where, and by when it must be corrected. Notices are sent from the violation's page.</p></div></header>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<form class="panel form cc-form" method="get" action="/app/violations/new">
+  <label>Property<select name="property_id" class="autosubmit" required>
+    <% if (!pid) { %><option value="">Choose a property</option><% } %>
+    <% props.forEach(p => { %><option value="<%= p.id %>"<% if (p.id === pid) { %> selected<% } %>><%= p.name %></option><% }) %>
+  </select></label>
+  <noscript><button class="btn btn-small" type="submit">Choose</button></noscript>
+</form>
+<% if (pid) { %>
+<form class="form panel form-grid mt" method="post" action="/app/violations">
+  <input type="hidden" name="property_id" value="<%= pid %>">
+  <label>Unit (and its account)<select name="unit_id">
+    <option value="">Common area / no unit</option>
+    <% units.forEach(u => { %><option value="<%= u.id %>"<% if (u.id === unitId) { %> selected<% } %>>Unit <%= u.unit_number %><%= u.people ? ' · ' + u.people : (u.lease_id ? '' : ' · no current lease') %></option><% }) %>
+  </select></label>
+  <label>Rule<select name="rule_id">
+    <option value="">No rule from the library</option>
+    <% rules.forEach(ru => { %><option value="<%= ru.id %>"><%= ru.code ? ru.code + ' · ' : '' %><%= ru.title %> (<%= ru.cure_days %> days to cure)</option><% }) %>
+  </select></label>
+  <label>Title<input name="title" maxlength="160" placeholder="e.g. Trash bins left at the curb"></label>
+  <label>Where<input name="location" maxlength="200" placeholder="e.g. Front driveway"></label>
+  <label>Seen on<input type="date" name="observed_on" value="<%= today %>" required></label>
+  <label>Cure by <span class="muted small">(blank: from the rule, or 14 days)</span><input type="date" name="cure_by"></label>
+  <label class="full">Details<textarea name="description" rows="4" maxlength="4000" placeholder="What was seen. Shown in the notice letters."></textarea></label>
+  <p class="muted small full">The current lease on the unit is the account notices go to and fines post to. Add photos on the next page.</p>
+  <div class="form-actions"><button class="btn btn-glow" type="submit">Record violation</button> <a class="btn btn-ghost" href="/app/violations">Cancel</a></div>
+</form>
+<% } %>
+<%- include('../app/_close') %>

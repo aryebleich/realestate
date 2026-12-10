@@ -699,6 +699,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const resident = leases.length ? {
       workOrders: R.list(ax, 'work_orders', { per_page: 10 }).data,
       announcements: R.list(ax, 'announcements', { per_page: 5 }).data,
+      violations: require('../lib/violations').forResident(ax.userId),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
     const vendor = ax.roles.has('vendor') ? {
@@ -850,6 +851,7 @@ function hubsFor(ax) {
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
   if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
   if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);
+  if (require('../lib/violations').canUseRegister(ax)) out.push(['/app/violations', 'Violations'], ['/app/violations/rules', 'Association rules']);
   if (can('marketing')) out.push(['/app/marketing', 'Marketing']);
   if (can('reports') || owner) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights']);
   if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/owner-statement', 'Owner statements']);

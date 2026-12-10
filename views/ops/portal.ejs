@@ -24,6 +24,10 @@
 <% }) %>
 <% if (resident) { %>
 <div class="detail-grid mt">
+  <% if (resident.violations.length) { const VS = { open: 'Open', notice_sent: 'Notice sent', hearing: 'Hearing scheduled', fined: 'Fined', cured: 'Cured', dismissed: 'Dismissed', closed: 'Closed' }; %>
+  <section class="panel"><div class="app-head"><h2>Association notices</h2></div>
+    <ul><% resident.violations.forEach(v => { %><li><a href="/app/violations/<%= v.id %>"><%= v.title %></a> <span class="pill <%= ['cured', 'dismissed', 'closed'].includes(v.status) ? '' : 'pill-pending' %>"><%= VS[v.status] %></span><% if (['open', 'notice_sent', 'hearing'].includes(v.status) && v.cure_by) { %> <span class="muted small">correct by <%= v.cure_by %></span><% } %></li><% }) %></ul></section>
+  <% } %>
   <section class="panel"><div class="app-head"><h2>Maintenance requests</h2><a class="btn btn-small" href="/app/work_orders/new">+ Request (add photos or a video)</a></div>
     <% if (resident.workOrders.length) { %><ul><% resident.workOrders.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> <span class="pill <%= w.status === 'completed' ? '' : 'pill-pending' %>"><%= w.status.replace('_', ' ') %></span><% const mc = mediaCounts[w.id]; if (mc) { %> <span class="muted small"><%= [mc.photos && mc.photos + (mc.photos === 1 ? ' photo' : ' photos'), mc.videos && mc.videos + (mc.videos === 1 ? ' video' : ' videos')].filter(Boolean).join(', ') %></span><% } %></li><% }) %></ul><% } else { %><p class="muted small">No requests.</p><% } %></section>
   <section class="panel"><h2>Announcements</h2>

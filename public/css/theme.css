@@ -883,3 +883,30 @@ td.nowrap { white-space: nowrap; }
   .table.cards-compact td.card-wide { grid-column: 1 / -1; }
   .table.cards-compact td.nowrap, .table.cards-compact td.nowrap > span { white-space: normal; }
 }
+
+/* HOA violations */
+.form-grid .full { grid-column: 1 / -1; }
+.text-bad { color: var(--err-ink); font-weight: 600; }
+.alert-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: color-mix(in srgb, var(--warn-ink) 25%, transparent); }
+.viol-actions { display: grid; gap: .7rem; align-content: start; }
+.viol-actions details { border-top: 1px solid var(--line); padding-top: .6rem; }
+.viol-actions details > summary { font-weight: 600; }
+.viol-actions .form { margin-top: .6rem; }
+.viol-close { display: flex; gap: 1.2rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.viol-timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line); display: grid; gap: 1rem; }
+.viol-ev { position: relative; }
+.viol-ev::before { content: ''; position: absolute; left: calc(-1rem - 6px); top: .35rem; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--muted); }
+.viol-notice::before, .viol-hearing_scheduled::before { border-color: var(--brand); }
+.viol-fine::before, .viol-not_cured::before { border-color: var(--err-ink); }
+.viol-cured::before { border-color: var(--ok-ink); background: var(--ok-ink); }
+.viol-ev-head { display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: baseline; }
+.viol-ev p { margin: .3rem 0 0; }
+.viol-ev-links { display: flex; gap: .9rem; margin-top: .25rem; }
+.viol-addnote { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.letter { max-width: 720px; line-height: 1.6; }
+.letter-title { font-size: 1.3rem; margin: 1.2rem 0 .6rem; }
+.letter-from { margin-bottom: 1.5rem; }
+@media print {
+  .no-print, .app-side, .app-top, .app-tabbar, .site-header, .site-footer { display: none !important; }
+  .letter { border: 0; box-shadow: none; max-width: none; padding: 0; color: #000; background: #fff; }
+}

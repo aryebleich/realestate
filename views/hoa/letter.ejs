@@ -1,0 +1,16 @@
+<%- include('../app/_open') %>
+<%
+const long = (d) => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d.slice(0, 10) + 'T00:00:00Z'));
+%>
+<p class="crumbs no-print"><a href="/app/violations/<%= v.id %>">← <%= v.title %></a></p>
+<% if (staff) { %><div class="alert alert-warn no-print" role="note"><strong>Needs attorney review.</strong> <%= V.ATTORNEY_NOTE %> Use your browser's Print to mail it or save a PDF.</div><% } %>
+<article class="panel letter">
+  <p class="letter-from"><strong><%= v.property_name %></strong><br><%= [v.address_line1, v.city, v.property_state].filter(Boolean).join(', ') %></p>
+  <p><%= long(e.created_at) %></p>
+  <p><%= who %><br><%= v.property_name %><%= v.unit_number ? ', Unit ' + v.unit_number : '' %></p>
+  <h1 class="letter-title"><%= L.title %></h1>
+  <p><strong>Re: <%= v.title %></strong></p>
+  <% L.paras.forEach(p => { %><p class="prewrap"><%= p %></p><% }) %>
+  <p>Sincerely,<br>The Management Office, on behalf of the association</p>
+</article>
+<%- include('../app/_close') %>

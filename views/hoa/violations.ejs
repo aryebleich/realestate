@@ -1,0 +1,66 @@
+<%- include('../app/_open') %>
+<%
+const pill = { good: 'pill-active', warn: 'pill-pending', bad: 'pill-danger', info: 'pill-sold', neutral: 'tone-neutral' };
+const fmt = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '—';
+const qs = (o) => { const p = new URLSearchParams(); const m = { ...f, ...o }; for (const k of ['status', 'property_id', 'q', 'page']) if (m[k] && !(k === 'status' && m[k] === 'open')) p.set(k, m[k]); const s = p.toString(); return '/app/violations' + (s ? '?' + s : ''); };
+const c = reg.counts;
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Compliance</p>
+    <h1>Violations</h1>
+    <p class="muted">Association rule violations: notices, cure dates, hearings and fines. Fines go on the owner's or resident's account ledger.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-ghost btn-small" href="/app/violations/rules">Rules</a><% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/violations/new">+ Violation</a><% } %></div>
+</header>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'alert', label: 'Open', value: String(c.open), sub: 'not yet cured or closed', href: qs({ status: 'open', page: '' }) }) %>
+  <%- include('../partials/stat', { icon: 'clock', label: 'Past cure date', value: String(c.overdue), sub: 'need a re-inspection or the next step', tone: c.overdue ? 'warn' : '', href: qs({ status: 'overdue', page: '' }) }) %>
+  <%- include('../partials/stat', { icon: 'calendar', label: 'Hearings scheduled', value: String(c.hearing), href: qs({ status: 'hearing', page: '' }) }) %>
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Fines on open cases', value: V.usd(c.fines_cents), sub: 'posted to account ledgers' }) %>
+</div>
+
+<div class="panel cc-filters">
+  <nav class="seg-links" aria-label="Status">
+    <% [['open', 'Open'], ['overdue', 'Past cure date'], ['hearing', 'Hearing'], ['closed', 'Closed'], ['all', 'All']].forEach(([k, label]) => { %>
+      <a href="<%= qs({ status: k, page: '' }) %>" class="<%= f.status === k ? 'on' : '' %>"><%= label %></a>
+    <% }) %>
+  </nav>
+  <form class="cc-form" method="get" action="/app/violations">
+    <% if (f.status !== 'open') { %><input type="hidden" name="status" value="<%= f.status %>"><% } %>
+    <% if (reg.properties.length > 1) { %>
+    <label class="sr-only" for="v-prop">Property</label>
+    <select id="v-prop" name="property_id" class="autosubmit"><option value="">All properties</option>
+      <% reg.properties.forEach(p => { %><option value="<%= p.id %>"<% if (f.property_id === p.id) { %> selected<% } %>><%= p.name %></option><% }) %>
+    </select>
+    <% } %>
+    <label class="sr-only" for="v-q">Search</label>
+    <input id="v-q" type="search" name="q" value="<%= f.q %>" placeholder="Violation, unit or property">
+    <button class="btn btn-small" type="submit">Apply</button>
+  </form>
+</div>
+
+<section class="panel">
+  <div class="app-head"><h2>Cases</h2><span class="muted small"><%= reg.total %> <%= reg.total === 1 ? 'case' : 'cases' %></span></div>
+  <% if (!reg.rows.length) { %><p class="muted"><%= c.open || f.status !== 'open' ? 'Nothing matches these filters.' : 'No open violations.' %><% if (canCreate && !c.open) { %> <a href="/app/violations/new">Record one</a>.<% } %></p><% } else { %>
+  <div class="table-wrap"><table class="table responsive cards-compact">
+    <thead><tr><th scope="col">Violation</th><th scope="col">Property</th><th scope="col">Status</th><th scope="col">Notices</th><th scope="col">Cure by</th><th scope="col" class="num">Fines</th></tr></thead>
+    <tbody>
+    <% reg.rows.forEach(v => { const s = V.STATUS[v.status]; %>
+      <tr>
+        <td data-label="Violation" class="card-title"><a href="/app/violations/<%= v.id %>"><strong><%= v.title %></strong></a><% if (v.rule_code) { %> <span class="muted small"><%= v.rule_code %></span><% } %></td>
+        <td data-label="Property" class="card-wide"><%= v.property_name %><%= v.unit_number ? ' · Unit ' + v.unit_number : '' %></td>
+        <td data-label="Status"><span class="pill <%= pill[s.tone] %>"><%= s.label %></span></td>
+        <td data-label="Notices"><%= v.notice_level ? V.NOTICES[v.notice_level].short : 'None' %></td>
+        <td data-label="Cure by" class="nowrap"><span class="<%= v.overdue ? 'text-bad' : '' %>"><%= fmt(v.cure_by) %><% if (v.overdue) { %> · past<% } %></span></td>
+        <td data-label="Fines" class="num nowrap"><%= v.fines_cents ? V.usd(v.fines_cents) : '—' %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% if (reg.pages > 1) { %><nav class="pager" aria-label="Pages"><% if (reg.page > 1) { %><a class="btn btn-small btn-ghost" href="<%= qs({ page: reg.page - 1 }) %>">← Previous</a><% } %> <span class="muted small">Page <%= reg.page %> of <%= reg.pages %></span> <% if (reg.page < reg.pages) { %><a class="btn btn-small btn-ghost" href="<%= qs({ page: reg.page + 1 }) %>">Next →</a><% } %></nav><% } %>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

@@ -161,6 +161,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   });
 
   r.use(require('./team')());
+  r.use(require('./violations')());
   if (mls) r.use('/mls', mlsWorkspace({ mls, publicBaseUrl, adminEmails }));
   r.use(opsRouter({ siteName, publicBaseUrl }));
 
