@@ -2,9 +2,16 @@
 <p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a></p>
 <header class="page-header"><div><h1><%= title %></h1><p class="muted">Fields marked * are required.</p></div></header>
 <% if (errors.length) { %><div class="alert alert-error" role="alert"><% errors.forEach(e => { %><div><%= e %></div><% }) %></div><% } %>
-<form class="form panel form-grid" method="post" action="/app/<%= def.name %>">
+<form class="form panel form-grid" method="post" action="/app/<%= def.name %>"<% if (mediaForm) { %> enctype="multipart/form-data"<% } %>>
   <%- include('_fields', { fields, values, options, row }) %>
   <%- include('_custom-fields', { cfRows, values }) %>
+  <% if (mediaForm) { %>
+  <div class="full media-pick">
+    <label for="wo-media">Photos or videos <span class="muted small">(optional)</span></label>
+    <input id="wo-media" type="file" name="media" multiple accept="image/*,video/*,<%= mediaForm.accept %>">
+    <p class="muted small">Show the problem: up to <%= mediaForm.perUpload %> files. Photos up to <%= mediaForm.photoMb %> MB, videos up to <%= mediaForm.videoMb %> MB (a short clip of a leak or a noise helps most).</p>
+  </div>
+  <% } %>
   <div class="form-actions"><button class="btn btn-glow" type="submit">Create <%= def.singular.toLowerCase() %></button> <a class="btn btn-ghost" href="/app/<%= def.name %>">Cancel</a></div>
 </form>
 <%- include('_close') %>

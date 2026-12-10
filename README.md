@@ -137,6 +137,17 @@ Admins (and staff with Settings: edit) add their own fields under **Settings →
 - **Where they show:** a "More details" group on the record's form and page, and `custom_fields` in the API (`{ "parking_spaces": 12 }`). Values are checked together with the record, so a bad value saves nothing. Money is stored in cents.
 - Every change is in the audit log.
 
+## Work order photos and videos
+
+Each work order has a **Photos & videos** panel, grouped by stage: Reported, Before, During, After.
+
+- **Residents** add photos or a short video when they report a problem (the new request form takes them), and more while the request is open.
+- **Assigned vendors** add before, during and after shots (the stage is picked for them from the job status), until the job is cancelled.
+- **The property team** (admins, managers, and staff whose role covers Maintenance) add files at any stage and can mark a file **team only**; other files are shared with the resident and the assigned vendor.
+- Types: JPG, PNG, WebP, GIF and HEIC photos (up to 15 MB) and MP4, MOV and WebM videos (up to 100 MB; set `WO_VIDEO_MAX_MB` to change it). Up to 10 files at a time and 60 per work order. Each file is checked by its first bytes, not only its name.
+- Files are kept in `DATA_DIR/attachments/work-orders`, served only to people who can see the work order (videos stream with range requests so phones can seek). Staff remove any file; others remove their own within a day.
+- The property's managers get an in-app note when a resident or vendor adds files, and the portal shows how many photos and videos each request has.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.
@@ -249,6 +260,7 @@ See [.env.example](.env.example).
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
+| `WO_VIDEO_MAX_MB` | `100` | Largest work order video, 5 to 500 MB (the server proxy takes up to 200 MB per upload) |
 
 ## Layout
 

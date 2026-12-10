@@ -1,0 +1,46 @@
+<%# Photos and videos on a work order: grouped by stage, plus the upload form. %>
+<section class="panel mt wo-media" id="media">
+  <div class="app-head"><h2>Photos &amp; videos</h2><span class="muted small"><%= media.total %> <%= media.total === 1 ? 'file' : 'files' %></span></div>
+  <% if (media.added) { %><div class="alert alert-success" role="status">Added <%= media.added %> <%= media.added === 1 ? 'file' : 'files' %>.</div><% } %>
+  <% if (media.removed) { %><div class="alert alert-success" role="status">File removed.</div><% } %>
+  <% if (media.error) { %><div class="alert alert-error" role="alert"><%= media.error %></div><% } %>
+  <% if (!media.groups.length) { %><p class="muted small">No photos or videos yet.</p><% } %>
+  <% media.groups.forEach(g => { %>
+    <h3 class="media-stage"><%= g.label %> <span class="muted small">· <%= g.items.length %></span></h3>
+    <ul class="media-grid">
+      <% g.items.forEach(m => { const src = `/app/work_orders/${row.id}/media/${m.id}`; %>
+      <li class="media-item">
+        <% if (m.kind === 'photo' && m.inline) { %>
+          <a class="media-frame" href="<%= src %>" target="_blank" rel="noopener"><img src="<%= src %>" alt="<%= m.caption || m.original_name %>" loading="lazy" decoding="async"></a>
+        <% } else if (m.kind === 'video' && m.inline) { %>
+          <div class="media-frame"><video src="<%= src %>" controls preload="metadata" playsinline></video></div>
+        <% } else { %>
+          <a class="media-frame media-file" href="<%= src %>?download=1"><%- include('../partials/icon', { name: 'file' }) %><span><%= m.mime_type.split('/')[1].toUpperCase() %></span></a>
+        <% } %>
+        <div class="media-meta">
+          <% if (m.caption) { %><div class="media-caption"><%= m.caption %></div><% } %>
+          <div class="muted small"><%= m.uploader_role === 'resident' ? 'Resident' : m.uploader_role === 'vendor' ? 'Vendor' : 'Team' %><%= m.uploader_name ? ' · ' + m.uploader_name : '' %> · <%= m.created_at.slice(0, 10) %> · <%= media.size(m.size_bytes) %><% if (m.visibility === 'internal') { %> · <span class="pill tone-neutral">internal</span><% } %></div>
+          <div class="media-links small"><a href="<%= src %>?download=1">Download</a><% if (m.canDelete) { %>
+            <form class="inline-form confirm" method="post" action="<%= src %>/delete" data-confirm="Remove this file?"><button class="link danger" type="submit">Remove</button></form><% } %></div>
+        </div>
+      </li>
+      <% }) %>
+    </ul>
+  <% }) %>
+  <% if (media.canAdd) { %>
+  <form class="form media-upload" method="post" action="/app/work_orders/<%= row.id %>/media" enctype="multipart/form-data">
+    <label>Add photos or videos<input type="file" name="files" multiple required accept="image/*,video/*,<%= media.accept %>"></label>
+    <div class="media-upload-row">
+      <% if (media.role !== 'resident') { %>
+      <label>Stage<select name="stage">
+        <% Object.entries(media.stages).forEach(([k, label]) => { if (k === 'report' && media.role === 'vendor') return; %><option value="<%= k %>"<%= (media.role === 'vendor' ? (row.status === 'completed' ? 'after' : ['new', 'assigned'].includes(row.status) ? 'before' : 'progress') : 'progress') === k ? ' selected' : '' %>><%= label %></option><% }) %>
+      </select></label>
+      <% } %>
+      <label>Caption<input name="caption" maxlength="200" placeholder="e.g. Water under the kitchen sink"></label>
+      <% if (media.role === 'staff') { %><label class="check"><input type="checkbox" name="visibility" value="internal"> Team only</label><% } %>
+    </div>
+    <p class="muted small">Up to <%= media.perUpload %> at a time. Photos up to <%= media.photoMb %> MB, videos up to <%= media.videoMb %> MB.<% if (media.role === 'staff') { %> Files are shared with the resident and the assigned vendor unless marked team only.<% } %></p>
+    <button class="btn btn-small" type="submit">Upload</button>
+  </form>
+  <% } else if (media.role === 'resident') { %><p class="muted small">This request is closed. Message the property team to add more.</p><% } %>
+</section>

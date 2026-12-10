@@ -38,6 +38,8 @@
   <% } %>
 </div>
 
+<% if (typeof media !== 'undefined' && media) { %><%- include('_wo-media') %><% } %>
+
 <% if (leaseResidents) { %>
 <section class="panel mt">
   <h2>People on this lease</h2>

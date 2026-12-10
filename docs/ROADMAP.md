@@ -78,7 +78,7 @@ The owner asked us to make these calls. Each can be revisited.
 ### Maintenance & inspections
 | Feature | Status | Notes |
 |---|---|---|
-| Online work orders with photo/video | 🟡 | Work orders ✅; photo and video attachments queued |
+| Online work orders with photo/video | ✅ | Residents report with photos and videos; vendors and staff add before / during / after files; team-only files; checked by file content; in-app note to the property team |
 | Vendor dispatch and payment | ✅ | Assignment, bids, bill payment; vendor ACH payouts via the payments adapter later |
 | 24/7 maintenance contact center | ⬜ | After-hours AI intake planned; a staffed call center is an outside service |
 | Mobile field access | 🟡 | Installable web app; offline mode queued (Phase 6) |
@@ -114,7 +114,7 @@ The scheduled runs take the first unfinished item:
 3. ✅ Certificates of insurance for tenants and vendors, with files and expiry alerts
 4. ✅ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
 5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export follow in Phase 1)
-6. ⬜ Work order photo and video attachments, tenant submission with media
+6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
 7. ⬜ HOA and association violations: notices, fines, hearings, cure tracking
 8. ⬜ Owner contributions and cash flow statement; customizable chart of accounts
 9. ⬜ Tenant debt collection: collections status, payment plans
@@ -133,7 +133,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger) |
-| 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM) |
+| 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
 | 8 | Communication: templates, text messages, shared inbox, quiet hours | 🟡 (existing messages) |
@@ -170,3 +170,4 @@ Behaviour changes in Phase 0:
 - People with more than one role (for example a manager who is also a tenant) can pick a view. The view only narrows the menu and, for the tenant or vendor view, opens the portal first; it never changes what they may open.
 - Property, unit, lease, resident and vendor records in the API now include a `custom_fields` object (empty when none are set up). Private custom fields only appear for admins, owners and staff whose role covers that section. Deleting a record also deletes its custom values.
 - Property detail lists now wrap long values on phones instead of running past the screen edge.
+- The new work order form now sends as a file upload form (it can carry photos and videos). Records created through the API or without files are unchanged. Deleting a work order also deletes its photos and videos.

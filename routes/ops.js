@@ -465,6 +465,41 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!req.ax.isAdmin) throw Object.assign(new Error('Preventive maintenance runs automatically every day; only admins run it by hand.'), { status: 403 });
     res.redirect(303, `/app/maintenance?done=${encodeURIComponent(`${maintenance.runPm()} work order(s) created from PM schedules.`)}`);
   }));
+  // Photos and videos on a work order (residents, assigned vendors, the property team).
+  const woMedia = require('../lib/wo-media');
+  const mediaBack = (res, wo, q) => res.redirect(303, `/app/work_orders/${wo.id}?${q}#media`);
+  r.post('/work_orders/:id/media', woMedia.receive('files'), wrap((req, res, next) => {
+    const wo = R.get(req.ax, 'work_orders', id(req.params.id));
+    if (!wo) { woMedia.discard(req.files); return next(); }
+    if (req.mediaError) return mediaBack(res, wo, `media_error=${encodeURIComponent(req.mediaError)}`);
+    try {
+      const ids = woMedia.add(req.ax, wo, req.files, { stage: req.body.stage, caption: req.body.caption, visibility: req.body.visibility });
+      mediaBack(res, wo, `media_added=${ids.length}`);
+    } catch (err) {
+      if (![400, 403].includes(err.status)) throw err;
+      mediaBack(res, wo, `media_error=${encodeURIComponent(err.message.slice(0, 400))}`);
+    }
+  }));
+  r.get('/work_orders/:id/media/:mid', (req, res, next) => {
+    const wo = R.get(req.ax, 'work_orders', id(req.params.id));
+    const m = wo && woMedia.get(req.ax, wo, id(req.params.mid));
+    if (!m) return next();
+    const name = m.original_name.replace(/[^\w.-]/g, '_');
+    res.set('Content-Disposition', `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="${name}"`)
+      .set('Cache-Control', 'private, max-age=3600').set('X-Content-Type-Options', 'nosniff')
+      .type(m.mime_type).sendFile(woMedia.filePath(m), { acceptRanges: true }, (err) => { if (err && !res.headersSent) next(); });
+  });
+  r.post('/work_orders/:id/media/:mid/delete', wrap((req, res, next) => {
+    const wo = R.get(req.ax, 'work_orders', id(req.params.id));
+    if (!wo) return next();
+    try {
+      if (!woMedia.remove(req.ax, wo, id(req.params.mid))) return next();
+    } catch (err) {
+      if (err.status !== 403) throw err;
+      return mediaBack(res, wo, `media_error=${encodeURIComponent(err.message)}`);
+    }
+    mediaBack(res, wo, 'media_removed=1');
+  }));
   r.get('/work_orders/:id/bids/compare', (req, res, next) => {
     const wo = R.get(req.ax, 'work_orders', id(req.params.id));
     if (!wo || !R.manages(req.ax, wo.property_id)) return next();
@@ -671,7 +706,9 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       bills: R.list(ax, 'bills', { per_page: 20 }).data, bids: R.list(ax, 'bids', { per_page: 20 }).data,
       vendorIds: db.prepare('SELECT id, company_name FROM vendors WHERE user_id = ?').all(ax.userId),
     } : null;
-    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1' });
+    const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
+    const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1' });
   });
   r.post('/portal/pay', wrap(async (req, res, next) => {
     const lease = R.get(req.ax, 'leases', id(req.body.lease_id));

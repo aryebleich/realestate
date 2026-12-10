@@ -24,8 +24,8 @@
 <% }) %>
 <% if (resident) { %>
 <div class="detail-grid mt">
-  <section class="panel"><div class="app-head"><h2>Maintenance requests</h2><a class="btn btn-small" href="/app/work_orders/new">+ Request</a></div>
-    <% if (resident.workOrders.length) { %><ul><% resident.workOrders.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> <span class="pill <%= w.status === 'completed' ? '' : 'pill-pending' %>"><%= w.status.replace('_', ' ') %></span></li><% }) %></ul><% } else { %><p class="muted small">No requests.</p><% } %></section>
+  <section class="panel"><div class="app-head"><h2>Maintenance requests</h2><a class="btn btn-small" href="/app/work_orders/new">+ Request (add photos or a video)</a></div>
+    <% if (resident.workOrders.length) { %><ul><% resident.workOrders.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> <span class="pill <%= w.status === 'completed' ? '' : 'pill-pending' %>"><%= w.status.replace('_', ' ') %></span><% const mc = mediaCounts[w.id]; if (mc) { %> <span class="muted small"><%= [mc.photos && mc.photos + (mc.photos === 1 ? ' photo' : ' photos'), mc.videos && mc.videos + (mc.videos === 1 ? ' video' : ' videos')].filter(Boolean).join(', ') %></span><% } %></li><% }) %></ul><% } else { %><p class="muted small">No requests.</p><% } %></section>
   <section class="panel"><h2>Announcements</h2>
     <% if (resident.announcements.length) { %><ul class="insight-list"><% resident.announcements.forEach(a => { %><li><strong><%= a.title %></strong><div class="small"><%= a.body %></div><div class="small muted"><%= a.created_at.slice(0, 10) %></div></li><% }) %></ul><% } else { %><p class="muted small">None.</p><% } %></section>
 </div>
@@ -40,7 +40,7 @@
 <section class="panel mt"><h2>Vendor</h2>
   <% vendor.vendorIds.forEach(v => { %><p><a class="btn btn-small btn-ghost" href="/app/vendors/<%= v.id %>/insurance">Insurance certificate<%= vendor.vendorIds.length > 1 ? ' · ' + v.company_name : '' %></a></p><% }) %>
   <h3>Open jobs</h3>
-  <% if (vendor.jobs.length) { %><ul><% vendor.jobs.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> · <%= w.priority %> · <%= w.status.replace('_', ' ') %><%= w.due_by ? ' · due ' + w.due_by : '' %> <a class="small" href="/app/bids/new?work_order_id=<%= w.id %>">Bid</a> <a class="small" href="/app/bills/new?work_order_id=<%= w.id %>&property_id=<%= w.property_id %>">Invoice</a></li><% }) %></ul><% } else { %><p class="muted small">No open jobs.</p><% } %>
+  <% if (vendor.jobs.length) { %><ul><% vendor.jobs.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a> · <%= w.priority %> · <%= w.status.replace('_', ' ') %><%= w.due_by ? ' · due ' + w.due_by : '' %><% const mc = mediaCounts[w.id]; if (mc) { %> <span class="muted small"><%= [mc.photos && mc.photos + (mc.photos === 1 ? ' photo' : ' photos'), mc.videos && mc.videos + (mc.videos === 1 ? ' video' : ' videos')].filter(Boolean).join(', ') %></span><% } %> <a class="small" href="/app/bids/new?work_order_id=<%= w.id %>">Bid</a> <a class="small" href="/app/bills/new?work_order_id=<%= w.id %>&property_id=<%= w.property_id %>">Invoice</a></li><% }) %></ul><% } else { %><p class="muted small">No open jobs.</p><% } %>
   <h3>Invoices</h3>
   <% if (vendor.bills.length) { %><table class="table"><thead><tr><th>Invoice</th><th>Amount</th><th>Status</th></tr></thead><tbody><% vendor.bills.forEach(b => { %><tr><td><a href="/app/bills/<%= b.id %>"><%= b.invoice_number || '#' + b.id %></a></td><td><%= usd(b.amount_cents) %></td><td><%= b.status.replace('_', ' ') %></td></tr><% }) %></tbody></table><% } else { %><p class="muted small">None.</p><% } %>
 </section>

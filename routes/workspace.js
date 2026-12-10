@@ -9,6 +9,7 @@ const mlsWorkspace = require('./mls-workspace');
 const opsRouter = require('./ops');
 const nav = require('../lib/nav');
 const CF = require('../lib/custom-fields');
+const WM = require('../lib/wo-media');
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -177,6 +178,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       title: row ? `Edit ${def.title(row)}` : `New ${def.singular.toLowerCase()}`,
       def, row, fields, values, errors, cfRows: CF.rowsFor(def.name, row ? row.id : null, { showPrivate: R.seesPrivate(req.ax, def) }),
       options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
+      mediaForm: def.name === 'work_orders' && !row ? { accept: WM.ACCEPT, perUpload: WM.PER_UPLOAD, videoMb: Math.round(WM.VIDEO_MAX / 1048576), photoMb: Math.round(WM.PHOTO_MAX / 1048576) } : null,
     });
   }
 
@@ -212,14 +214,30 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     renderForm(req, res, req.def, { values });
   });
 
+  // A new work order may come with photos and videos (multipart form).
+  r.post('/work_orders', WM.receive('media'));
   r.post('/:resource', (req, res, next) => {
     const input = pick(req.body, R.writableFields(req.ax, req.def, null));
     const cfIn = CF.fromForm(req.def.name, req.body);
     if (cfIn) input.custom_fields = cfIn;
+    const files = req.def.name === 'work_orders' ? (req.files || []) : [];
+    const mediaErrors = req.mediaError ? [req.mediaError] : WM.check(files);
+    if (mediaErrors.length) {
+      WM.discard(files);
+      return renderForm(req, res, req.def, { values: req.body, errors: mediaErrors, status: 400 });
+    }
     try {
       const row = R.create(req.ax, req.def.name, input, { source: 'form' });
-      res.redirect(303, `/app/${req.def.name}/${row.id}?saved=1`);
+      let q = 'saved=1';
+      if (files.length) {
+        try { q += `&media_added=${WM.add(req.ax, row, files, { stage: 'report' }).length}`; } catch (err) {
+          if (![400, 403].includes(err.status)) throw err;
+          q += `&media_error=${encodeURIComponent(err.message.slice(0, 300))}`;
+        }
+      }
+      res.redirect(303, `/app/${req.def.name}/${row.id}?${q}${files.length ? '#media' : ''}`);
     } catch (err) {
+      WM.discard(files);
       if (err instanceof R.ValidationError || err.status === 403) {
         return renderForm(req, res, req.def, { values: req.body, errors: err.errors || [err.message], status: err.status || 400 });
       }
@@ -264,6 +282,16 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     });
   }
 
+  function workOrderMedia(req, row) {
+    const items = WM.list(req.ax, row);
+    const msg = (v) => (typeof v === 'string' ? v.slice(0, 400) : '');
+    return {
+      groups: WM.grouped(items), total: items.length, canAdd: WM.canAdd(req.ax, row), role: WM.roleFor(req.ax, row),
+      stages: WM.STAGES, accept: WM.ACCEPT, perUpload: WM.PER_UPLOAD, videoMb: Math.round(WM.VIDEO_MAX / 1048576), photoMb: Math.round(WM.PHOTO_MAX / 1048576),
+      added: Number(req.query.media_added) || 0, removed: req.query.media_removed === '1', error: msg(req.query.media_error), size: WM.sizeLabel,
+    };
+  }
+
   function renderDetail(req, res, row, { errors = [], values = null, status = 200 }) {
     const def = req.def;
     const editable = def.canUpdate(req.ax, row) ? R.writableFields(req.ax, def, row) : [];
@@ -285,6 +313,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
       managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
       canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,
+      media: def.name === 'work_orders' ? workOrderMedia(req, row) : null,
       residentOptions: def.name === 'leases' ? R.list(req.ax, 'residents', { per_page: 100 }).data : [],
       ownerOptions: def.name === 'properties' ? R.list(req.ax, 'owners', { per_page: 100 }).data : [],
       managerCandidates: def.name === 'properties' && req.ax.isAdmin
