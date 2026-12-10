@@ -2,7 +2,7 @@
 <header class="page-header">
   <div>
     <p class="page-kicker">Search</p>
-    <h1><%= out.q ? 'Results for “' + out.q + '”' : 'Search the workspace' %></h1>
+    <h1><%= out.q ? 'Results for “' + out.q + '”' : 'Search everything' %></h1>
     <p class="muted"><% if (out.q && !out.short) { %><%= out.total %> <%= out.total === 1 ? 'match' : 'matches' %> across properties, units, leases, tenants, vendors, work orders and more.<% } else { %>Type at least 2 letters: a property, address, unit number, tenant, vendor, invoice or work order. Press <kbd>/</kbd> anywhere to search.<% } %></p>
   </div>
 </header>

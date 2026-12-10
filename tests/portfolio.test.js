@@ -91,7 +91,9 @@ test('attention list counts emergencies, past due, endings and vacancies', () =>
 test('the overview is the command center for admins and scoped for property managers', async () => {
   const page = await client(srv.base, admin.token)('/app?seg=commercial');
   assert.equal(page.status, 200);
-  assert.match(page.text, /Portfolio command center/);
+  assert.match(page.text, /Portfolio dashboard/);
+  assert.match(page.text, /<a href="\/app">Dashboard<\/a>/, "the site menu calls it the dashboard");
+  assert.doesNotMatch(page.text, />Workspace</);
   assert.match(page.text, /Occupancy by state/);
   assert.match(page.text, /Bayside Center/);
   assert.doesNotMatch(page.text, /<script>/, 'no inline scripts');
@@ -109,7 +111,7 @@ test('the overview is the command center for admins and scoped for property mana
 
   const tenant = makeUser('Just Tenant');
   const t = await client(srv.base, tenant.token)('/app');
-  assert.doesNotMatch(t.text, /Portfolio command center/, 'people who cannot report keep the simple overview');
+  assert.doesNotMatch(t.text, /Portfolio dashboard/, 'people who cannot report keep the simple overview');
 });
 
 test('pagination and sorting of the properties table', () => {

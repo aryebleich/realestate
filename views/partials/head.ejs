@@ -6,7 +6,7 @@
   <title><%= title %> · <%= siteName %></title>
   <meta name="description" content="<%= siteName %> — listings, property management and investment analysis.">
   <link rel="stylesheet" href="/css/style.css?v=9">
-  <link rel="stylesheet" href="/css/theme.css?v=25">
+  <link rel="stylesheet" href="/css/theme.css?v=26">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -32,7 +32,7 @@
           <summary><span class="avatar" aria-hidden="true"><%= (user.display_name || user.email).charAt(0).toUpperCase() %></span> <span class="account-name"><%= user.display_name %></span></summary>
           <div class="account-dropdown">
             <div class="muted small account-email"><%= user.email %></div>
-            <a href="/app">Workspace</a>
+            <a href="/app">Dashboard</a>
             <a href="/dashboard">My listings</a>
             <a href="/saved">Saved</a>
             <% if (typeof mlsEnabled !== 'undefined' && mlsEnabled) { %><a href="/mls/saved">MLS searches &amp; alerts</a><% } %>

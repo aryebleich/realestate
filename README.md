@@ -8,9 +8,9 @@ A real estate listings site and property-management platform:
   inquiries about them, plus saved properties, saved searches and settings (light/dark theme).
   Nobody can see or change another user's data.
 - **Admin:** admins see and manage everything and can promote users (`/admin`, `/admin/users`).
-- **Management workspace (`/app`):** properties, buildings, floor plans, units, owners, residents,
+- **Dashboard (`/app`, formerly called the workspace):** properties, buildings, floor plans, units, owners, residents,
   leases, vendors, work orders and payments, scoped by role (see below).
-- **REST API (`/api/v1`):** the same records and the same rules as the workspace. See [docs/API.md](docs/API.md).
+- **REST API (`/api/v1`):** the same records and the same rules as the dashboard. See [docs/API.md](docs/API.md).
 - **MLS listings (`/mls`):** listings synced from your MLS through Bridge, Trestle, Spark or any
   RESO Web API, shown with IDX attribution, saved searches with email alerts, a sync-health
   dashboard (`/app/mls`) and market analytics with comps. See [docs/MLS.md](docs/MLS.md).
@@ -81,7 +81,7 @@ Admins manage staff under **Settings → Team & roles** (`/app/settings/team`).
 
 **Scope:** staff see only the properties assigned to them, unless "All properties" is ticked.
 
-Each role applies to the workspace, the REST API and the operations pages. The plan and decisions are in [docs/ROADMAP.md](docs/ROADMAP.md).
+Each role applies to the dashboard, the REST API and the operations pages. The plan and decisions are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Commercial lease terms
 
@@ -120,7 +120,7 @@ month's report is late (after the due day). Breakpoints are not prorated for par
 ## Navigation, search and favorites
 
 - **Sidebar:** 11 sections: Home, Properties, Leasing, Tenants, Maintenance, Accounting, Compliance, Marketing, Reports, Communication, Settings. It only shows what the person's role can open, and the section of the current page opens by itself.
-- **Top bar** on every workspace page:
+- **Top bar** on every dashboard page:
   - **Search** (press `/` or Ctrl/Cmd+K): properties, units, leases (also by tenant name), residents, prospects, owners, vendors, work orders, bills, payments and more, only within what the person may see.
   - **+ New:** create any record the person's role allows.
   - **☆ Favorite:** pin the page, including a filtered list such as "active leases" or "insurance problems". Pinned pages sit at the top of the sidebar (up to 20); rename or remove them on the Menu page.
@@ -161,9 +161,9 @@ Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.
 
 Insurance amounts in leases often depend on state law: needs attorney review.
 
-## Portfolio command center
+## Portfolio dashboard
 
-The workspace overview (`/app`) is built for large portfolios (thousands of tenants across many states, residential and commercial). Admins, owners and property managers see:
+The dashboard (`/app`) is built for large portfolios (thousands of tenants across many states, residential and commercial). Admins, owners and property managers see:
 
 - **Filters:** all, residential or commercial; one state; a search by property name, city or state. Every number on the page follows them, and links keep them.
 - **KPIs:** occupancy, monthly rent roll, collected this month, past due, net operating income for 12 months, open work orders.
@@ -215,7 +215,7 @@ node --env-file=.env server.js   # http://localhost:3000
 npm test
 ```
 
-They cover role and ownership scoping for every role (API, workspace pages and data layer),
+They cover role and ownership scoping for every role (API, dashboard pages and data layer),
 validation, the audit trail, the ROI math, MLS sync against recorded feed responses, user isolation (pages, API and data layer), Google ID-token verification and the
 sign-in flow, and the multi-user migration. GitHub runs them before every deploy, and a
 failing test blocks the deploy.
@@ -266,7 +266,7 @@ See [.env.example](.env.example).
 
 ```
 server.js              app + routes (public, sign-in, account, API, admin)
-routes/workspace.js    /app management workspace (pages generated from lib/resources.js)
+routes/workspace.js    /app management dashboard (pages generated from lib/resources.js)
 routes/api-v1.js       /api/v1 REST API
 lib/resources.js       platform data model: fields, validation and the role/ownership policy
 lib/audit.js           audit-log triggers and hash-chain verification

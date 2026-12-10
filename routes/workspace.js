@@ -188,7 +188,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const home = homeData(req.ax);
     // Staff, owners and admins get the portfolio command center (filters: segment, state, search, sort, page).
     const cc = home.canReport ? require('../lib/portfolio').build(req.ax, req.query) : null;
-    res.render('app/overview', { title: 'Overview', overview: R.overview(req.ax), home, cc, svg: cc ? require('../lib/dashboard-svg') : null });
+    res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, svg: cc ? require('../lib/dashboard-svg') : null });
   });
 
   r.param('resource', (req, res, next, name) => {

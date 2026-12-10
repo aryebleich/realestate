@@ -13,7 +13,7 @@ const qs = (tab) => '/?' + (tab === 'signup' ? 'auth=signup&' : '') + 'next=' + 
 
   <div data-auth-panel="login"<% if (a.tab !== 'login') { %> hidden<% } %>>
     <h2>Welcome back</h2>
-    <p class="muted small">Sign in to your <%= siteName %> workspace.</p>
+    <p class="muted small">Sign in to your <%= siteName %> dashboard.</p>
     <% if (a.notice) { %><div class="alert alert-success" role="status"><%= a.notice %></div><% } %>
     <% if (a.error) { %><div class="alert alert-error" role="alert"><%= a.error %></div><% } %>
     <%- include('google-button', { next: a.next }) %>
@@ -30,7 +30,7 @@ const qs = (tab) => '/?' + (tab === 'signup' ? 'auth=signup&' : '') + 'next=' + 
 
   <div data-auth-panel="signup"<% if (a.tab !== 'signup') { %> hidden<% } %>>
     <h2>Create your account</h2>
-    <p class="muted small">Save searches, list properties and open your workspace.</p>
+    <p class="muted small">Save searches, list properties and open your dashboard.</p>
     <% if (a.errors.length) { %><div class="alert alert-error" role="alert"><ul><% a.errors.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
     <%- include('google-button', { next: a.next }) %>
     <form class="form auth-form" method="post" action="/signup" data-busy-label="Creating account…">

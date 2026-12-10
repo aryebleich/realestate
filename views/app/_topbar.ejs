@@ -1,7 +1,7 @@
 <%# Workspace top bar: global search, quick create, favorite this page, notifications, role view. %>
 <div class="app-top">
   <form class="top-search" method="get" action="/app/search" role="search">
-    <label class="sr-only" for="top-q">Search the workspace</label>
+    <label class="sr-only" for="top-q">Search everything</label>
     <span class="top-search-icon" aria-hidden="true"><%- include('../partials/icon', { name: 'search' }) %></span>
     <input id="top-q" type="search" name="q" value="<%= typeof out !== 'undefined' && out.q ? out.q : '' %>" placeholder="Search properties, tenants…" autocomplete="off" data-hotkey="/" maxlength="100">
     <kbd class="top-kbd" aria-hidden="true">/</kbd>
@@ -23,7 +23,7 @@
     <a class="top-icon" href="/app/notifications" title="Notifications"><span aria-hidden="true"><%- include('../partials/icon', { name: 'bell' }) %></span><% if (unread) { %><span class="top-badge"><%= unread > 99 ? '99+' : unread %></span><% } %><span class="sr-only">Notifications<%= unread ? ', ' + unread + ' unread' : '' %></span></a>
     <% if (views.length > 1) { %>
     <form method="post" action="/app/view" class="top-view">
-      <label class="sr-only" for="top-view">Workspace view</label>
+      <label class="sr-only" for="top-view">Dashboard view</label>
       <select id="top-view" name="view" class="autosubmit">
         <option value="all"<% if (!workspaceView) { %> selected<% } %>>All my roles</option>
         <% views.forEach(([k, label]) => { %><option value="<%= k %>"<% if (workspaceView === k) { %> selected<% } %>><%= label %> view</option><% }) %>

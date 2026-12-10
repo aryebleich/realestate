@@ -870,3 +870,16 @@ td.nowrap { white-space: nowrap; }
 .media-upload { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); display: grid; gap: .6rem; }
 .media-upload-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .6rem; align-items: end; }
 .media-upload .check { display: flex; gap: .45rem; align-items: center; }
+
+/* Dashboard lists on phones: compact cards (title row, then a 3-column grid of figures). */
+@media (max-width: 640px) {
+  .table.cards-compact tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: .55rem .6rem; padding: .85rem .8rem; }
+  .table.cards-compact td { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .1rem; padding: 0; min-width: 0; overflow-wrap: break-word; }
+  .table.cards-compact td > span:has(> .key-dot) { display: inline-flex; align-items: center; gap: .1rem; font-size: .84rem; max-width: 100%; }
+  .table.cards-compact .key-dot { flex: none; }
+  .table.cards-compact td::before { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
+  .table.cards-compact td.card-title { grid-column: 1 / -1; font-size: 1.02rem; }
+  .table.cards-compact td.card-title::before { content: none; }
+  .table.cards-compact td.card-wide { grid-column: 1 / -1; }
+  .table.cards-compact td.nowrap, .table.cards-compact td.nowrap > span { white-space: normal; }
+}

@@ -33,7 +33,7 @@
 <% if (owner) { %>
 <section class="panel mt"><h2>Owner</h2>
   <ul><% owner.props.forEach(p => { %><li><a href="/app/properties/<%= p.id %>"><%= p.name %></a></li><% }) %></ul>
-  <div class="quick"><a class="btn btn-small" href="/app/accounting/owner-statement">Owner statements</a><a class="btn btn-small btn-ghost" href="/app/dashboard">Dashboard</a><a class="btn btn-small btn-ghost" href="/app/reports">Reports</a></div>
+  <div class="quick"><a class="btn btn-small" href="/app/accounting/owner-statement">Owner statements</a><a class="btn btn-small btn-ghost" href="/app/dashboard">KPI dashboard</a><a class="btn btn-small btn-ghost" href="/app/reports">Reports</a></div>
 </section>
 <% } %>
 <% if (vendor) { %>

@@ -145,11 +145,11 @@ const agingTotal = cc.aging.d30 + cc.aging.d60 + cc.aging.d90 + cc.aging.over90;
 <% if (cc.delinquents.length) { %>
 <section class="panel mt">
   <div class="app-head"><h2>Largest past-due balances</h2><a class="small" href="/app/accounting">All receivables →</a></div>
-  <div class="table-wrap"><table class="table responsive">
+  <div class="table-wrap"><table class="table responsive cards-compact">
     <thead><tr><th scope="col">Tenant</th><th scope="col">Property</th><th scope="col">Segment</th><th scope="col" class="num">Days late</th><th scope="col" class="num">Past due</th></tr></thead>
     <tbody><% cc.delinquents.forEach(d => { %><tr>
-      <td data-label="Tenant"><a href="/app/leases/<%= d.lease_id %>/ledger"><%= d.tenant %></a></td>
-      <td data-label="Property"><span><a href="/app/properties/<%= d.property_id %>"><%= d.property_name %></a> <span class="muted small">· Unit <%= d.unit_number %><%= d.state ? ' · ' + d.state : '' %></span></span></td>
+      <td data-label="Tenant" class="card-title"><a href="/app/leases/<%= d.lease_id %>/ledger"><%= d.tenant %></a></td>
+      <td data-label="Property" class="card-wide"><span><a href="/app/properties/<%= d.property_id %>"><%= d.property_name %></a> <span class="muted small">· Unit <%= d.unit_number %><%= d.state ? ' · ' + d.state : '' %></span></span></td>
       <td data-label="Segment" class="nowrap"><span><span class="key-dot key-<%= d.segment === 'residential' ? 'res' : 'com' %>" aria-hidden="true"></span><%= segName[d.segment] %></span></td>
       <td class="num" data-label="Days late"><%= d.days_late %></td>
       <td class="num nowrap" data-label="Past due"><strong><%= money0(d.past_due_cents) %></strong></td></tr><% }) %></tbody>
@@ -165,10 +165,10 @@ const agingTotal = cc.aging.d30 + cc.aging.d60 + cc.aging.d90 + cc.aging.over90;
     </span>
   </div>
   <% if (cc.properties.rows.length) { %>
-  <div class="table-wrap"><table class="table responsive">
+  <div class="table-wrap"><table class="table responsive cards-compact">
     <thead><tr><th scope="col">Property</th><th scope="col">Location</th><th scope="col">Segment</th><th scope="col" class="num">Units</th><th scope="col" class="num">Occupancy</th><th scope="col" class="num">Rent a month</th><th scope="col" class="num">Past due</th><th scope="col" class="num">Open work</th><th scope="col" class="num">Ending in 90 days</th></tr></thead>
     <tbody><% cc.properties.rows.forEach(p => { %><tr>
-      <td data-label="Property"><a href="/app/properties/<%= p.id %>"><strong><%= p.name %></strong></a></td>
+      <td data-label="Property" class="card-title"><a href="/app/properties/<%= p.id %>"><strong><%= p.name %></strong></a></td>
       <td data-label="Location"><%= [p.city, p.state].filter(Boolean).join(', ') || '—' %></td>
       <td data-label="Segment" class="nowrap"><span><% if (p.segment !== 'mixed') { %><span class="key-dot key-<%= p.segment === 'residential' ? 'res' : 'com' %>" aria-hidden="true"></span><% } %><%= segName[p.segment] %></span></td>
       <td class="num" data-label="Units"><%= p.units %></td>

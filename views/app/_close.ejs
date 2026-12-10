@@ -1,7 +1,7 @@
   </div>
 </div>
-<nav class="app-tabbar" aria-label="Workspace shortcuts">
-  <a href="/app" class="<%= path === '/app' ? 'active' : '' %>"><span aria-hidden="true">◎</span>Overview</a>
+<nav class="app-tabbar" aria-label="Dashboard shortcuts">
+  <a href="/app" class="<%= path === '/app' ? 'active' : '' %>"><span aria-hidden="true">◎</span>Dashboard</a>
   <% if (typeof hubs !== 'undefined' && hubs.some(([h]) => h === '/app/portal') && !(ax.isAdmin || ax.roles.has('property_manager'))) { %>
     <a href="/app/portal" class="<%= path === '/app/portal' ? 'active' : '' %>"><span aria-hidden="true">☰</span>Portal</a>
   <% } %>

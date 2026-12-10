@@ -4,7 +4,7 @@
     <%- include('partials/auth-tabs', { active: 'signup', next }) %>
     <div>
       <h1>Create your account</h1>
-      <p class="muted">Save searches, list properties and open your workspace.</p>
+      <p class="muted">Save searches, list properties and open your dashboard.</p>
     </div>
     <% if (errors.length) { %><div class="alert alert-error" role="alert"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
     <%- include('partials/google-button', { next }) %>
