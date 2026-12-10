@@ -167,10 +167,17 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 
   const id = (v) => (/^\d{1,15}$/.test(v) ? Number(v) : null);
 
-  function refOptions(ax, field) {
+  // keep: the value already saved, offered even when that account has since been turned off.
+  function refOptions(ax, field, keep = null) {
     if (field.type !== 'ref' || field.ref === 'users') return [];
     const def = R.getDef(field.ref);
-    return R.list(ax, field.ref, { per_page: 100 }).data.map((row) => ({ id: row.id, label: refLabel(def, row) }));
+    // The chart can be longer than one page; anyone who may read one account may read them all.
+    const rows = field.ref === 'gl_accounts'
+      ? (R.list(ax, 'gl_accounts', { per_page: 1 }).total ? store.db.prepare('SELECT * FROM gl_accounts ORDER BY code').all() : [])
+      : R.list(ax, field.ref, { per_page: 100 }).data;
+    return rows
+      .filter((row) => field.ref !== 'gl_accounts' || row.active || row.id === keep)
+      .map((row) => ({ id: row.id, label: refLabel(def, row) }));
   }
 
   function renderForm(req, res, def, { row = null, values = {}, errors = [], status = 200 }) {
@@ -178,7 +185,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.status(status).render('app/form', {
       title: row ? `Edit ${def.title(row)}` : `New ${def.singular.toLowerCase()}`,
       def, row, fields, values, errors, cfRows: CF.rowsFor(def.name, row ? row.id : null, { showPrivate: R.seesPrivate(req.ax, def) }),
-      options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
+      options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x, row ? row[x.name] : null)])),
       mediaForm: def.name === 'work_orders' && !row ? { accept: WM.ACCEPT, perUpload: WM.PER_UPLOAD, videoMb: Math.round(WM.VIDEO_MAX / 1048576), photoMb: Math.round(WM.PHOTO_MAX / 1048576) } : null,
     });
   }
@@ -304,7 +311,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       title: def.title(row),
       def, row: R.present(req.ax, def.name, row), editable, errors, cfRows: CF.rowsFor(def.name, row.id, { showPrivate: R.seesPrivate(req.ax, def) }),
       values: values || Object.fromEntries(editable.map((x) => [x.name, formValue(x, row[x.name])])),
-      options: Object.fromEntries(editable.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x)])),
+      options: Object.fromEntries(editable.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x, row[x.name])])),
       canDelete: def.canDelete(req.ax, row),
       children,
       saved: req.query.saved === '1',
@@ -416,7 +423,7 @@ function canCreateSomething(ax, name) {
   if (['properties', 'owners', 'residents', 'vendors'].includes(name)) return ax.roles.has('property_manager');
   if (name === 'work_orders') return ax.roles.has('property_manager') || ax.roles.has('resident');
   if (name === 'applications') return false; // applicants use the public form
-  if (name === 'gl_accounts') return false;
+  if (name === 'gl_accounts') return require('../lib/chart').canManage(ax);
   if (name === 'insurance_policies') return ax.roles.has('property_manager') || ax.roles.has('resident');
   if (name === 'bills' || name === 'bids') return ax.roles.has('property_manager') || ax.roles.has('vendor');
   return ax.roles.has('property_manager');

@@ -1,0 +1,73 @@
+<%- include('../app/_open') %>
+<h1>Chart of accounts</h1>
+<form class="inline-search" method="get">
+  <label class="small">Balances as of <input type="date" name="as_of" value="<%= asOf %>"></label>
+  <label class="check small"><input type="checkbox" name="inactive" value="1" <%= showOff ? 'checked' : '' %>> Show turned-off accounts<% if (inactiveCount) { %> (<%= inactiveCount %>)<% } %></label>
+  <button class="btn btn-small">Show</button>
+  <a class="btn btn-small btn-ghost" href="?format=csv">Download CSV</a>
+</form>
+<p class="muted small">Accounts are shared by every property. Balances are <%= allProps ? 'for all properties' : 'for the properties you manage' %>; a parent account's total includes its sub-accounts. Built-in accounts are the ones the ledger posts to: they can be renamed and renumbered but not turned off.</p>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<% groups.forEach(g => { %>
+<section class="panel mt">
+  <div class="app-head"><h2><%= g.label %></h2><span class="nowrap"><strong><%= g.total_cents < 0 ? '−' + usd(-g.total_cents) : usd(g.total_cents) %></strong></span></div>
+  <% if (!g.rows.length) { %><p class="muted small">No accounts.</p><% } else { %>
+  <div class="table-wrap"><table class="table coa-table">
+    <thead><tr><th scope="col">Account</th><th scope="col" class="num">Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody><% g.rows.forEach(a => { %>
+      <tr class="<%= a.active ? '' : 'muted' %>">
+        <td class="coa-name coa-d<%= Math.min(a.depth, 3) %>">
+          <a href="/app/gl_accounts/<%= a.id %>"><span class="coa-code"><%= a.code %></span> <%= a.name %></a>
+          <% if (a.system_key) { %><span class="pill tone-neutral">Built-in</span><% } %>
+          <% if (a.is_maintenance) { %><span class="pill tone-muted">Maintenance</span><% } %>
+          <% if (!a.active) { %><span class="pill tone-warn">Off</span><% } %>
+          <% if (a.description) { %><div class="muted small"><%= a.description %></div><% } %>
+        </td>
+        <td class="num nowrap">
+          <%= a.total_cents < 0 ? '−' + usd(-a.total_cents) : usd(a.total_cents) %>
+          <% if (a.children && a.balance_cents !== a.total_cents) { %><div class="muted small">own <%= a.balance_cents < 0 ? '−' + usd(-a.balance_cents) : usd(a.balance_cents) %></div><% } %>
+        </td>
+        <td class="nowrap coa-actions coa-d<%= Math.min(a.depth, 3) %>"><% if (canManage) { %>
+          <a class="link" href="/app/gl_accounts/<%= a.id %>">Edit</a>
+          <% if (!a.system_key) { %>
+          <form class="inline-form" method="post" action="/app/accounting/chart/<%= a.id %>/active"><input type="hidden" name="active" value="<%= a.active ? '0' : '1' %>"><button class="link" type="submit"><%= a.active ? 'Turn off' : 'Turn on' %></button></form>
+          <% if (!a.lines && !a.children) { %><form class="inline-form confirm" method="post" action="/app/accounting/chart/<%= a.id %>/delete" data-confirm="Delete <%= a.code %> <%= a.name %>? Only accounts that were never used can be deleted."><button class="link danger" type="submit">Delete</button></form><% } %>
+          <% } %>
+        <% } %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<% }) %>
+
+<% if (canManage) { %>
+<div class="detail-grid mt">
+<section class="panel" id="add">
+  <h2>Add an account</h2>
+  <p class="muted small">Codes are 3 to 6 digits and start with the type's number: 1 assets, 2 liabilities, 3 equity, 4 income, 5 to 9 expenses. A sub-account sits under a parent of the same type (up to 3 levels).</p>
+  <form class="form" method="post" action="/app/accounting/chart">
+    <label>Code<input name="code" inputmode="numeric" pattern="\d{3,6}" maxlength="6" required value="<%= form.code || '' %>"></label>
+    <label>Name<input name="name" maxlength="120" required value="<%= form.name || '' %>"></label>
+    <label>Type<select name="type" required><% types.forEach(t => { %><option value="<%= t %>" <%= form.type === t ? 'selected' : '' %>><%= typeLabel[t] %></option><% }) %></select></label>
+    <label>Parent account <span class="muted small">(optional)</span><select name="parent_id"><option value="">None (top level)</option>
+      <% types.forEach(t => { const ps = parents.filter(p => p.type === t); if (ps.length) { %><optgroup label="<%= typeLabel[t] %>"><% ps.forEach(p => { %><option value="<%= p.id %>" <%= String(form.parent_id) === String(p.id) ? 'selected' : '' %>><%= p.code %> <%= p.name %></option><% }) %></optgroup><% } }) %>
+    </select></label>
+    <label>Description <span class="muted small">(optional)</span><input name="description" maxlength="300" value="<%= form.description || '' %>"></label>
+    <label class="check"><input type="checkbox" name="is_maintenance" value="1" <%= form.is_maintenance === '1' ? 'checked' : '' %>> Maintenance expense (counts in maintenance reports)</label>
+    <div class="form-actions"><button class="btn btn-small" type="submit">Add account</button></div>
+  </form>
+</section>
+<section class="panel" id="import">
+  <h2>Import from CSV</h2>
+  <p class="muted small">Columns: <code>code, name, type, parent_code, description, maintenance, active</code>. New codes are added; codes already in the chart get the new name, description, parent and flags (an account's type never changes). If any row has a problem, nothing is imported. Start from <a href="?format=csv">the current chart</a>.</p>
+  <form class="form" method="post" action="/app/accounting/chart/import" enctype="multipart/form-data">
+    <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+    <div class="form-actions"><button class="btn btn-small" type="submit">Import accounts</button></div>
+  </form>
+</section>
+</div>
+<% } %>
+<%- include('../app/_close') %>

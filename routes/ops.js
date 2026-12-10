@@ -19,6 +19,7 @@ const platform = require('../lib/platform');
 const aiTools = require('../lib/ai-tools');
 const ai = require('../lib/ai');
 const jobs = require('../lib/jobs');
+const chart = require('../lib/chart');
 
 const { db } = store;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
@@ -357,6 +358,75 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!c || !R.manages(req.ax, c.property_id, 'accounting')) return next();
     accounting.voidContribution(c.id, req.ax.userId);
     contribBack(res, c.owner_id, /^\d{4}-\d{2}$/.test(req.body.period || '') ? req.body.period : c.received_on.slice(0, 7));
+  }));
+
+  // Chart of accounts: tree with balances, add, turn off and on, delete unused, CSV export and import.
+  const chartBack = (res, q = '') => res.redirect(303, `/app/accounting/chart${q ? `?${q}` : ''}`);
+  const chartMsg = (k, v) => `${k}=${encodeURIComponent(String(v).slice(0, 1500))}`;
+  r.get('/accounting/chart', (req, res, next) => {
+    if (!chart.canView(req.ax)) return next('route');
+    if (req.query.format === 'csv') {
+      return res.type('text/csv').set('Content-Disposition', 'attachment; filename="chart-of-accounts.csv"').send(chart.toCsv());
+    }
+    const asOf = /^\d{4}-\d{2}-\d{2}$/.test(req.query.as_of || '') ? req.query.as_of : accounting.today();
+    const showOff = req.query.inactive === '1';
+    const propertyIds = req.ax.isAdmin ? null : reports.propertyIdsFor(req.ax);
+    const groups = chart.grouped({ propertyIds, asOf, includeInactive: true })
+      .map((g) => ({ ...g, rows: showOff ? g.rows : g.rows.filter((a) => a.active) }));
+    const inactiveCount = db.prepare('SELECT COUNT(*) AS n FROM gl_accounts WHERE active = 0').get().n;
+    res.render('ops/chart', {
+      title: 'Chart of accounts', groups, asOf, showOff, inactiveCount, canManage: chart.canManage(req.ax), allProps: !propertyIds,
+      parents: db.prepare('SELECT id, code, name, type FROM gl_accounts WHERE active = 1 ORDER BY code').all(),
+      types: chart.TYPES, typeLabel: chart.TYPE_LABEL,
+      done: typeof req.query.done === 'string' ? req.query.done.slice(0, 300) : '',
+      error: typeof req.query.error === 'string' ? req.query.error.slice(0, 1500) : '',
+      form: req.query.error && typeof req.query.f === 'string' ? (() => { try { return JSON.parse(req.query.f); } catch { return {}; } })() : {},
+    });
+  });
+  const manageChart = (req, res, next) => {
+    if (chart.canManage(req.ax)) return next();
+    if (!chart.canView(req.ax)) return next('route');
+    fail(req, res, Object.assign(new Error('Only admins and accounting staff with access to all properties change the chart of accounts.'), { status: 403 }), '/app/accounting/chart');
+  };
+  r.post('/accounting/chart', manageChart, wrap((req, res) => {
+    const input = { code: String(req.body.code || '').trim(), name: String(req.body.name || '').trim(), type: String(req.body.type || ''), parent_id: String(req.body.parent_id || ''), description: String(req.body.description || '').trim(), is_maintenance: req.body.is_maintenance ? '1' : '0' };
+    try {
+      const a = R.create(req.ax, 'gl_accounts', input, { source: 'form' });
+      chartBack(res, chartMsg('done', `Added ${a.code} ${a.name}.`));
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      chartBack(res, `${chartMsg('error', err.message)}&f=${encodeURIComponent(JSON.stringify(input))}#add`);
+    }
+  }));
+  r.post('/accounting/chart/import', manageChart, upload.single('file'), wrap((req, res) => {
+    const text = req.file ? req.file.buffer.toString('utf8') : String(req.body.csv || '');
+    try {
+      const out = chart.importCsv(text, req.ax);
+      chartBack(res, chartMsg('done', `Import done: ${out.added} added, ${out.updated} updated, ${out.unchanged} unchanged.`));
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      chartBack(res, `${chartMsg('error', err.message)}#import`);
+    }
+  }));
+  r.post('/accounting/chart/:aid/active', manageChart, wrap((req, res, next) => {
+    const a = db.prepare('SELECT * FROM gl_accounts WHERE id = ?').get(id(req.params.aid));
+    if (!a) return next();
+    const on = req.body.active === '1';
+    try {
+      R.update(req.ax, 'gl_accounts', a.id, { active: on ? '1' : '0' }, { source: 'form' });
+      chartBack(res, chartMsg('done', `${a.code} ${a.name} is now ${on ? 'on' : 'off'}.`) + (on ? '' : '&inactive=1'));
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      chartBack(res, chartMsg('error', err.message));
+    }
+  }));
+  r.post('/accounting/chart/:aid/delete', manageChart, wrap((req, res, next) => {
+    const a = db.prepare('SELECT * FROM gl_accounts WHERE id = ?').get(id(req.params.aid));
+    if (!a) return next();
+    const why = chart.deleteBlocker(a);
+    if (why) return chartBack(res, chartMsg('error', `${a.code} ${a.name} cannot be deleted because ${why}.`));
+    R.remove(req.ax, 'gl_accounts', a.id);
+    chartBack(res, chartMsg('done', `Deleted ${a.code} ${a.name}.`));
   }));
   r.get('/accounting/1099', staffOnly, (req, res) => {
     const year = Number.parseInt(req.query.year, 10) || new Date().getUTCFullYear() - 1;
@@ -882,7 +952,7 @@ function hubsFor(ax) {
   const out = [];
   if (can('reports') || owner) out.push(['/app/dashboard', 'KPI dashboard']);
   if (ax.roles.has('resident') || owner || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
-  if (can('accounting')) out.push(['/app/accounting', 'Accounting']);
+  if (can('accounting')) out.push(['/app/accounting', 'Accounting'], ['/app/accounting/chart', 'Chart of accounts']);
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
   if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
   if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);

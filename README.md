@@ -168,6 +168,17 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - **Owner contributions** (Accounting → Owner statements, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
 - **Cash flow statement** (Accounting → Statements, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
 
+## Chart of accounts
+
+**Accounting → Chart of accounts** (`/app/accounting/chart`) lists every account by type with its balance as of a date (for all properties for admins, otherwise for the properties you manage). A parent account's total includes its sub-accounts.
+
+- **Add, rename, renumber:** codes are 3 to 6 digits and start with the type's number: 1 assets, 2 liabilities, 3 equity, 4 income, 5 to 9 expenses. An account's type never changes.
+- **Sub-accounts:** an account can sit under a parent of the same type, up to 3 levels deep.
+- **Turn off:** hides the account from pickers. Built-in accounts (the ones the ledger posts to) and accounts with a balance, a linked bank account or active sub-accounts cannot be turned off. Move a balance with a journal entry first.
+- **Delete:** only accounts that were never used (no ledger lines, bills, budget lines, bank accounts or sub-accounts).
+- **CSV:** download the chart, edit it, and import it back (`code, name, type, parent_code, description, maintenance, active`). New codes are added and existing codes updated; if any row has a problem, nothing is imported.
+- **Access:** admins and accounting staff with edit access to all properties change the chart; other staff with accounting access read it. Every change is in the account's change history.
+
 ## Certificates of insurance
 
 Commercial tenants and vendors must carry insurance; `/app/insurance` tracks it.

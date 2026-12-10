@@ -917,3 +917,23 @@ td.nowrap { white-space: nowrap; }
 .inline-search label.small input { width: 100%; min-width: 0; }
 .table.cash-flow th { text-align: left; }
 .detail-grid > * { min-width: 0; }
+
+/* Chart of accounts: sub-accounts indent under their parent. */
+.coa-table .coa-name a { font-weight: 600; }
+.coa-table .coa-code { font-variant-numeric: tabular-nums; color: var(--muted); margin-right: .2rem; }
+.coa-table .coa-name .pill { margin-left: .35rem; }
+.coa-table .coa-d1 { padding-left: 2rem; }
+.coa-table .coa-d2 { padding-left: 3.25rem; }
+.coa-table .coa-d3 { padding-left: 4.5rem; }
+.coa-table .coa-d1 a, .coa-table .coa-d2 a, .coa-table .coa-d3 a { font-weight: 500; }
+.coa-actions .inline-form { display: inline; margin-left: .6rem; }
+.inline-search label.check { align-self: end; padding-bottom: .55rem; }
+@media (max-width: 640px) {
+  .coa-table thead { display: none; }
+  .coa-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  .coa-table td { border: 0; padding: .1rem .25rem; min-width: 0; overflow-wrap: anywhere; }
+  .coa-table td.coa-actions { grid-column: 1 / -1; }
+  .coa-table td.coa-actions:empty { display: none; }
+  .coa-table td.coa-actions .inline-form:first-of-type, .coa-table td.coa-actions > a + .inline-form { margin-left: .9rem; }
+  .coa-table .coa-d1 { padding-left: 1rem; } .coa-table .coa-d2 { padding-left: 2rem; } .coa-table .coa-d3 { padding-left: 3rem; }
+}
