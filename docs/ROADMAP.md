@@ -118,7 +118,7 @@ The scheduled runs take the first unfinished item:
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
-10. 🟡 Audit history page (done); 100-property demo data, backups (next). Two-factor sign-in is skipped for now at the owner's request
+10. 🟡 Audit history page, 100-property demo data (done); backups (next). Two-factor sign-in is skipped for now at the owner's request
 11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
 12. Then the phases above, in order
 
@@ -156,7 +156,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 - ✅ New navigation (11 sections, favorites), top bar (global search, quick create, notifications, role switcher).
 - ⏸ Two-factor sign-in (authenticator app plus recovery codes): skipped for now at the owner's request.
 - ✅ Audit history: Settings → Change history for admins (filters, what changed, CSV, tamper check); each record's own history stays on its page.
-- ⬜ Demo seed: 100 properties.
+- ✅ Demo data: `npm run demo -- --yes` builds 100 properties (about 890 units) in an empty database; refuses on a database with properties.
 - ⬜ Nightly backups, data export, recovery plan.
 
 Behaviour changes in Phase 0:

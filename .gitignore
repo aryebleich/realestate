@@ -6,3 +6,4 @@ data/
 __pycache__/
 shots/
 VERSION
+demo-data/

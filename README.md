@@ -249,6 +249,19 @@ The edit form now groups the new fields into sections: Ownership & value, Mortga
 
 The properties list shows each property as a card with units leased, monthly rent and open repairs.
 
+## Demo data
+
+`npm run demo -- --yes` fills an **empty** database with a made-up portfolio for trying the platform, training staff or checking speed: 100 properties (apartments, single-family homes, commercial and mixed-use in 16 US cities), about 890 units and 830 tenants with leases, three months of rent and payments (most on time, some short, behind or late), late rent cases, about 30 owners, 25 contractors, repair requests, interested renters, monthly bills and to-dos. The books balance. Options: `--properties N` (1 to 1000) and `--seed S` (the same seed always builds the same data). All names are invented, emails use example.com and phone numbers 555.
+
+Use a separate data folder so it never touches real records; the command refuses to run when the database already has properties:
+
+```bash
+DATA_DIR=./demo-data npm run demo -- --yes
+DATA_DIR=./demo-data node --env-file=.env server.js
+```
+
+The records belong to the site's default owner account, which the command makes an admin. With 100 properties every workspace page answers in well under a second.
+
 ## Run on your computer
 
 ```bash
