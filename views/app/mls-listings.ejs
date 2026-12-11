@@ -1,5 +1,5 @@
 <%- include('_open') %>
-<div class="app-head"><h1>MLS listings</h1><a class="btn btn-ghost" href="/app/mls">Sync health</a></div>
+<div class="app-head"><h1>MLS listings</h1><a class="btn btn-ghost" href="/app/mls">MLS connection</a></div>
 <form class="inline-search" method="get">
   <input name="q" placeholder="Address, ZIP or MLS #" value="<%= criteria.q %>" aria-label="Search">
   <select name="status" aria-label="Status"><option value="">Any status</option><% statusOptions.forEach(s => { %><option value="<%= s %>" <%= criteria.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %></select>

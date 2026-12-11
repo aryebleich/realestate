@@ -87,6 +87,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       hubs: res.locals.hubs, resources: res.locals.nav.flatMap(([, names]) => names.map((n) => [n, R.getDef(n).label])),
       mls: res.locals.mlsNav, view, path: req.baseUrl + req.path,
     }), (req.baseUrl + req.path).replace(/\/$/, '') || '/app');
+    res.locals.plainNav = { label: nav.plainLabel, hint: nav.plainHint, one: nav.plainOne, many: nav.plainMany };
     res.locals.favorites = nav.favorites(req.ax.userId);
     res.locals.currentUrl = req.originalUrl.slice(0, 300);
     res.locals.isFav = res.locals.favorites.some((f) => f.href === req.originalUrl);
@@ -127,7 +128,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (!canFields(req.ax)) return next();
     const resource = CF.supports(req.query.type) ? req.query.type : 'properties';
     res.render('app/custom-fields', {
-      title: 'Custom fields', CF, resource, defs: CF.defsFor(resource, { archived: true }).map((d) => ({ ...d, used: CF.usage(d.id) })),
+      title: 'Extra fields', CF, resource, defs: CF.defsFor(resource, { archived: true }).map((d) => ({ ...d, used: CF.usage(d.id) })),
       label: (n) => R.getDef(n).label, saved: req.query.saved === '1', error: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '',
     });
   });
@@ -184,7 +185,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   function renderForm(req, res, def, { row = null, values = {}, errors = [], status = 200 }) {
     const fields = R.writableFields(req.ax, def, row);
     res.status(status).render('app/form', {
-      title: row ? `Edit ${def.title(row)}` : `New ${def.singular.toLowerCase()}`,
+      title: row ? `Edit ${def.title(row)}` : `New ${nav.plainOne(def.name, def.singular.toLowerCase())}`,
       def, row, fields, values, errors, cfRows: CF.rowsFor(def.name, row ? row.id : null, { showPrivate: R.seesPrivate(req.ax, def) }),
       options: Object.fromEntries(fields.filter((x) => x.type === 'ref').map((x) => [x.name, refOptions(req.ax, x, row ? row[x.name] : null)])),
       mediaForm: def.name === 'work_orders' && !row ? { accept: WM.ACCEPT, perUpload: WM.PER_UPLOAD, videoMb: Math.round(WM.VIDEO_MAX / 1048576), photoMb: Math.round(WM.PHOTO_MAX / 1048576) } : null,

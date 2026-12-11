@@ -1,5 +1,6 @@
 <%- include('../app/_open') %>
-<h1>Financial statements</h1>
+<h1>Profit &amp; loss and cash flow</h1>
+<p class="muted">Income, spending and cash for the properties and dates you choose (financial statements).</p>
 <form class="inline-search" method="get">
   <select name="property_id" aria-label="Property"><option value="">All my properties</option><% props.forEach(p => { %><option value="<%= p.id %>" <%= pick === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
   <label class="small">From <input type="date" name="from" value="<%= from %>"></label><label class="small">To <input type="date" name="to" value="<%= to %>"></label>

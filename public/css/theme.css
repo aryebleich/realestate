@@ -939,3 +939,8 @@ td.nowrap { white-space: nowrap; }
 }
 .plain-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .45rem; }
 .plain-list .inline-form { display: inline; margin-left: .5rem; }
+/* Menu page: a one-line explanation under each section and link, for people new to property management. */
+.menu-hint { margin: .15rem 0 .2rem; }
+.menu-links li { padding-bottom: .25rem; }
+.menu-links a { padding-bottom: .05rem; }
+.menu-link-hint { display: block; padding: 0 .2rem; font-size: .8rem; color: var(--muted); line-height: 1.35; }

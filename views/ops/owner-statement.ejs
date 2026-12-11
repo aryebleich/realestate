@@ -1,5 +1,6 @@
 <%- include('../app/_open') %>
-<h1>Owner statement</h1>
+<h1>Owner report</h1>
+<p class="muted">What each owner earned, what was spent and what was paid out for the month (owner statement).</p>
 <form class="inline-search" method="get">
   <select name="owner_id" aria-label="Owner"><% owners.forEach(o => { %><option value="<%= o.id %>" <%= o.id === ownerId ? 'selected' : '' %>><%= o.name %></option><% }) %></select>
   <input type="month" name="period" value="<%= period %>" aria-label="Month"><button class="btn btn-small">Show</button>

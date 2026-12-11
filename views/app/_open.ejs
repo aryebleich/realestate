@@ -11,11 +11,11 @@
       <% const fewItems = sideNav.reduce((a, s) => a + s.items.length, 0) <= 10; %>
       <% sideNav.forEach(s => { %>
         <% if (s.key === 'home' && s.items.length <= 4) { %>
-          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
+          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.hint) { %> title="<%= it.hint %>"<% } %><% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
         <% } else { %>
         <details class="side-section"<% if (s.open || fewItems) { %> open<% } %>>
-          <summary class="app-side-group"><span class="side-icon" aria-hidden="true"><%- include('../partials/icon', { name: s.icon }) %></span><%= s.label %></summary>
-          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
+          <summary class="app-side-group"<% if (s.hint) { %> title="<%= s.hint %>"<% } %>><span class="side-icon" aria-hidden="true"><%- include('../partials/icon', { name: s.icon }) %></span><%= s.label %></summary>
+          <% s.items.forEach(it => { %><a class="app-side-link <%= it.active ? 'active' : '' %>" href="<%= it.href %>"<% if (it.hint) { %> title="<%= it.hint %>"<% } %><% if (it.active) { %> aria-current="page"<% } %>><%= it.label %><% if (it.href === '/app/notifications' && unread) { %> <span class="pill pill-pending"><%= unread %></span><% } %></a><% }) %>
         </details>
         <% } %>
       <% }) %>

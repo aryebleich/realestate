@@ -1,5 +1,5 @@
 <%- include('_open') %>
-<div class="app-head"><h1>Market analytics</h1><a class="btn btn-ghost" href="/roi">ROI calculator</a></div>
+<div class="app-head"><h1>Local market trends</h1><a class="btn btn-ghost" href="/roi">ROI calculator</a></div>
 <form class="inline-search" method="get">
   <select name="city" aria-label="City"><option value="">All cities</option><% cities.forEach(c => { %><option <%= q.city.toLowerCase() === c.toLowerCase() ? 'selected' : '' %>><%= c %></option><% }) %></select>
   <input name="postal_code" placeholder="ZIP" value="<%= q.postal_code %>" aria-label="ZIP code" size="7">

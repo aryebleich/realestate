@@ -25,7 +25,8 @@
 <% sideNav.forEach(s => { %>
   <section class="panel">
     <h2 class="menu-head"><span class="side-icon" aria-hidden="true"><%- include('../partials/icon', { name: s.icon }) %></span><%= s.label %></h2>
-    <ul class="menu-links"><% s.items.forEach(it => { %><li><a href="<%= it.href %>"><%= it.label %></a></li><% }) %></ul>
+    <% if (s.hint) { %><p class="muted small menu-hint"><%= s.hint %></p><% } %>
+    <ul class="menu-links"><% s.items.forEach(it => { %><li><a href="<%= it.href %>"><%= it.label %></a><% if (it.hint) { %><span class="menu-link-hint"><%= it.hint %></span><% } %></li><% }) %></ul>
   </section>
 <% }) %>
 </div>

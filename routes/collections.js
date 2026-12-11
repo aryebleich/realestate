@@ -38,7 +38,7 @@ module.exports = function collectionsRouter() {
       min_days: [0, 30, 60, 90].includes(Number(req.query.min_days)) ? Number(req.query.min_days) : 0,
     };
     const reg = C.register(req.ax, f);
-    res.render('collections/index', { title: 'Collections', reg, f, C, error: msg(req.query.error), canManageAny: reg.props.some((p) => C.canManage(req.ax, p.id)), canManage: (pid) => C.canManage(req.ax, pid) });
+    res.render('collections/index', { title: 'Late rent', reg, f, C, error: msg(req.query.error), canManageAny: reg.props.some((p) => C.canManage(req.ax, p.id)), canManage: (pid) => C.canManage(req.ax, pid) });
   });
 
   r.post('/collections', (req, res, next) => {
@@ -57,7 +57,7 @@ module.exports = function collectionsRouter() {
     const d = C.detail(id(req.params.id));
     if (!d || !C.canView(req.ax, d.kase.property_id)) return next();
     res.render('collections/case', {
-      title: `Collections · ${d.lease.property_name} unit ${d.lease.unit_number}`, d, C,
+      title: `Late rent · ${d.lease.property_name} unit ${d.lease.unit_number}`, d, C,
       canManage: C.canManage(req.ax, d.kase.property_id), today: C.today(),
       saved: req.query.saved === '1', error: msg(req.query.error),
     });

@@ -1,17 +1,23 @@
 <%- include('_open') %>
-<% const grp = ((typeof nav !== 'undefined' ? nav : []).find(([g, ns]) => ns.includes(def.name)) || [])[0];
+<% const listHref = '/app/' + def.name;
+   const grp = ((typeof sideNav !== 'undefined' ? sideNav : []).find((s) => s.items.some((it) => it.href === listHref)) || {}).label;
+   const plainName = typeof plainNav !== 'undefined' ? plainNav.label(listHref, def.label) : def.label;
+   const plainHint = typeof plainNav !== 'undefined' ? plainNav.hint(listHref) : '';
+   const one = typeof plainNav !== 'undefined' ? plainNav.one(def.name, def.singular.toLowerCase()) : def.singular.toLowerCase();
+   const many = typeof plainNav !== 'undefined' ? plainNav.many(def.name, def.label.toLowerCase()) : def.label.toLowerCase();
    const enumF = def.fields.filter(f => f.type === 'enum').slice(0, 1);
    const filtered = Boolean(query.q) || def.fields.some(f => ['enum', 'ref'].includes(f.type) && query[f.name]); %>
 <header class="page-header">
   <div>
     <% if (grp) { %><p class="page-kicker"><%= grp %></p><% } %>
-    <h1><%= def.label %></h1>
-    <p class="muted"><%= total.toLocaleString('en-US') %> <%= total === 1 ? def.singular.toLowerCase() : def.label.toLowerCase() %><%= filtered ? ' match your filters' : '' %></p>
+    <h1><%= plainName %></h1>
+    <% if (plainHint) { %><p class="muted"><%= plainHint %></p><% } %>
+    <p class="muted small"><%= total.toLocaleString('en-US') %> <%= total === 1 ? one : many %><%= filtered ? ' match your filters' : '' %></p>
   </div>
-  <% if (canCreate) { %><div class="page-actions"><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= def.singular.toLowerCase() %></a></div><% } %>
+  <% if (canCreate) { %><div class="page-actions"><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= one %></a></div><% } %>
 </header>
 <form class="toolbar" method="get" role="search">
-  <label class="search-field"><%- include('../partials/icon', { name: 'search' }) %><input name="q" placeholder="Search <%= def.label.toLowerCase() %>" value="<%= query.q || '' %>" aria-label="Search <%= def.label.toLowerCase() %>"></label>
+  <label class="search-field"><%- include('../partials/icon', { name: 'search' }) %><input name="q" placeholder="Search <%= many %>" value="<%= query.q || '' %>" aria-label="Search <%= many %>"></label>
   <% enumF.forEach(f => { %>
     <select name="<%= f.name %>" aria-label="<%= f.label %>" class="autosubmit">
       <option value="">Any <%= f.label %></option>
@@ -57,10 +63,10 @@
   <div class="empty-state panel">
     <span class="stat-icon"><%- include('../partials/icon', { name: filtered ? 'search' : 'plus' }) %></span>
     <% if (filtered) { %>
-      <h2>No matches</h2><p class="muted">No <%= def.label.toLowerCase() %> match these filters.</p><a class="btn btn-ghost btn-small" href="/app/<%= def.name %>">Clear filters</a>
+      <h2>No matches</h2><p class="muted">No <%= many %> match these filters.</p><a class="btn btn-ghost btn-small" href="/app/<%= def.name %>">Clear filters</a>
     <% } else { %>
-      <h2>No <%= def.label.toLowerCase() %> yet</h2><p class="muted"><%= canCreate ? 'Add the first one to get started.' : 'Nothing has been shared with you here yet.' %></p>
-      <% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new">New <%= def.singular.toLowerCase() %></a><% } %>
+      <h2>No <%= many %> yet</h2><p class="muted"><%= canCreate ? 'Add the first one to get started.' : 'Nothing has been shared with you here yet.' %></p>
+      <% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new">New <%= one %></a><% } %>
     <% } %>
   </div>
 <% } %>

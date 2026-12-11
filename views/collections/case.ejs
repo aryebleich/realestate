@@ -7,7 +7,7 @@ const IST = { paid: ['Paid', 'pill-active'], partial: ['Partly paid', 'pill-pend
 const active = d.plans.find(p => p.plan.status === 'active');
 const isOpen = k.status === 'open';
 %>
-<p class="small"><a href="/app/collections">← Collections</a></p>
+<p class="small"><a href="/app/collections">← Late rent</a></p>
 <header class="page-header">
   <div>
     <p class="page-kicker"><%= l.property_name %> · Unit <%= l.unit_number %></p>

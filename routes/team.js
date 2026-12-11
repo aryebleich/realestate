@@ -17,7 +17,7 @@ module.exports = function teamRouter() {
     const team = staff.listTeam();
     const onTeam = new Set(team.map((m) => m.id));
     res.status(status).render('app/team', {
-      title: 'Team & roles', team, roles: staff.listRoles(), sections: ROLES.SECTIONS, levels: ROLES.LEVELS,
+      title: 'Staff & permissions', team, roles: staff.listRoles(), sections: ROLES.SECTIONS, levels: ROLES.LEVELS,
       candidates: db.prepare("SELECT id, display_name, email FROM users WHERE role != 'admin' ORDER BY display_name").all().filter((u) => !onTeam.has(u.id)),
       errors, editing, values, saved: req.query.saved === '1',
     });

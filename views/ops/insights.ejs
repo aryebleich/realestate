@@ -1,6 +1,6 @@
 <%- include('../app/_open') %>
 <% const kinds = [['', 'All'], ['data_quality', 'Data quality'], ['billing_anomaly', 'Billing'], ['compliance', 'Compliance'], ['regulatory', 'Local rules'], ['insurance', 'Insurance'], ['delinquency_risk', 'Delinquency'], ['renewal_risk', 'Renewal']]; %>
-<div class="app-head"><h1>Insights</h1><% if (ax.isAdmin || ax.roles.has('property_manager')) { %><form method="post" action="/app/insights/scan"><button class="btn btn-small">Scan now</button></form><% } %></div>
+<div class="app-head"><h1>Suggestions</h1><% if (ax.isAdmin || ax.roles.has('property_manager')) { %><form method="post" action="/app/insights/scan"><button class="btn btn-small">Scan now</button></form><% } %></div>
 <% if (done) { %><div class="alert alert-success"><%= done %></div><% } %>
 <p class="muted small">Checks run every day<%= lastScan ? `; last ${lastScan.status} at ${lastScan.finished_at || lastScan.started_at} UTC` : '' %>. Each flag is a prompt for a person to look, with the reason shown. Risk scores never change charges or decisions by themselves.</p>
 <nav class="tabs-inline"><% kinds.forEach(([k, l]) => { %><a href="/app/insights<%= k ? '?kind=' + k : '' %>" class="<%= kind === k ? 'active' : '' %>"><%= l %></a><% }) %></nav>

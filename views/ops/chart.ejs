@@ -1,5 +1,6 @@
 <%- include('../app/_open') %>
-<h1>Chart of accounts</h1>
+<h1>Money categories</h1>
+<p class="muted">The categories every dollar of income and spending is sorted into. Accountants call this the <strong>chart of accounts</strong>.</p>
 <form class="inline-search" method="get">
   <label class="small">Balances as of <input type="date" name="as_of" value="<%= asOf %>"></label>
   <label class="check small"><input type="checkbox" name="inactive" value="1" <%= showOff ? 'checked' : '' %>> Show turned-off accounts<% if (inactiveCount) { %> (<%= inactiveCount %>)<% } %></label>

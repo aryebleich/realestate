@@ -142,7 +142,7 @@ test('balances roll up to parents; the page groups by type; CSV round trip', asy
   // The menu links to the chart page and keeps the plain list.
   const app = (await a('/app')).text;
   assert.match(app, /href="\/app\/accounting\/chart"/);
-  assert.match(app, /href="\/app\/gl_accounts"[^>]*>Account list</);
+  assert.match(app, /href="\/app\/gl_accounts"[^>]*>Money categories list</);
 });
 
 test('CSV import adds and updates accounts, and applies all rows or none', async () => {

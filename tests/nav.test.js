@@ -37,7 +37,7 @@ test.after(() => srv.close());
 test('the sidebar has the 11 sections and keeps every link the person had', async () => {
   const page = await client(srv.base, admin.token)('/app');
   assert.equal(page.status, 200);
-  for (const label of ['Properties', 'Leasing', 'Tenants', 'Maintenance', 'Accounting', 'Compliance', 'Marketing', 'Reports', 'Communication', 'Settings']) {
+  for (const label of ['Properties', 'Finding tenants', 'Tenants', 'Repairs &amp; upkeep', 'Money', 'Rules &amp; insurance', 'Advertising', 'Reports', 'Messages', 'Settings']) {
     assert.match(page.text, new RegExp(`</span>${label}</summary>`), `${label} section`);
   }
   assert.equal(nav.SECTIONS.length, 11);
@@ -136,4 +136,23 @@ test('people with several roles switch views; the view only changes the menu', a
   await go('/app/view', { method: 'POST', form: { view: 'all' } });
   assert.equal(nav.currentView(R.accessFor(both.user)), null);
   assert.equal((await go('/app')).status, 200);
+});
+
+test('every menu page has a plain-language name and a one-line explanation', async () => {
+  const sections = nav.build({ hubs: hubsFor(adm), resources: [], mls: { staff: true, market: true } });
+  for (const s of sections) {
+    assert.ok(s.hint, `${s.label} section explains itself`);
+    for (const it of s.items) assert.ok(nav.plainHint(it.href), `${it.href} has an explanation`);
+  }
+  for (const def of nav.SECTIONS.flatMap(([, , , entries]) => entries)) {
+    const href = def.startsWith('/app') ? def : `/app/${def}`;
+    assert.ok(nav.PLAIN[href], `${href} has a plain name`);
+  }
+  const page = (await client(srv.base, admin.token)('/app/menu')).text;
+  assert.match(page, /Late rent|Money overview/);
+  assert.match(page, /Repair requests/);
+  assert.match(page, /menu-link-hint/);
+  for (const jargon of ['>KPI dashboard<', '>Bills (payables)<', '>Prospects (guest cards)<', '>Make-ready tasks<', '>Workflow rules<', '>Accounting home<']) {
+    assert.ok(!page.includes(jargon), `${jargon} is renamed`);
+  }
 });

@@ -43,7 +43,7 @@ module.exports = function mlsWorkspace({ mls, publicBaseUrl, adminEmails }) {
     }));
     const unconfigured = mls.feeds.length === 0;
     res.render('app/mls', {
-      title: 'MLS sync health', feeds, unconfigured, settings: mls,
+      title: 'MLS connection', feeds, unconfigured, settings: mls,
       outboxPending: mailer.pending(),
       accessToday: db.prepare("SELECT COUNT(*) AS n FROM mls_access_log WHERE at >= strftime('%Y-%m-%dT00:00:00Z','now')").get().n,
       notice: req.query.notice || '',
@@ -131,7 +131,7 @@ module.exports = function mlsWorkspace({ mls, publicBaseUrl, adminEmails }) {
     const sale = showComps ? analytics.comps({ ...subject, mode: 'sale' }) : null;
     const rent = showComps ? analytics.comps({ ...subject, mode: 'rent' }) : null;
     S.logAccess({ userId: req.user.id, ip: req.ip, channel: 'workspace', action: showComps ? 'comps' : 'market', count: m.sold_count + m.active_count });
-    res.render('app/mls-market', { title: 'Market analytics', q, m, sale, rent, query: req.query, cities: S.cities({ staff: true }) });
+    res.render('app/mls-market', { title: 'Local market trends', q, m, sale, rent, query: req.query, cities: S.cities({ staff: true }) });
   });
 
   return r;

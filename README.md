@@ -66,7 +66,7 @@ auto-deployed by GitHub Actions after the tests pass. See [DEPLOY.md](DEPLOY.md)
 
 ## Team & roles
 
-Admins manage staff under **Settings → Team & roles** (`/app/settings/team`).
+Admins manage staff under **Settings → Staff & permissions** (`/app/settings/team`).
 
 **Built-in roles:**
 
@@ -119,7 +119,7 @@ month's report is late (after the due day). Breakpoints are not prorated for par
 
 ## Navigation, search and favorites
 
-- **Sidebar:** 11 sections: Home, Properties, Leasing, Tenants, Maintenance, Accounting, Compliance, Marketing, Reports, Communication, Settings. It only shows what the person's role can open, and the section of the current page opens by itself.
+- **Sidebar:** 11 sections with plain-language names: Home, Properties, Finding tenants, Tenants, Repairs & upkeep, Money, Rules & insurance, Advertising, Reports, Messages, Settings. Every page in them has a beginner-friendly name (for example **Repair requests** for work orders, **Contractors** for vendors, **Late rent** for collections, **Money categories** for the chart of accounts) and a one-line explanation, shown on the Menu page and when you point at a link. The industry term stays in brackets in the explanation. Names live in one place, `PLAIN` in `lib/nav.js`; addresses never change. The sidebar only shows what the person's role can open, and the section of the current page opens by itself.
 - **Top bar** on every dashboard page:
   - **Search** (press `/` or Ctrl/Cmd+K): properties, units, leases (also by tenant name), residents, prospects, owners, vendors, work orders, bills, payments and more, only within what the person may see.
   - **+ New:** create any record the person's role allows.
@@ -130,7 +130,7 @@ month's report is late (after the due day). Breakpoints are not prorated for par
 
 ## Custom fields
 
-Admins (and staff with Settings: edit) add their own fields under **Settings → Custom fields** (`/app/settings/custom-fields`) for properties, units, leases, residents and vendors.
+Admins (and staff with Settings: edit) add their own fields under **Settings → Extra fields** (`/app/settings/custom-fields`) for properties, units, leases, residents and vendors.
 
 - **Types:** short text, long text, number, money, date, choice list, yes/no, link, email, phone. Up to 50 per record type.
 - **Options:** required on new records, private (only admins, owners and staff whose role covers that section), help text, order (up and down), archive and restore. Archiving hides a field but keeps its values. A field's key and type are fixed once created.
@@ -150,7 +150,7 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 
 ## HOA and association violations
 
-**Compliance → Violations** (`/app/violations`) tracks rule violations at associations and other properties.
+**Rules & insurance → HOA violations** (`/app/violations`) tracks rule violations at associations and other properties.
 
 - **Rules** (`/app/violations/rules`): the covenants violations are recorded against, with days to cure and a default fine. Admins add rules for every property; managers add rules for their properties.
 - **A case** names the property, the unit, and the account (the unit's current lease, which notices go to and fines post to), with where and when it was seen and a cure date (from the rule, or 14 days).
@@ -165,12 +165,12 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 
 ## Owner contributions and cash flow
 
-- **Owner contributions** (Accounting → Owner statements, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
-- **Cash flow statement** (Accounting → Statements, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
+- **Owner contributions** (Money → Owner reports, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
+- **Cash flow statement** (Money → Profit & loss and cash flow, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
 
 ## Collections and payment plans
 
-**Accounting → Collections** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
+**Money → Late rent** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
 
 - **Cases:** open a case on a past-due lease. Record calls, emails, texts, visits and notes, and promises to pay (amount and date). Set the stage (new, contacted, promise to pay, payment plan, demand notice, collection agency, legal), the next action and date, and who works it. Close a case with an outcome (paid in full, plan completed, settled, written off, other) and reopen it later.
 - **Payment plans:** cover what is past due (or every open charge) with an optional down payment and 1 to 36 weekly, every-two-weeks or monthly payments. Payments go to the oldest charges first, so ordinary payments count toward the plan. Each installment shows paid, partly paid, due or missed (after the grace days). Late fees are not added to rent on an active plan. A plan can be cancelled or marked defaulted, and it completes (and closes its case) when paid off.
@@ -181,7 +181,7 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 
 ## Chart of accounts
 
-**Accounting → Chart of accounts** (`/app/accounting/chart`) lists every account by type with its balance as of a date (for all properties for admins, otherwise for the properties you manage). A parent account's total includes its sub-accounts.
+**Money → Money categories** (`/app/accounting/chart`, the chart of accounts) lists every account by type with its balance as of a date (for all properties for admins, otherwise for the properties you manage). A parent account's total includes its sub-accounts.
 
 - **Add, rename, renumber:** codes are 3 to 6 digits and start with the type's number: 1 assets, 2 liabilities, 3 equity, 4 income, 5 to 9 expenses. An account's type never changes.
 - **Sub-accounts:** an account can sit under a parent of the same type, up to 3 levels deep.

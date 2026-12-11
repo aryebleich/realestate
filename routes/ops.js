@@ -70,7 +70,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!reports.canReport(req.ax)) return next('route');
     const k = reports.kpis(req.ax);
     res.render('ops/dashboard', {
-      title: 'KPI dashboard', k,
+      title: 'Key numbers', k,
       financeChart: { format: 'money', labels: k.finance.map((x) => x.month), series: [{ name: 'Income', values: k.finance.map((x) => x.income) }, { name: 'Expenses', values: k.finance.map((x) => x.expenses) }] },
       woChart: { format: 'count', labels: k.workOrders.map((x) => x.month), series: [{ name: 'Opened', values: k.workOrders.map((x) => x.opened) }, { name: 'Completed', values: k.workOrders.map((x) => x.completed) }] },
       insights: insights.list(reports.propertyIdsFor(req.ax), { isAdmin: req.ax.isAdmin }).slice(0, 8),
@@ -82,7 +82,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const ids = managedIds(req.ax);
     const ph = ids.map(() => '?').join(',') || 'NULL';
     res.render('ops/accounting', {
-      title: 'Accounting', aging: accounting.arAging({ propertyIds: ids }),
+      title: 'Money overview', aging: accounting.arAging({ propertyIds: ids }),
       bills: db.prepare(`SELECT b.*, p.name AS property_name, v.company_name FROM bills b JOIN properties p ON p.id = b.property_id LEFT JOIN vendors v ON v.id = b.vendor_id
         WHERE b.property_id IN (${ph}) AND b.status IN ('draft', 'pending_approval', 'approved') ORDER BY COALESCE(b.due_date, b.bill_date)`).all(...ids),
       banks: R.list(req.ax, 'bank_accounts', { per_page: 50 }).data,
@@ -278,7 +278,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
 
   r.get('/approvals', (req, res) => {
     const rows = workflows.pendingFor(req.ax).map((a) => ({ ...a, bill: a.entity_type === 'bill' ? accounting.getBill(a.entity_id) : null }));
-    res.render('ops/approvals', { title: 'Approvals', rows });
+    res.render('ops/approvals', { title: 'Waiting for approval', rows });
   });
   r.post('/approvals/:id', wrap((req, res, next) => {
     const out = workflows.decide(id(req.params.id), req.ax, req.body.decision === 'approve', req.body.note || '');
@@ -308,7 +308,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       return res.type('text/csv').set('Content-Disposition', `attachment; filename="cash-flow-${from}-to-${to}.csv"`).send(lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n'));
     }
     res.render('ops/statements', {
-      title: 'Financial statements', props: propsList(ids), pick, from, to, year, cash,
+      title: 'Profit & loss and cash flow', props: propsList(ids), pick, from, to, year, cash,
       income: accounting.incomeStatement({ propertyIds: sel, from, to }),
       trial: accounting.trialBalance({ propertyIds: sel, asOf: to }),
       budget: pick && ids.includes(pick) ? accounting.budgetVsActual(pick, year) : null,
@@ -375,7 +375,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       .map((g) => ({ ...g, rows: showOff ? g.rows : g.rows.filter((a) => a.active) }));
     const inactiveCount = db.prepare('SELECT COUNT(*) AS n FROM gl_accounts WHERE active = 0').get().n;
     res.render('ops/chart', {
-      title: 'Chart of accounts', groups, asOf, showOff, inactiveCount, canManage: chart.canManage(req.ax), allProps: !propertyIds,
+      title: 'Money categories', groups, asOf, showOff, inactiveCount, canManage: chart.canManage(req.ax), allProps: !propertyIds,
       parents: db.prepare('SELECT id, code, name, type FROM gl_accounts WHERE active = 1 ORDER BY code').all(),
       types: chart.TYPES, typeLabel: chart.TYPE_LABEL,
       done: typeof req.query.done === 'string' ? req.query.done.slice(0, 300) : '',
@@ -483,7 +483,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const ids = managedIds(req.ax);
     const ph = ids.map(() => '?').join(',') || 'NULL';
     res.render('ops/leasing', {
-      title: 'Leasing', funnel: leasing.funnel(ids, { days: Number(req.query.days) || 90 }), props: propsList(ids),
+      title: 'Applicants overview', funnel: leasing.funnel(ids, { days: Number(req.query.days) || 90 }), props: propsList(ids),
       apps: db.prepare(`SELECT a.*, p.name AS property_name, u.unit_number FROM applications a JOIN properties p ON p.id = a.property_id LEFT JOIN units u ON u.id = a.unit_id
         WHERE a.property_id IN (${ph}) AND a.status IN ('submitted', 'screening', 'review', 'approved') ORDER BY a.id DESC LIMIT 100`).all(...ids),
       tours: db.prepare(`SELECT pr.*, p.name AS property_name FROM prospects pr JOIN properties p ON p.id = pr.property_id WHERE pr.property_id IN (${ph}) AND pr.tour_at >= datetime('now', '-1 day') ORDER BY pr.tour_at LIMIT 50`).all(...ids),
@@ -535,7 +535,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
   r.get('/maintenance', staffOnly, (req, res) => {
     const ids = managedIds(req.ax);
     res.render('ops/maintenance', {
-      title: 'Maintenance', triage: maintenance.triageQueue(ids), board: maintenance.makeReadyBoard(ids), risk: maintenance.assetRisk(ids).slice(0, 15),
+      title: 'Repairs overview', triage: maintenance.triageQueue(ids), board: maintenance.makeReadyBoard(ids), risk: maintenance.assetRisk(ids).slice(0, 15),
       repeats: maintenance.repeatRepairs(ids), vendors: R.list(req.ax, 'vendors', { per_page: 100 }).data, done: req.query.done || '',
       pmDue: ids.length ? db.prepare(`SELECT s.*, p.name AS property_name FROM pm_schedules s JOIN properties p ON p.id = s.property_id WHERE s.active = 1 AND s.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY s.next_due_on LIMIT 20`).all(...ids) : [],
       anomalies: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: 'billing_anomaly' }),
@@ -635,7 +635,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const ids = managedIds(req.ax);
     const listings = req.ax.isAdmin ? db.prepare("SELECT id, title FROM listings ORDER BY id DESC LIMIT 200").all() : db.prepare('SELECT id, title FROM listings WHERE owner_id = ? ORDER BY id DESC LIMIT 200').all(req.ax.userId);
     res.render('ops/marketing', {
-      title: 'Marketing', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: req.query.feed || '',
+      title: 'Advertising overview', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: req.query.feed || '',
       chats: db.prepare(`SELECT c.*, l.title AS listing_title FROM chat_sessions c LEFT JOIN listings l ON l.id = c.listing_id ORDER BY c.last_at DESC LIMIT 20`).all()
         .filter((c) => req.ax.isAdmin || !c.prospect_id || R.get(req.ax, 'prospects', c.prospect_id)),
       units: ids.length ? db.prepare(`SELECT u.id, u.unit_number, p.name AS property_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY p.name, u.unit_number LIMIT 300`).all(...ids) : [],
@@ -662,7 +662,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     }
     const listings = req.ax.isAdmin ? db.prepare('SELECT id, title FROM listings ORDER BY id DESC LIMIT 200').all() : db.prepare('SELECT id, title FROM listings WHERE owner_id = ? ORDER BY id DESC LIMIT 200').all(req.ax.userId);
     res.render('ops/marketing', {
-      title: 'Marketing', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: '', chats: [],
+      title: 'Advertising overview', listings, feeds: req.ax.isAdmin ? db.prepare('SELECT * FROM ils_feeds ORDER BY id DESC').all() : [], newFeed: '', chats: [],
       units: ids.length ? db.prepare(`SELECT u.id, u.unit_number, p.name AS property_name FROM units u JOIN properties p ON p.id = u.property_id WHERE u.property_id IN (${ids.map(() => '?').join(',')}) ORDER BY p.name, u.unit_number LIMIT 300`).all(...ids) : [],
       result, check, pricing, publicBaseUrl,
     });
@@ -688,7 +688,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
 
   // --------------------------------------------------------------- Reports
   const renderReports = (req, res, extra = {}) => res.render('ops/reports', {
-    title: 'Reports', catalog: reports.catalog(req.ax), saved: reports.savedFor(req.ax.userId), result: null, definition: null, explanation: '', question: '', ...extra,
+    title: 'Report builder', catalog: reports.catalog(req.ax), saved: reports.savedFor(req.ax.userId), result: null, definition: null, explanation: '', question: '', ...extra,
   });
   r.get('/reports', (req, res, next) => {
     if (!reports.canReport(req.ax)) return next('route');
@@ -739,7 +739,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const allowed = new Set(ids);
     const filt = (rows) => (req.ax.isAdmin ? rows : rows.filter((x) => allowed.has(x.property_id)));
     res.render('ops/insights', {
-      title: 'Insights', items: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: req.query.kind || null }), kind: req.query.kind || '',
+      title: 'Suggestions', items: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: req.query.kind || null }), kind: req.query.kind || '',
       delinquency: isStaff(req.ax) ? filt(insights.delinquencyScores()).slice(0, 20) : [], churn: isStaff(req.ax) ? filt(insights.churnScores()).slice(0, 20) : [],
       lastScan: db.prepare("SELECT * FROM job_runs WHERE job = 'insights_scan' ORDER BY id DESC LIMIT 1").get(), done: req.query.done || '',
     });

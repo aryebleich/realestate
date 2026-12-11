@@ -40,7 +40,7 @@ module.exports = function violationsRouter() {
     const f = { status: ['open', 'overdue', 'hearing', 'closed', 'all'].includes(req.query.status) ? req.query.status : 'open', property_id: id(req.query.property_id) > 0 ? id(req.query.property_id) : '', q: String(req.query.q || '').slice(0, 80) };
     const reg = V.register(req.ax, { ...f, page: req.query.page });
     res.render('hoa/violations', {
-      title: 'Violations', reg, f, V,
+      title: 'HOA violations', reg, f, V,
       canCreate: reg.properties.some((p) => V.canManage(req.ax, p.id)), error: msg(req.query.error),
     });
   });
@@ -77,7 +77,7 @@ module.exports = function violationsRouter() {
     if (!V.canUseRegister(req.ax)) return next();
     const props = V.register(req.ax, { status: 'all' }).properties;
     res.render('hoa/rules', {
-      title: 'Association rules', rules: V.allRules(req.ax), props: props.filter((p) => V.canManage(req.ax, p.id)),
+      title: 'HOA rules', rules: V.allRules(req.ax), props: props.filter((p) => V.canManage(req.ax, p.id)),
       canEdit: (rule) => V.canEditRule(req.ax, rule.property_id), isAdmin: req.ax.isAdmin, usd: V.usd,
       saved: req.query.saved === '1', error: msg(req.query.error),
     });
