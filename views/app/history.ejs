@@ -1,0 +1,75 @@
+<%- include('_open') %>
+<%
+const when = (s) => s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC';
+const tone = { create: 'pill-active', update: 'tone-neutral', delete: 'pill-danger' };
+const csvHref = '?' + new URLSearchParams({ ...query, format: 'csv' });
+const verifyHref = '?' + new URLSearchParams({ ...query, verify: '1' });
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Settings</p>
+    <h1>Change history</h1>
+    <p class="muted">Every time someone adds, changes or deletes a money, lease, listing, collections or other tracked record, it is written here (the audit log). Entries cannot be edited or removed, and each one is chained to the one before, so tampering shows up.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-ghost btn-small" href="<%= csvHref %>">Download CSV</a><a class="btn btn-ghost btn-small" href="<%= verifyHref %>">Check for tampering</a></div>
+</header>
+<% if (check) { %>
+  <% if (check.ok) { %><div class="alert alert-success" role="status">All <%= check.checked.toLocaleString('en-US') %> entries check out: nothing was changed or removed.</div>
+  <% } else { %><div class="alert alert-error" role="alert">The chain breaks at entry #<%= check.brokenAt %> (after <%= check.checked.toLocaleString('en-US') %> good entries). Someone may have changed the database directly. Keep a backup of the database file and look into it.</div><% } %>
+<% } %>
+
+<div class="panel cc-filters">
+  <form class="cc-form" method="get" action="/app/settings/history">
+    <label class="sr-only" for="h-type">Record type</label>
+    <select id="h-type" name="type" class="autosubmit"><option value="">All record types</option>
+      <% types.forEach(t => { %><option value="<%= t.value %>"<% if (f.type === t.value) { %> selected<% } %>><%= t.label %> (<%= t.n.toLocaleString('en-US') %>)</option><% }) %>
+    </select>
+    <label class="sr-only" for="h-actor">Who</label>
+    <select id="h-actor" name="actor" class="autosubmit"><option value="">Anyone</option><option value="system"<% if (f.actor === 'system') { %> selected<% } %>>System (automatic)</option>
+      <% people.forEach(p => { %><option value="<%= p.id %>"<% if (f.actor === p.id) { %> selected<% } %>><%= p.display_name || p.email %></option><% }) %>
+    </select>
+    <label class="sr-only" for="h-action">Action</label>
+    <select id="h-action" name="action" class="autosubmit"><option value="">Added, changed or deleted</option>
+      <% H.ACTIONS.forEach(a => { %><option value="<%= a %>"<% if (f.action === a) { %> selected<% } %>><%= H.ACTION_LABEL[a] %></option><% }) %>
+    </select>
+    <label class="small">From<input type="date" name="from" value="<%= f.from %>"></label>
+    <label class="small">To<input type="date" name="to" value="<%= f.to %>"></label>
+    <label class="sr-only" for="h-id">Record number</label>
+    <input id="h-id" name="id" value="<%= f.id %>" placeholder="Record #" inputmode="numeric" class="h-id">
+    <label class="sr-only" for="h-q">Search</label>
+    <input id="h-q" type="search" name="q" value="<%= f.q %>" placeholder="Search values">
+    <button class="btn btn-small" type="submit">Apply</button>
+    <% if (Object.keys(query).length) { %><a class="btn btn-small btn-ghost" href="/app/settings/history">Clear</a><% } %>
+  </form>
+</div>
+
+<section class="panel mt">
+  <div class="app-head"><h2>Entries</h2><span class="muted small"><%= result.total.toLocaleString('en-US') %> <%= result.total === 1 ? 'entry' : 'entries' %><% if (result.pages > 1) { %> · page <%= result.page %> of <%= result.pages %><% } %></span></div>
+  <% if (!result.rows.length) { %><p class="muted"><%= Object.keys(query).length ? 'Nothing matches these filters.' : 'Nothing has been recorded yet.' %></p><% } %>
+  <ol class="history-list">
+  <% result.rows.forEach(r => { %>
+    <li class="history-item">
+      <div class="history-head">
+        <span class="pill <%= tone[r.action] %>"><%= r.action_label %></span>
+        <strong><%= r.type_label %></strong>
+        <% if (r.href) { %><a href="<%= r.href %>">#<%= r.entity_id %><%= r.name ? ' · ' + r.name : '' %></a><% } else { %><span>#<%= r.entity_id %><%= r.name ? ' · ' + r.name : '' %></span><% } %>
+      </div>
+      <div class="muted small"><%= when(r.at) %> · <%= r.actor %><%= r.ip ? ' · ' + r.ip : '' %></div>
+      <% if (r.changes.length) { %>
+      <ul class="history-changes small">
+        <% r.changes.forEach(c => { %><li><span class="history-field"><%= c.field %></span>
+          <% if (r.action === 'update') { %><span class="history-old"><%= c.before %></span> → <span><%= c.after %></span><% } else { %><span><%= c.after !== null ? c.after : c.before %></span><% } %></li><% }) %>
+      </ul>
+      <% } else if (r.action === 'update') { %><p class="muted small">Saved with no visible change.</p><% } %>
+    </li>
+  <% }) %>
+  </ol>
+  <% if (result.pages > 1) { const page = result.page, pages = result.pages; %>
+  <nav class="pagination" aria-label="Pages">
+    <% if (page > 1) { %><a href="?<%= new URLSearchParams({ ...query, page: page - 1 }) %>" rel="prev">← Newer</a><% } %>
+    <span class="current" aria-current="page"><%= page %> / <%= pages %></span>
+    <% if (page < pages) { %><a href="?<%= new URLSearchParams({ ...query, page: page + 1 }) %>" rel="next">Older →</a><% } %>
+  </nav>
+  <% } %>
+</section>
+<%- include('_close') %>

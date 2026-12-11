@@ -83,6 +83,10 @@ Admins manage staff under **Settings → Staff & permissions** (`/app/settings/t
 
 Each role applies to the dashboard, the REST API and the operations pages. The plan and decisions are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Change history
+
+Admins see every tracked change under **Settings → Change history** (`/app/settings/history`, the audit log): who added, changed or deleted a money, lease, listing, collections or other tracked record, when, from which IP, and what changed (old value crossed out, new value beside it; amounts in dollars). Filter by record type, person (or "System" for automatic changes), action, dates, record number and text in the values. **Download CSV** exports up to 10,000 entries with the same filters. **Check for tampering** recomputes the hash chain: entries cannot be edited or deleted, and each is chained to the one before, so a direct change to the database shows up. Fields whose names suggest a secret (password, token, hash, key) are never shown. Managers still see a record's own history on the record page.
+
 ## Commercial lease terms
 
 Each lease has a **Terms** page (`/app/leases/:id/terms`):
