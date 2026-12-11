@@ -9,8 +9,9 @@ const stageTone = { new: 'pill-pending', contacted: 'tone-neutral', promise: 'to
   <div>
     <p class="page-kicker">Money</p>
     <h1>Late rent</h1>
-    <p class="muted">Tenants with a past-due balance and the follow-up on each one (collections): calls, promises to pay, payment plans and write-offs.</p>
+    <p class="muted">Tenants with a past-due balance and the follow-up on each one (collections): calls, letters, promises to pay, payment plans, collection agencies, settlements and write-offs.</p>
   </div>
+  <div class="page-actions"><a class="btn btn-ghost btn-small" href="<%= qs({}) + (qs({}).includes('?') ? '&' : '?') %>format=csv">Download CSV</a></div>
 </header>
 <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
 

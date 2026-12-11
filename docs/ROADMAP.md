@@ -73,7 +73,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Credit, criminal, eviction reports | 🟡 | Screening policy and result entry; provider adapter queued. Criminal-history rules differ by city: needs attorney review |
 | Liability-to-landlord insurance | ⬜ | Needs an insurance partner |
 | Renters and property insurance | 🟡 | Renters insurance tracking ✅; property policies on each property ✅; offering policies needs a partner |
-| Tenant debt collection | 🟡 | Collections register and cases (stages, contacts, promises to pay, next action, assignee, timeline), payment plans tracked against payments with missed-payment alerts and portal view, write-offs to Bad debt. Demand letters (attorney review), agency referral and settlements next |
+| Tenant debt collection | ✅ | Collections register and cases (stages, contacts, promises to pay, next action, assignee, timeline), payment plans tracked against payments with missed-payment alerts and portal view, write-offs to Bad debt, reminder/demand/final letters (needs attorney review) sent to the portal and email, collection agency referral with a CSV file for the agency and a register CSV, settlements (rest forgiven to Bad debt), tenant-requested plans from the portal |
 
 ### Maintenance & inspections
 | Feature | Status | Notes |
@@ -117,7 +117,7 @@ The scheduled runs take the first unfinished item:
 6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
-9. 🟡 Tenant debt collection: collections status, payment plans (done); demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans (next)
+9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ⬜ Two-factor sign-in, audit history page, 100-property demo data, backups
 11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
 12. Then the phases above, in order
@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections and payment plans) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -177,6 +177,8 @@ Behaviour changes in Phase 0:
 - Accounting → **Chart of accounts** now opens the new chart page (`/app/accounting/chart`); the plain record list is still in the menu as **Account list** (`/app/gl_accounts`). Account pickers (bills, budgets, bank accounts) no longer offer turned-off accounts, except one already chosen on that record. Accounts now carry a parent account and a description, in forms and the API.
 - Menu sections and pages now have beginner-friendly names, each with a one-line explanation (Menu page, and a tooltip in the sidebar). Sections: Leasing → **Finding tenants**, Maintenance → **Repairs & upkeep**, Accounting → **Money**, Compliance → **Rules & insurance**, Marketing → **Advertising**, Communication → **Messages**. Pages, for example: Work orders → **Repair requests**, Vendors → **Contractors**, Vendor bids → **Contractor quotes**, Preventive maintenance → **Scheduled upkeep**, Make-ready tasks → **Move-out cleanup**, Prospects (guest cards) → **Interested renters**, Residents → **Tenant contacts**, Bills (payables) → **Bills to pay**, Charges → **Rent & fees billed**, Payments → **Payments received**, Collections → **Late rent**, Chart of accounts → **Money categories** (and the list: **Money categories list**), Statements → **Profit & loss and cash flow**, Owner statements → **Owner reports**, KPI dashboard → **Key numbers**, Reports → **Report builder**, Insights → **Suggestions**, Market analytics → **Local market trends**, MLS sync health → **MLS connection**, Approvals → **Waiting for approval**, Team & roles → **Staff & permissions**, Custom fields → **Extra fields**, API & integrations → **Connected apps**, Workflow rules → **Automations**, Local rules → **City & state rent rules**, Insurance (COIs) → **Insurance certificates**, Violations and Association rules → **HOA violations** and **HOA rules**. Page headings, tab titles, list buttons and counts ("New repair request") and quick create follow. Staff role sections on the permissions page use the same names. Addresses, record types and the API are unchanged, so bookmarks, favorites and integrations keep working.
 - Late fees are no longer added to rent charges covered by an active payment plan. Other rent keeps its late fees as before.
+- Late rent cases can now send letters (friendly reminder, demand for payment, final notice). A demand or final notice moves the case to the *Demand notice* stage and sets the next step to the day after the pay-by date. Tenants get the letter in the portal and by email. The case timeline adds letters, agency referrals and recalls, settlements and tenant plan requests.
+- Tenants with a past-due balance and no active plan see "Can't pay it all at once?" in the portal and can ask for a payment plan; this opens a Late rent case if there is none and notifies the property's staff.
 - Accounting has a new expense account, **Bad debt** (code 5800, or the next free 58xx code), used by collection write-offs. The dashboard's needs-attention list adds "Collection follow-ups due or plans behind", and the portal shows a tenant's active payment plan.
 - The filter rows on the financial statements and owner statement pages now wrap on phones, and their wide tables scroll inside their panels, instead of pushing the page sideways.
 - On phones, the dashboard's properties and past-due lists show compact cards (name on top, figures in three columns) instead of one line per field, and a past-due lease with no tenant on file says so instead of showing a dash.

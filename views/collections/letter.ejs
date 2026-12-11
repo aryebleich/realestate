@@ -1,0 +1,17 @@
+<%- include('../app/_open') %>
+<%
+const long = (d) => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d.slice(0, 10) + 'T00:00:00Z'));
+const sentOn = letter.created_at ? letter.created_at : C.today();
+%>
+<p class="crumbs no-print"><% if (staffView) { %><a href="/app/collections/<%= kase.id %>#letters">← Back to the case</a><% } else { %><a href="/app/portal">← My portal</a><% } %></p>
+<% if (preview) { %><div class="alert alert-warn no-print" role="note"><strong>Preview.</strong> Nothing has been sent. Send it from the case page.</div><% } %>
+<% if (staffView) { %><div class="alert alert-warn no-print" role="note"><strong>Needs attorney review.</strong> <%= C.ATTORNEY_NOTE %> Use your browser's Print to mail it or save a PDF.</div><% } else { %><p class="muted small no-print">Use your browser's Print to keep a copy. If you believe this amount is wrong, or need a payment plan, contact the office.</p><% } %>
+<article class="panel letter">
+  <p class="letter-from"><strong><%= head.property_name %></strong><% if (head.address) { %><br><%= head.address %><% } %></p>
+  <p><%= long(sentOn) %></p>
+  <p><%= head.tenants || 'Resident' %><br><%= head.property_name %>, Unit <%= head.unit_number %></p>
+  <h1 class="letter-title"><%= C.LETTERS[letter.kind].name %></h1>
+  <p><strong>Amount past due: <%= usd(letter.amount_cents) %> · Please pay by <%= long(letter.pay_by) %></strong></p>
+  <% letter.body.split(/\n{2,}/).forEach(p => { %><p class="prewrap"><%= p %></p><% }) %>
+</article>
+<%- include('../app/_close') %>

@@ -806,6 +806,8 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       announcements: R.list(ax, 'announcements', { per_page: 5 }).data,
       violations: require('../lib/violations').forResident(ax.userId),
       plans: require('../lib/collections').forResident(ax.userId),
+      planRequests: require('../lib/collections').requestableFor(ax.userId),
+      letters: require('../lib/collections').lettersForResident(ax.userId),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
     const vendor = ax.roles.has('vendor') ? {
@@ -815,7 +817,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     } : null;
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
-    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1' });
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '' });
   });
   r.post('/portal/pay', wrap(async (req, res, next) => {
     const lease = R.get(req.ax, 'leases', id(req.body.lease_id));

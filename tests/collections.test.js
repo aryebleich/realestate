@@ -210,3 +210,122 @@ test('the dashboard and menu point to collections; the needs-attention count inc
   assert.match(app, /href="\/app\/collections"/);
   assert.match(app, /Collection follow-ups due or plans behind/);
 });
+
+// ---------------------------------------------------------------- part 2
+let ten2; let lease3; let case3;
+const setupLease3 = () => {
+  if (lease3) return;
+  const u = R.create(adm, 'units', { property_id: P.id, unit_number: '5C', status: 'occupied' });
+  lease3 = R.create(adm, 'leases', { unit_id: u.id, status: 'active', start_date: '2025-01-01', end_date: '2030-12-31', rent_cents: 100000 });
+  ten2 = makeUser('Nia');
+  const r = R.create(adm, 'residents', { first_name: 'Nia', last_name: 'Ng', email: 'nia-col@example.com' });
+  store.db.prepare('UPDATE residents SET user_id = ? WHERE id = ?').run(ten2.user.id, r.id);
+  R.grantRole(ten2.user.id, 'resident');
+  R.addLeaseResident(adm, lease3.id, { resident_id: r.id });
+  for (const n of [-50, -20]) accounting.createCharge({ lease_id: lease3.id, kind: 'rent', amount_cents: 100000, due_date: day(n), period: day(n).slice(0, 7), description: `Rent ${n}` });
+};
+const notes = (uid, kind) => store.db.prepare('SELECT * FROM notifications WHERE user_id = ? AND kind = ?').all(uid, kind);
+
+test('a tenant asks for a payment plan from the portal: a case opens and staff are told', async () => {
+  setupLease3();
+  const t = client(srv.base, ten2.token);
+  const portal = (await t('/app/portal')).text;
+  assert.match(portal, /Can(&#39;|')t pay it all at once\?/);
+  assert.match(portal, /\$2,000\.00/);
+  let res = await t('/app/collections/request', { method: 'POST', form: { lease_id: String(lease3.id), payments: '4', frequency: 'biweekly', message: 'I can pay on payday' } });
+  assert.match(loc(res), /plan_requested=1/);
+  case3 = C.openCaseFor(lease3.id);
+  assert.ok(case3, 'the request opened a case');
+  const ev = store.db.prepare("SELECT * FROM collection_events WHERE case_id = ? AND kind = 'plan_request'").get(case3.id);
+  assert.match(ev.body, /4 payments, every two weeks: I can pay on payday/);
+  assert.equal(notes(acct.user.id, 'payment_plan_request').length, 1, 'property staff are notified');
+  // Asking twice waits for the office; someone else's lease is refused.
+  res = await t('/app/collections/request', { method: 'POST', form: { lease_id: String(lease3.id), payments: '4' } });
+  assert.match(loc(res), /already asked/);
+  res = await t('/app/collections/request', { method: 'POST', form: { lease_id: String(lease.id), payments: '2' } });
+  assert.match(loc(res), /plan_error=/);
+  assert.match((await t('/app/portal')).text, /The office will contact you/);
+  // Staff see the request on the case page.
+  const a = client(srv.base, acct.token);
+  assert.match((await a(`/app/collections/${case3.id}`)).text, /The tenant asked for a payment plan/);
+});
+
+test('letters: itemized, attorney-review banner for staff, sent to the tenant, demand moves the stage', async () => {
+  setupLease3();
+  const a = client(srv.base, acct.token);
+  const preview = (await a(`/app/collections/${case3.id}/letter-preview?kind=demand`)).text;
+  assert.match(preview, /Needs attorney review/);
+  assert.match(preview, /Rent \(Rent -50\): \$1,000\.00/);
+  assert.match(preview, /Nothing has been sent/);
+  assert.equal(C.lettersFor(case3.id).length, 0);
+  let res = await a(`/app/collections/${case3.id}/letter`, { method: 'POST', form: { kind: 'reminder' } });
+  assert.match(loc(res), /saved=1/);
+  assert.equal(C.getCase(case3.id).stage, 'new', 'a reminder does not change the stage');
+  res = await a(`/app/collections/${case3.id}/letter`, { method: 'POST', form: { kind: 'demand', pay_by: day(10) } });
+  assert.match(loc(res), /saved=1/);
+  const c = C.getCase(case3.id);
+  assert.equal(c.stage, 'notice');
+  assert.equal(c.next_action_on, day(11));
+  const [demand] = C.lettersFor(case3.id);
+  assert.equal(demand.kind, 'demand');
+  assert.equal(demand.amount_cents, 200000);
+  assert.equal(notes(ten2.user.id, 'collection_letter').length, 2);
+  // The tenant reads it without the staff banner; other tenants and staff without access cannot.
+  const t = client(srv.base, ten2.token);
+  const mine = (await t(`/app/collections/letters/${demand.id}`)).text;
+  assert.match(mine, /Demand for payment/);
+  assert.match(mine, /\$2,000\.00/);
+  assert.doesNotMatch(mine, /Needs attorney review/);
+  assert.match((await t('/app/portal')).text, /Letters about your account/);
+  assert.equal((await client(srv.base, tenant.token)(`/app/collections/letters/${demand.id}`)).status, 404);
+  assert.equal((await client(srv.base, leasingU.token)(`/app/collections/letters/${demand.id}`)).status, 404);
+  assert.equal((await client(srv.base, leasingU.token)(`/app/collections/${case3.id}/letter`, { method: 'POST', form: { kind: 'final' } })).status, 404);
+  assert.throws(() => C.sendLetter(adm, case3.id, { kind: 'final', pay_by: day(-1) }), /after today/);
+  assert.throws(() => C.sendLetter(adm, case3.id, { kind: 'nasty' }), /Choose which letter/);
+});
+
+test('collection agency: refer, export the file, list in the register CSV, recall', async () => {
+  setupLease3();
+  const a = client(srv.base, acct.token);
+  let res = await a(`/app/collections/${case3.id}/agency`, { method: 'POST', form: { agency_name: '', fee_pct: '30' } });
+  assert.match(loc(res), /enter the agency name/);
+  res = await a(`/app/collections/${case3.id}/agency`, { method: 'POST', form: { agency_name: 'Acme Recovery', agency_ref: 'AR-77', fee_pct: '30' } });
+  assert.match(loc(res), /saved=1/);
+  const c = C.getCase(case3.id);
+  assert.equal(c.stage, 'agency');
+  assert.equal(c.agency_placed_cents, 200000);
+  const csv = await a(`/app/collections/${case3.id}/agency.csv`);
+  assert.match(csv.headers.get('content-type'), /text\/csv/);
+  assert.match(csv.text, /"Account","Placed with","Acme Recovery"/);
+  assert.match(csv.text, /"Tenant","Email","nia-col@example.com"/);
+  assert.match(csv.text, /"Ledger","[\d-]+","Rent · Rent -50","1000.00","1000.00"/);
+  const reg = await a('/app/collections?format=csv');
+  assert.match(reg.text, /"Maple Row","5C","Nia Ng","2000.00","2000.00","\d+","Collection agency".*"Acme Recovery"/);
+  assert.equal((await client(srv.base, leasingU.token)(`/app/collections/${case3.id}/agency.csv`)).status, 404);
+  res = await a(`/app/collections/${case3.id}/agency/recall`, { method: 'POST', form: { reason: 'Tenant called us directly' } });
+  const back = C.getCase(case3.id);
+  assert.equal(back.stage, 'contacted');
+  assert.equal(back.agency_name, null);
+});
+
+test('settlement: the tenant pays part, the rest is forgiven to Bad debt, the case closes settled', async () => {
+  setupLease3();
+  pay(lease3.id, 150000);
+  assert.equal(accounting.leaseBalance(lease3.id), 50000);
+  const a = client(srv.base, acct.token);
+  const res = await a(`/app/collections/${case3.id}/settle`, { method: 'POST', form: { agreed: '1500', note: 'Agreed by email' } });
+  assert.match(loc(res), /saved=1/);
+  const c = C.getCase(case3.id);
+  assert.equal(c.status, 'closed');
+  assert.equal(c.outcome, 'settled');
+  assert.equal(accounting.leaseBalance(lease3.id), 0);
+  const [w] = C.writeOffs(case3.id);
+  assert.equal(w.amount_cents, 50000);
+  assert.match(w.description, /Settlement/);
+  const ev = store.db.prepare("SELECT body FROM collection_events WHERE case_id = ? AND kind = 'settled'").get(case3.id);
+  assert.match(ev.body, /Agreed to accept \$1,500\.00 · \$500\.00 forgiven · Agreed by email/);
+  assert.ok(balanced(), 'debits equal credits');
+  assert.throws(() => C.settle(adm, case3.id, {}), /Reopen the case/);
+  // The portal no longer offers a plan request: nothing is past due.
+  assert.doesNotMatch((await client(srv.base, ten2.token)('/app/portal')).text, /Ask for a payment plan/);
+});

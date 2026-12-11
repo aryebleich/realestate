@@ -38,6 +38,12 @@ module.exports = function collectionsRouter() {
       min_days: [0, 30, 60, 90].includes(Number(req.query.min_days)) ? Number(req.query.min_days) : 0,
     };
     const reg = C.register(req.ax, f);
+    if (req.query.format === 'csv') {
+      const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['Property', 'Unit', 'Tenants', 'Past due', 'Balance', 'Days late', 'Stage', 'Next step', 'Next step date', 'Agency']];
+      for (const x of reg.rows) rows.push([x.lease.property_name, x.lease.unit_number, x.lease.tenants, (x.past_due_cents / 100).toFixed(2), (x.balance_cents / 100).toFixed(2), x.days_late, x.kase ? C.STAGE_LABEL[x.kase.stage] : 'No case', x.kase?.next_action || '', x.kase?.next_action_on || '', x.kase?.agency_name || '']);
+      return res.set('Content-Type', 'text/csv; charset=utf-8').attachment('late-rent.csv').send(rows.map((r2) => r2.map(cell).join(',')).join('\r\n'));
+    }
     res.render('collections/index', { title: 'Late rent', reg, f, C, error: msg(req.query.error), canManageAny: reg.props.some((p) => C.canManage(req.ax, p.id)), canManage: (pid) => C.canManage(req.ax, pid) });
   });
 
@@ -77,6 +83,44 @@ module.exports = function collectionsRouter() {
   r.post('/collections/:id/write-off/:cid/void', change((c, req) => C.voidWriteOff(req.ax, c.id, id(req.params.cid)), '#write-off'));
   r.post('/collections/:id/close', change((c, req) => C.close(req.ax, c.id, req.body)));
   r.post('/collections/:id/reopen', change((c, req) => C.reopen(req.ax, c.id)));
+
+  // Letters: staff send them from the case; the tenant on the lease reads them too.
+  r.post('/collections/:id/letter', change((c, req) => C.sendLetter(req.ax, c.id, req.body), '#letters'));
+  r.get('/collections/:id/letter-preview', (req, res, next) => {
+    const c = C.getCase(id(req.params.id));
+    if (!c || !C.canView(req.ax, c.property_id)) return next();
+    const kind = C.LETTERS[req.query.kind] ? req.query.kind : 'reminder';
+    const payBy = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.pay_by || '')) ? req.query.pay_by : C.addDays(C.today(), C.LETTERS[kind].days);
+    const { text, amount_cents } = C.letterText(c.id, kind, payBy);
+    res.render('collections/letter', { title: `${C.LETTERS[kind].name} (preview)`, C, kase: c, head: C.letterHead(c.id), letter: { kind, pay_by: payBy, amount_cents, body: text, created_at: null }, staffView: true, preview: true });
+  });
+  r.get('/collections/letters/:lid', (req, res, next) => {
+    const letter = C.getLetter(id(req.params.lid));
+    if (!letter || !C.canReadLetter(req.ax, letter)) return next();
+    const kase = C.getCase(letter.case_id);
+    res.render('collections/letter', { title: C.LETTERS[letter.kind].name, C, kase, head: C.letterHead(kase.id), letter, staffView: C.canView(req.ax, kase.property_id), preview: false });
+  });
+
+  // Collection agency: refer, recall, and the file to send them.
+  r.post('/collections/:id/agency', change((c, req) => C.referToAgency(req.ax, c.id, req.body), '#agency'));
+  r.post('/collections/:id/agency/recall', change((c, req) => C.recallFromAgency(req.ax, c.id, req.body), '#agency'));
+  r.get('/collections/:id/agency.csv', (req, res, next) => {
+    const c = C.getCase(id(req.params.id));
+    if (!c || !C.canView(req.ax, c.property_id)) return next();
+    res.set('Content-Type', 'text/csv; charset=utf-8').attachment(`collection-case-${c.id}.csv`).send(C.agencyCsv(c.id));
+  });
+  r.post('/collections/:id/settle', change((c, req) => C.settle(req.ax, c.id, req.body)));
+
+  // A tenant asks for a payment plan from the portal.
+  r.post('/collections/request', (req, res, next) => {
+    try {
+      C.requestPlan(req.ax.userId, id(req.body.lease_id), req.body);
+      res.redirect(303, '/app/portal?plan_requested=1#plan-request');
+    } catch (e) {
+      if (e.status !== 400) return next(e);
+      res.redirect(303, `/app/portal?plan_error=${encodeURIComponent(e.message.slice(0, 300))}#plan-request`);
+    }
+  });
 
   return r;
 };

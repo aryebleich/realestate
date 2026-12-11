@@ -2,7 +2,7 @@
 <%
 const k = d.kase, l = d.lease;
 const fmt = (s) => s ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s.slice(0, 10) + 'T00:00:00Z')) : '—';
-const EV = { opened: 'Case opened', note: 'Note', call: 'Call', email: 'Email', text: 'Text message', visit: 'Visit', promise: 'Promise to pay', stage: 'Stage changed', plan: 'Payment plan set up', plan_cancelled: 'Plan cancelled', plan_defaulted: 'Plan defaulted', plan_completed: 'Plan completed', missed_installment: 'Plan payment missed', write_off: 'Written off', write_off_void: 'Write-off voided', closed: 'Case closed', reopened: 'Case reopened' };
+const EV = { opened: 'Case opened', note: 'Note', call: 'Call', email: 'Email', text: 'Text message', visit: 'Visit', promise: 'Promise to pay', stage: 'Stage changed', plan: 'Payment plan set up', plan_cancelled: 'Plan cancelled', plan_defaulted: 'Plan defaulted', plan_completed: 'Plan completed', missed_installment: 'Plan payment missed', write_off: 'Written off', write_off_void: 'Write-off voided', closed: 'Case closed', reopened: 'Case reopened', letter: 'Letter sent', agency: 'Sent to collection agency', agency_recalled: 'Taken back from agency', settled: 'Settled', plan_request: 'Tenant asked for a payment plan' };
 const IST = { paid: ['Paid', 'pill-active'], partial: ['Partly paid', 'pill-pending'], due: ['Due', 'tone-muted'], missed: ['Missed', 'pill-danger'], unpaid: ['Unpaid', 'tone-muted'] };
 const active = d.plans.find(p => p.plan.status === 'active');
 const isOpen = k.status === 'open';
@@ -19,6 +19,7 @@ const isOpen = k.status === 'open';
 </header>
 <% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
 <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<% if (d.pending && isOpen) { %><div class="alert alert-warn" role="status"><strong>The tenant asked for a payment plan</strong> on <%= fmt(d.pending.created_at) %>: <%= d.pending.body %>. <a href="#plan">Set up a plan</a> or log your answer.</div><% } %>
 
 <div class="stat-grid">
   <%- include('../partials/stat', { icon: 'dollar', label: 'Balance', value: usd(d.balance_cents), sub: 'everything owed on the lease' }) %>
@@ -47,6 +48,16 @@ const isOpen = k.status === 'open';
         <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Close case</button></div>
       </form>
     </details>
+    <% if (d.balance_cents > 0) { %>
+    <details class="mt"><summary>Settle (accept less and forgive the rest)</summary>
+      <p class="muted small">Use this when you agree to take less than the full amount. Record the tenant's payment first; the rest of the balance (<%= usd(d.balance_cents) %>) is then forgiven as bad debt and the case closes as settled. Get the agreement in writing; how forgiven debt is reported (for example on a 1099-C) <strong>needs attorney or accountant review</strong>.</p>
+      <form class="form confirm" method="post" action="/app/collections/<%= k.id %>/settle" data-confirm="Forgive the remaining balance and close the case as settled?">
+        <label>Amount agreed ($) <span class="muted small">(for the record)</span><input name="agreed" inputmode="decimal"></label>
+        <label>Note<input name="note" maxlength="500" placeholder="e.g. Agreed by email on …"></label>
+        <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Settle and close</button></div>
+      </form>
+    </details>
+    <% } %>
     <% } else if (isOpen) { %>
       <p class="muted small">Next action: <%= k.next_action || '—' %> <%= k.next_action_on ? '(' + fmt(k.next_action_on) + ')' : '' %></p>
     <% } else if (canManage) { %>
@@ -110,6 +121,48 @@ const isOpen = k.status === 'open';
     <h3 class="mt">Earlier plans</h3>
     <ul class="plain-list small"><% past.forEach(p => { %><li><%= usd(p.plan.total_cents) %> from <%= fmt(p.plan.start_date) %>: <strong><%= p.plan.status %></strong>, <%= usd(p.paid_cents) %> paid</li><% }) %></ul>
   <% } %>
+</section>
+
+<section class="panel mt" id="letters">
+  <h2>Letters</h2>
+  <p class="muted small">A letter lists every past-due charge and asks for payment by a date. It goes to the tenant's portal and email (tenants without an account: print it and mail it). A demand or final notice moves the case to <em>Demand notice</em>.</p>
+  <% if (canManage) { %><div class="alert alert-warn small" role="note"><strong>Needs attorney review.</strong> <%= C.ATTORNEY_NOTE %> Have a lawyer check these templates before you use them; some states also require specific notices before eviction that this letter does not replace.</div><% } %>
+  <% if (d.letters.length) { %>
+  <ul class="plain-list"><% d.letters.forEach(x => { %><li><a href="/app/collections/letters/<%= x.id %>"><%= C.LETTERS[x.kind].name %></a> · <%= usd(x.amount_cents) %>, pay by <%= fmt(x.pay_by) %> <span class="muted small">sent <%= fmt(x.created_at) %></span></li><% }) %></ul>
+  <% } else { %><p class="muted small">No letters sent.</p><% } %>
+  <% if (canManage && isOpen && d.pastDue.cents > 0) { %>
+  <form class="form form-grid mt" method="post" action="/app/collections/<%= k.id %>/letter">
+    <label>Letter<select name="kind"><% Object.entries(C.LETTERS).forEach(([key, v]) => { %><option value="<%= key %>"><%= v.name %> (<%= v.days %> days to pay)</option><% }) %></select></label>
+    <label>Pay by <span class="muted small">(optional)</span><input type="date" name="pay_by" min="<%= today %>"></label>
+    <div class="form-actions"><button class="btn btn-small" type="submit">Send letter</button>
+      <a class="btn btn-small btn-ghost" href="/app/collections/<%= k.id %>/letter-preview?kind=reminder">Preview reminder</a>
+      <a class="btn btn-small btn-ghost" href="/app/collections/<%= k.id %>/letter-preview?kind=demand">Preview demand</a></div>
+  </form>
+  <% } %>
+</section>
+
+<section class="panel mt" id="agency">
+  <div class="app-head"><h2>Collection agency</h2><a class="btn btn-small btn-ghost" href="/app/collections/<%= k.id %>/agency.csv">Download file for agency (CSV)</a></div>
+  <% if (k.agency_name) { %>
+    <p>With <strong><%= k.agency_name %></strong><%= k.agency_ref ? ' (ref ' + k.agency_ref + ')' : '' %> since <%= fmt(k.agency_placed_on) %>, for <%= usd(k.agency_placed_cents) %><% if (k.agency_fee_pct !== null) { %>; agency keeps <%= k.agency_fee_pct %>% of what it collects<% } %>.</p>
+    <p class="muted small">Record what the agency sends you as a payment on the lease (the amount collected) and a bill for its fee. If they collect less than the full balance, settle or write off the rest.</p>
+    <% if (canManage && isOpen) { %>
+    <details><summary>Take the account back from the agency</summary>
+      <form class="form" method="post" action="/app/collections/<%= k.id %>/agency/recall">
+        <label>Reason <span class="muted small">(optional)</span><input name="reason" maxlength="300"></label>
+        <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Take back</button></div>
+      </form>
+    </details>
+    <% } %>
+  <% } else if (canManage && isOpen && d.balance_cents > 0) { %>
+    <p class="muted small">Usually the last step, after letters and a final notice. Record who has the account; the agency works it outside this app. Agencies may report to credit bureaus and are themselves bound by debt collection law; your agreement with them and what you may share <strong>needs attorney review</strong>.</p>
+    <form class="form form-grid" method="post" action="/app/collections/<%= k.id %>/agency">
+      <label>Agency name<input name="agency_name" maxlength="120" required></label>
+      <label>Their reference <span class="muted small">(optional)</span><input name="agency_ref" maxlength="80"></label>
+      <label>Their fee (%) <span class="muted small">(optional)</span><input name="fee_pct" inputmode="decimal"></label>
+      <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Send to agency</button></div>
+    </form>
+  <% } else { %><p class="muted small">Not with an agency.</p><% } %>
 </section>
 
 <section class="panel mt" id="write-off">

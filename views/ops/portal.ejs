@@ -35,6 +35,32 @@
   <p class="muted small">Pay as usual from your account; payments count toward the plan. Questions? Message the office.</p>
 </section>
 <% }) %>
+<% if (resident.letters.length) { %>
+<section class="panel mt" id="letters">
+  <h2>Letters about your account</h2>
+  <ul class="plain-list"><% resident.letters.forEach(x => { %><li><a href="/app/collections/letters/<%= x.id %>"><%= ({ reminder: 'Friendly reminder', demand: 'Demand for payment', final: 'Final notice' })[x.kind] %></a> · <%= usd(x.amount_cents) %>, pay by <%= x.pay_by %> <span class="muted small">sent <%= x.created_at.slice(0, 10) %></span></li><% }) %></ul>
+</section>
+<% } %>
+<% if (resident.planRequests.length || planRequested || planError) { %>
+<section class="panel mt" id="plan-request">
+  <h2>Can't pay it all at once?</h2>
+  <% if (planRequested) { %><div class="alert alert-success" role="status">Thanks: the office has your request and will contact you about a payment plan.</div><% } %>
+  <% if (planError) { %><div class="alert alert-error" role="alert"><%= planError %></div><% } %>
+  <% resident.planRequests.forEach(x => { %>
+    <p><%= x.lease.property_name %> · Unit <%= x.lease.unit_number %>: <strong><%= usd(x.past_due_cents) %></strong> is past due.</p>
+    <% if (x.pending) { %><p class="muted small">You asked for a payment plan on <%= x.pending.created_at.slice(0, 10) %>. The office will contact you.</p><% } else { %>
+    <p class="muted small">Ask the office to let you pay it off in smaller payments. They will confirm the plan with you; until then, rent and fees stay due as billed.</p>
+    <form class="form form-grid" method="post" action="/app/collections/request">
+      <input type="hidden" name="lease_id" value="<%= x.lease.id %>">
+      <label>Number of payments<input type="number" name="payments" min="1" max="12" value="3" required></label>
+      <label>How often<select name="frequency"><option value="monthly">Monthly</option><option value="biweekly">Every two weeks</option><option value="weekly">Weekly</option></select></label>
+      <label class="full">Message <span class="muted small">(optional)</span><textarea name="message" rows="2" maxlength="1000" placeholder="e.g. I can pay $300 on each payday"></textarea></label>
+      <div class="form-actions"><button class="btn btn-small" type="submit">Ask for a payment plan</button></div>
+    </form>
+    <% } %>
+  <% }) %>
+</section>
+<% } %>
 <div class="detail-grid mt">
   <% if (resident.violations.length) { const VS = { open: 'Open', notice_sent: 'Notice sent', hearing: 'Hearing scheduled', fined: 'Fined', cured: 'Cured', dismissed: 'Dismissed', closed: 'Closed' }; %>
   <section class="panel"><div class="app-head"><h2>Association notices</h2></div>

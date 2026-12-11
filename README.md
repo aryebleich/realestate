@@ -176,7 +176,10 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - **Payment plans:** cover what is past due (or every open charge) with an optional down payment and 1 to 36 weekly, every-two-weeks or monthly payments. Payments go to the oldest charges first, so ordinary payments count toward the plan. Each installment shows paid, partly paid, due or missed (after the grace days). Late fees are not added to rent on an active plan. A plan can be cancelled or marked defaulted, and it completes (and closes its case) when paid off.
 - **Reminders (daily):** residents hear three days before a plan payment and when one is missed; the property's staff hear about missed payments. The dashboard counts follow-ups that are due and plans that are behind.
 - **Write-offs:** move an amount to the **Bad debt** expense account (a balanced credit to the lease); voiding it puts the amount back on the balance. Whether you may keep collecting after a write-off depends on state law and **needs attorney review**.
-- **Residents** see their payment plan, its schedule and what is next in the portal.
+- **Letters:** a friendly reminder, a demand for payment or a final notice, each listing every past-due charge and a pay-by date. Preview before sending. Sent letters go to the tenant's portal and email (print and mail for tenants without an account). A demand or final notice moves the case to *Demand notice*. The templates **need attorney review** before use; staff see that note on every letter.
+- **Collection agency:** record the agency, its reference and fee, and download a CSV file for them (tenant contact details, lease, balance and ledger). Take the account back at any time. **Download CSV** on the register exports the whole list.
+- **Settlements:** when you agree to accept less, record the payment, then settle: the rest of the balance is forgiven to Bad debt and the case closes as settled.
+- **Residents** see their payment plan, its schedule and what is next in the portal, read letters about their account, and can ask for a payment plan (number of payments, how often, a message). The request opens a case if needed and notifies the property's staff.
 - **Access:** staff whose role includes **Accounting** for the property (view to read, edit to change); admins see every property.
 
 ## Chart of accounts
