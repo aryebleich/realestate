@@ -249,6 +249,21 @@ The edit form now groups the new fields into sections: Ownership & value, Mortga
 
 The properties list shows each property as a card with units leased, monthly rent and open repairs.
 
+## Backups
+
+**Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).
+
+Copies live in `BACKUP_DIR` (default: `backups/` in the data folder). `BACKUPS=off` stops the nightly copy. Photos and documents are not in the database copy; the server's nightly folder copy (deploy/oracle-setup.sh) keeps those, now without the database copies inside it. Off-site copies come with the object storage adapter.
+
+**Restore** on the server, with the app stopped:
+
+```bash
+sudo systemctl stop realestate
+npm run restore -- --list
+npm run restore -- db-2026-12-11T00-00-15Z-daily.db.gz --yes   # keeps the current database as before-restore-….db first
+sudo systemctl start realestate                                  # newer database updates are applied as it starts
+```
+
 ## Demo data
 
 `npm run demo -- --yes` fills an **empty** database with a made-up portfolio for trying the platform, training staff or checking speed: 100 properties (apartments, single-family homes, commercial and mixed-use in 16 US cities), about 890 units and 830 tenants with leases, three months of rent and payments (most on time, some short, behind or late), late rent cases, about 30 owners, 25 contractors, repair requests, interested renters, monthly bills and to-dos. The books balance. Options: `--properties N` (1 to 1000) and `--seed S` (the same seed always builds the same data). All names are invented, emails use example.com and phone numbers 555.
@@ -322,6 +337,8 @@ See [.env.example](.env.example).
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
+| `BACKUPS` | `on` | Nightly checked database backup; `off` turns it off |
+| `BACKUP_DIR` | data folder `/backups` | Where database backups are kept |
 | `WO_VIDEO_MAX_MB` | `100` | Largest work order video, 5 to 500 MB (the server proxy takes up to 200 MB per upload) |
 
 ## Layout

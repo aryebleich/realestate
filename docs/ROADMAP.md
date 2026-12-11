@@ -118,7 +118,7 @@ The scheduled runs take the first unfinished item:
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
-10. 🟡 Audit history page, 100-property demo data (done); backups (next). Two-factor sign-in is skipped for now at the owner's request
+10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
 12. Then the phases above, in order
 
@@ -128,7 +128,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 
 | # | Phase | Status |
 |---|---|---|
-| 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 |
+| 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
@@ -157,12 +157,13 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 - ⏸ Two-factor sign-in (authenticator app plus recovery codes): skipped for now at the owner's request.
 - ✅ Audit history: Settings → Change history for admins (filters, what changed, CSV, tamper check); each record's own history stays on its page.
 - ✅ Demo data: `npm run demo -- --yes` builds 100 properties (about 890 units) in an empty database; refuses on a database with properties.
-- ⬜ Nightly backups, data export, recovery plan.
+- ✅ Nightly checked database backups with rotation, a monthly restore test, Settings → Backups (back up now, check, download as the data export) and a restore command (recovery plan in the README). Off-site copies come with the object storage adapter.
 
 Behaviour changes in Phase 0:
 - Property managers no longer see or edit purchase price, value, mortgage, property tax amount or insurance premium.
 - Property managers no longer create owners or change ownership. Admins do.
 - Settings has a new admin-only page, **Change history** (`/app/settings/history`). Nothing else changed; record pages keep their own history.
+- Settings has a new admin-only page, **Backups**. The app now makes a checked database copy every night (adds a nightly "backup" job and a monthly "backup_restore_test" job); `BACKUPS=off` turns it off. New server setups' nightly folder copy leaves the database copies out.
 - Filter boxes on Late rent and Change history now use the site's input style and fill the width on phones.
 - Sign in and create account now happen on the homepage card (`/#sign-in`). `/login` and `/signup` redirect there, and signed-out visits to the workspace land on it; after signing in you still go on to the page you asked for.
 - The workspace overview (`/app`) is now the portfolio command center for admins, owners and property managers: filters by residential/commercial, state and search; KPIs; a needs-attention list that follows staff roles; a residential vs commercial comparison; occupancy by state; receivables and aging; income and expenses; lease expirations; the largest past-due balances; and a sortable, paged properties table. The setup checklist, recent work orders and recent payments stay on the page, and the KPI dashboard (`/app/dashboard`) is unchanged. Tenants, vendors and other roles keep the simple overview.

@@ -1,0 +1,73 @@
+<%- include('_open') %>
+<%
+const size = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const when = (s) => s ? s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC' : '—';
+const KIND = { daily: 'Daily', manual: 'Made by hand', migration: 'Before an update' };
+const ageDays = s.newest ? Math.floor((Date.now() - Date.parse(s.newest.created_at)) / 86400000) : null;
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Settings</p>
+    <h1>Backups</h1>
+    <p class="muted">A copy of the whole database (properties, tenants, leases, money, history) is made every night, checked by opening it, and compressed. Kept: the last <%= K.daily %> days, one a week for <%= K.weekly %> weeks and one a month for <%= K.monthly %> months. On the 1st of each month the newest copy is unpacked and checked again (a restore test). Photos and documents are copied separately by the server.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="/app/settings/backups"><button class="btn btn-small" type="submit">Back up now</button></form>
+  </div>
+</header>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<% if (!s.enabled) { %><div class="alert alert-warn" role="note">Nightly backups are turned off on this server (BACKUPS=off). You can still make one by hand.</div><% } %>
+<% if (s.enabled && s.newest && ageDays > 1) { %><div class="alert alert-warn" role="note">The newest backup is <%= ageDays %> days old. Check the job list below for an error.</div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'clock', label: 'Newest backup', value: s.newest ? when(s.newest.created_at).slice(0, 10) : 'None yet', sub: s.newest ? KIND[s.newest.kind] + ' · ' + size(s.newest.size) : 'the first one runs tonight', tone: s.newest ? 'good' : 'warn' }) %>
+  <%- include('../partials/stat', { icon: 'check', label: 'Last check', value: s.lastCheck ? (s.lastCheck.ok ? 'Passed' : 'Failed') : 'Not yet', sub: s.lastCheck ? when(s.lastCheck.at) : 'runs with every backup', tone: s.lastCheck ? (s.lastCheck.ok ? 'good' : 'bad') : '' }) %>
+  <%- include('../partials/stat', { icon: 'file', label: 'Copies kept', value: String(s.items.length), sub: size(s.total) + ' in all' }) %>
+</div>
+
+<section class="panel mt">
+  <h2>Copies</h2>
+  <% if (!s.items.length) { %><p class="muted">No backups yet. Press <strong>Back up now</strong> to make the first one.</p><% } else { %>
+  <div class="table-wrap table-card">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Made</th><th scope="col">Kind</th><th scope="col" class="num">Size</th><th scope="col">Check</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      <% s.items.forEach(b => { %>
+        <tr>
+          <td data-label="Made" class="nowrap"><%= when(b.created_at) %></td>
+          <td data-label="Kind"><%= KIND[b.kind] || b.kind %></td>
+          <td data-label="Size" class="num"><%= size(b.size) %></td>
+          <td data-label="Check"><% if (b.check) { const cp = b.check.counts || {}; %><div><span class="pill <%= b.check.ok ? 'pill-active' : 'pill-danger' %>"><%= b.check.ok ? 'Passed' : 'Failed' %></span></div><div class="muted small"><%= when(b.check.at) %><% if (cp.properties !== null && cp.properties !== undefined) { %> · <%= cp.properties %> <%= cp.properties === 1 ? 'property' : 'properties' %>, <%= cp.leases %> <%= cp.leases === 1 ? 'lease' : 'leases' %><% } %></div><% } else { %><span class="muted small">Not checked</span><% } %></td>
+          <td data-label="" class="row-actions">
+            <form class="inline-form" method="post" action="/app/settings/backups/<%= encodeURIComponent(b.name) %>/check"><button class="link" type="submit">Check</button></form>
+            <a href="/app/settings/backups/<%= encodeURIComponent(b.name) %>/download">Download</a>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  <p class="muted small mt">A download holds everyone's data, including tenants' personal details. Keep it somewhere safe and delete it when you no longer need it.</p>
+</section>
+
+<div class="detail-grid mt">
+  <section class="panel">
+    <h2>Restoring a backup</h2>
+    <p class="small">Restoring replaces everything with the copy, so it is done on the server, not here:</p>
+    <ol class="small">
+      <li>Stop the app: <code>sudo systemctl stop realestate</code></li>
+      <li>Run <code>npm run restore -- &lt;backup file name&gt; --yes</code> in the app folder. The current database is kept first as <code>before-restore-…db</code>.</li>
+      <li>Start the app: <code>sudo systemctl start realestate</code></li>
+    </ol>
+    <p class="muted small">Changes made after the backup are lost; the change history shows what happened since.</p>
+  </section>
+  <section class="panel">
+    <h2>Recent backup jobs</h2>
+    <% if (!jobs.length) { %><p class="muted small">None yet.</p><% } else { %>
+    <ul class="plain-list small"><% jobs.forEach(j => { %><li><strong><%= j.job === 'backup' ? 'Nightly backup' : 'Restore test' %></strong> · <%= j.started_at %> UTC · <span class="pill <%= j.status === 'ok' ? 'pill-active' : j.status === 'failed' ? 'pill-danger' : 'tone-muted' %>"><%= j.status || 'running' %></span><% if (j.status === 'failed') { %> <span class="muted"><%= j.detail %></span><% } %></li><% }) %></ul>
+    <% } %>
+  </section>
+</div>
+<%- include('_close') %>

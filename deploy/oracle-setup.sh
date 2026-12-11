@@ -112,9 +112,9 @@ nginx -t
 systemctl enable nginx
 systemctl reload nginx
 
-# --- 7. Daily backup of listings, inquiries and photos (keeps 7 days) -----
+# --- 7. Daily copy of photos and documents (keeps 7 days; the app backs up the database itself) -----
 cat > /etc/cron.d/realestate-backup <<EOF
-30 3 * * * $APP_USER tar czf $APP_HOME/backups/data-\$(date +\%a).tgz -C $APP_HOME realestate-data
+30 3 * * * $APP_USER tar czf $APP_HOME/backups/data-\$(date +\%a).tgz --exclude=realestate-data/backups -C $APP_HOME realestate-data
 EOF
 
 # --- 8. Automatic security updates ----------------------------------------
