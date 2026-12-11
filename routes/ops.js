@@ -805,6 +805,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       workOrders: R.list(ax, 'work_orders', { per_page: 10 }).data,
       announcements: R.list(ax, 'announcements', { per_page: 5 }).data,
       violations: require('../lib/violations').forResident(ax.userId),
+      plans: require('../lib/collections').forResident(ax.userId),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
     const vendor = ax.roles.has('vendor') ? {
@@ -953,6 +954,7 @@ function hubsFor(ax) {
   if (can('reports') || owner) out.push(['/app/dashboard', 'KPI dashboard']);
   if (ax.roles.has('resident') || owner || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
   if (can('accounting')) out.push(['/app/accounting', 'Accounting'], ['/app/accounting/chart', 'Chart of accounts']);
+  if (require('../lib/collections').canUseRegister(ax)) out.push(['/app/collections', 'Collections']);
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
   if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
   if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);

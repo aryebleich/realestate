@@ -168,6 +168,17 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - **Owner contributions** (Accounting → Owner statements, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
 - **Cash flow statement** (Accounting → Statements, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
 
+## Collections and payment plans
+
+**Accounting → Collections** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
+
+- **Cases:** open a case on a past-due lease. Record calls, emails, texts, visits and notes, and promises to pay (amount and date). Set the stage (new, contacted, promise to pay, payment plan, demand notice, collection agency, legal), the next action and date, and who works it. Close a case with an outcome (paid in full, plan completed, settled, written off, other) and reopen it later.
+- **Payment plans:** cover what is past due (or every open charge) with an optional down payment and 1 to 36 weekly, every-two-weeks or monthly payments. Payments go to the oldest charges first, so ordinary payments count toward the plan. Each installment shows paid, partly paid, due or missed (after the grace days). Late fees are not added to rent on an active plan. A plan can be cancelled or marked defaulted, and it completes (and closes its case) when paid off.
+- **Reminders (daily):** residents hear three days before a plan payment and when one is missed; the property's staff hear about missed payments. The dashboard counts follow-ups that are due and plans that are behind.
+- **Write-offs:** move an amount to the **Bad debt** expense account (a balanced credit to the lease); voiding it puts the amount back on the balance. Whether you may keep collecting after a write-off depends on state law and **needs attorney review**.
+- **Residents** see their payment plan, its schedule and what is next in the portal.
+- **Access:** staff whose role includes **Accounting** for the property (view to read, edit to change); admins see every property.
+
 ## Chart of accounts
 
 **Accounting → Chart of accounts** (`/app/accounting/chart`) lists every account by type with its balance as of a date (for all properties for admins, otherwise for the properties you manage). A parent account's total includes its sub-accounts.

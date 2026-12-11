@@ -1,0 +1,145 @@
+<%- include('../app/_open') %>
+<%
+const k = d.kase, l = d.lease;
+const fmt = (s) => s ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s.slice(0, 10) + 'T00:00:00Z')) : '—';
+const EV = { opened: 'Case opened', note: 'Note', call: 'Call', email: 'Email', text: 'Text message', visit: 'Visit', promise: 'Promise to pay', stage: 'Stage changed', plan: 'Payment plan set up', plan_cancelled: 'Plan cancelled', plan_defaulted: 'Plan defaulted', plan_completed: 'Plan completed', missed_installment: 'Plan payment missed', write_off: 'Written off', write_off_void: 'Write-off voided', closed: 'Case closed', reopened: 'Case reopened' };
+const IST = { paid: ['Paid', 'pill-active'], partial: ['Partly paid', 'pill-pending'], due: ['Due', 'tone-muted'], missed: ['Missed', 'pill-danger'], unpaid: ['Unpaid', 'tone-muted'] };
+const active = d.plans.find(p => p.plan.status === 'active');
+const isOpen = k.status === 'open';
+%>
+<p class="small"><a href="/app/collections">← Collections</a></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker"><%= l.property_name %> · Unit <%= l.unit_number %></p>
+    <h1><%= l.tenants || 'No tenant on file' %></h1>
+    <p class="muted"><% if (isOpen) { %><span class="pill pill-pending"><%= C.STAGE_LABEL[k.stage] %></span><% } else { %><span class="pill tone-muted">Closed · <%= C.OUTCOME_LABEL[k.outcome] || '' %></span><% } %>
+      Opened <%= fmt(k.created_at) %> with <%= usd(k.balance_at_open_cents) %> owed<% if (d.assignee) { %> · worked by <%= d.assignee.name || d.assignee.email %><% } %></p>
+  </div>
+  <div class="page-actions"><a class="btn btn-ghost btn-small" href="/app/leases/<%= l.id %>">Lease</a><a class="btn btn-ghost btn-small" href="/app/leases/<%= l.id %>/ledger">Ledger</a></div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Balance', value: usd(d.balance_cents), sub: 'everything owed on the lease' }) %>
+  <%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: usd(d.pastDue.cents), sub: d.pastDue.oldest ? 'oldest due ' + fmt(d.pastDue.oldest) : 'nothing past due', tone: d.pastDue.days > 60 ? 'bad' : d.pastDue.cents ? 'warn' : 'good' }) %>
+  <%- include('../partials/stat', { icon: 'clock', label: 'Days late', value: String(d.pastDue.days || 0) }) %>
+  <%- include('../partials/stat', { icon: 'users', label: 'Contacts', value: String(d.events.filter(e => ['call', 'email', 'text', 'visit'].includes(e.kind)).length), sub: 'calls, emails, texts, visits' }) %>
+</div>
+<% if (d.aging) { %><p class="muted small">Aging: current <%= usd(d.aging.current) %> · 1–30 days <%= usd(d.aging.d30) %> · 31–60 <%= usd(d.aging.d60) %> · 61–90 <%= usd(d.aging.d90) %> · over 90 <%= usd(d.aging.over90) %></p><% } %>
+
+<div class="detail-grid mt">
+  <section class="panel">
+    <h2>Case</h2>
+    <% if (k.promise_cents && isOpen) { %><p><strong>Promised:</strong> <%= usd(k.promise_cents) %> by <%= fmt(k.promise_on) %></p><% } %>
+    <% if (canManage && isOpen) { %>
+    <form class="form" method="post" action="/app/collections/<%= k.id %>/update">
+      <label>Stage<select name="stage"><% C.STAGES.forEach(s => { %><option value="<%= s %>" <%= s === k.stage ? 'selected' : '' %>><%= C.STAGE_LABEL[s] %></option><% }) %></select></label>
+      <label>Next action on<input type="date" name="next_action_on" value="<%= k.next_action_on || '' %>"></label>
+      <label>Next action<input name="next_action" maxlength="200" value="<%= k.next_action || '' %>" placeholder="e.g. Call about the promised payment"></label>
+      <label>Worked by<select name="assigned_to"><option value="">Nobody</option><% d.assignees.forEach(u => { %><option value="<%= u.id %>" <%= u.id === k.assigned_to ? 'selected' : '' %>><%= u.name %></option><% }) %></select></label>
+      <div class="form-actions"><button class="btn btn-small" type="submit">Save</button></div>
+    </form>
+    <details class="mt"><summary>Close the case</summary>
+      <form class="form" method="post" action="/app/collections/<%= k.id %>/close">
+        <label>Outcome<select name="outcome"><% C.OUTCOMES.forEach(o => { %><option value="<%= o %>"><%= C.OUTCOME_LABEL[o] %></option><% }) %></select></label>
+        <label>Note <span class="muted small">(optional)</span><input name="body" maxlength="1000"></label>
+        <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Close case</button></div>
+      </form>
+    </details>
+    <% } else if (isOpen) { %>
+      <p class="muted small">Next action: <%= k.next_action || '—' %> <%= k.next_action_on ? '(' + fmt(k.next_action_on) + ')' : '' %></p>
+    <% } else if (canManage) { %>
+      <form method="post" action="/app/collections/<%= k.id %>/reopen"><button class="btn btn-small btn-ghost" type="submit">Reopen case</button></form>
+    <% } %>
+    <% if (l.people.length) { %>
+    <h3 class="mt">Contact</h3>
+    <ul class="plain-list small"><% l.people.forEach(p => { %><li><strong><%= (p.first_name || '') + ' ' + (p.last_name || '') %></strong><% if (p.phone) { %> · <a href="tel:<%= p.phone %>"><%= p.phone %></a><% } %><% if (p.email) { %> · <a href="mailto:<%= p.email %>"><%= p.email %></a><% } %></li><% }) %></ul>
+    <% } %>
+  </section>
+
+  <section class="panel" id="log">
+    <h2>Log a contact</h2>
+    <% if (canManage && isOpen) { %>
+    <form class="form" method="post" action="/app/collections/<%= k.id %>/log">
+      <label>What happened<select name="kind"><option value="call">Call</option><option value="email">Email</option><option value="text">Text message</option><option value="visit">Visit</option><option value="note">Note</option><option value="promise">Promise to pay</option></select></label>
+      <label>Details<textarea name="body" rows="3" maxlength="4000" placeholder="Who you spoke with and what was agreed"></textarea></label>
+      <div class="form-grid">
+        <label>Promised amount ($)<input name="promise_amount" inputmode="decimal"></label>
+        <label>Promised by<input type="date" name="promise_on" min="<%= today %>"></label>
+      </div>
+      <p class="muted small">Fill in the promise fields only for a promise to pay.</p>
+      <div class="form-actions"><button class="btn btn-small" type="submit">Add to timeline</button></div>
+    </form>
+    <% } else { %><p class="muted small"><%= isOpen ? 'You can read this case.' : 'Reopen the case to add to it.' %></p><% } %>
+  </section>
+</div>
+
+<section class="panel mt" id="plan">
+  <div class="app-head"><h2>Payment plan</h2><% if (active) { %><span class="pill <%= active.missed ? 'pill-danger' : 'pill-active' %>"><%= active.missed ? 'Behind ' + usd(active.behind_cents) : 'On track' %></span><% } %></div>
+  <% if (active) { const p = active.plan; %>
+    <p><%= usd(p.total_cents) %> in <%= active.installments.length %> payments (<%= p.frequency === 'biweekly' ? 'every two weeks' : p.frequency %>), set up <%= fmt(p.start_date) %>. Paid <strong><%= usd(active.paid_cents) %></strong>, left <strong><%= usd(active.left_cents) %></strong>. Grace: <%= p.grace_days %> days. Late fees are not added to rent on the plan.</p>
+    <% if (p.terms) { %><p class="muted small">Terms: <%= p.terms %></p><% } %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">#</th><th scope="col">Due</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Paid</th><th scope="col">Status</th></tr></thead>
+      <tbody><% active.installments.forEach(i => { %><tr><td><%= i.seq %></td><td class="nowrap"><%= fmt(i.due_date) %></td><td class="num"><%= usd(i.amount_cents) %></td><td class="num"><%= usd(i.paid_cents) %></td><td><span class="pill <%= IST[i.status][1] %>"><%= IST[i.status][0] %></span></td></tr><% }) %></tbody>
+    </table></div>
+    <% if (canManage) { %>
+    <details class="mt"><summary>End the plan</summary>
+      <form class="form" method="post" action="/app/collections/<%= k.id %>/plan/<%= p.id %>/stop">
+        <label>How it ended<select name="status"><option value="cancelled">Cancelled (agreed to stop or replace it)</option><option value="defaulted">Defaulted (tenant stopped paying)</option></select></label>
+        <label>Reason<input name="reason" maxlength="500"></label>
+        <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">End plan</button></div>
+      </form>
+    </details>
+    <% } %>
+  <% } else if (canManage && isOpen) { %>
+    <p class="muted small">A plan covers what is past due now (<%= usd(d.pastDue.cents) %>), or every open charge if you include charges not yet due. Payments go to the oldest charges first, so each payment counts toward the plan. Residents see the schedule in their portal and get reminders.</p>
+    <form class="form form-grid" method="post" action="/app/collections/<%= k.id %>/plan">
+      <label>Number of payments<input type="number" name="count" min="1" max="<%= C.MAX_INSTALLMENTS %>" value="3" required></label>
+      <label>How often<select name="frequency"><option value="monthly">Monthly</option><option value="biweekly">Every two weeks</option><option value="weekly">Weekly</option></select></label>
+      <label>First payment<input type="date" name="first_due" min="<%= today %>" value="<%= today %>" required></label>
+      <label>Down payment ($) <span class="muted small">(optional)</span><input name="down_payment" inputmode="decimal"></label>
+      <label>Grace days<input type="number" name="grace_days" min="0" max="30" value="5"></label>
+      <label class="check"><input type="checkbox" name="include_current" value="1"> Include charges not yet due</label>
+      <label class="full">Terms <span class="muted small">(optional, shown to the tenant)</span><input name="terms" maxlength="2000"></label>
+      <div class="form-actions"><button class="btn btn-small" type="submit">Set up plan</button></div>
+    </form>
+  <% } else { %><p class="muted small">No active plan.</p><% } %>
+  <% const past = d.plans.filter(p => p.plan.status !== 'active'); if (past.length) { %>
+    <h3 class="mt">Earlier plans</h3>
+    <ul class="plain-list small"><% past.forEach(p => { %><li><%= usd(p.plan.total_cents) %> from <%= fmt(p.plan.start_date) %>: <strong><%= p.plan.status %></strong>, <%= usd(p.paid_cents) %> paid</li><% }) %></ul>
+  <% } %>
+</section>
+
+<section class="panel mt" id="write-off">
+  <h2>Write-off</h2>
+  <% if (d.writeOffs.length) { %>
+  <ul class="plain-list"><% d.writeOffs.forEach(w => { %><li class="<%= w.status === 'void' ? 'muted' : '' %>"><strong><%= usd(w.amount_cents) %></strong> on <%= fmt(w.credit_date) %> · <%= w.description %><%= w.status === 'void' ? ' (voided)' : '' %>
+    <% if (canManage && w.status !== 'void') { %><form class="inline-form confirm" method="post" action="/app/collections/<%= k.id %>/write-off/<%= w.id %>/void" data-confirm="Void this write-off? The amount goes back on the tenant's balance."><button class="link danger" type="submit">Void</button></form><% } %></li><% }) %></ul>
+  <% } %>
+  <% if (canManage) { %>
+  <p class="muted small">Writing off moves an amount you do not expect to collect from the tenant's balance to the Bad debt expense account. Payments received later still count. A write-off does not forgive the debt for the tenant: whether and how you may keep collecting depends on your state's law and <strong>needs attorney review</strong>.</p>
+  <% } %>
+  <% if (canManage && d.balance_cents > 0) { %>
+  <form class="form form-grid" method="post" action="/app/collections/<%= k.id %>/write-off">
+    <label>Amount ($)<input name="amount" inputmode="decimal" required value="<%= (d.balance_cents / 100).toFixed(2) %>"></label>
+    <label>Reason<input name="reason" maxlength="300" required placeholder="e.g. Moved out, no forwarding address"></label>
+    <div class="form-actions"><button class="btn btn-small btn-ghost" type="submit">Write off</button></div>
+  </form>
+  <% } else if (!d.writeOffs.length) { %><p class="muted small">Nothing written off.</p><% } %>
+</section>
+
+<section class="panel mt" id="timeline">
+  <h2>Timeline</h2>
+  <ol class="viol-timeline">
+  <% d.events.forEach(e => { %>
+    <li class="viol-ev">
+      <div class="viol-ev-head"><strong><%= EV[e.kind] || e.kind %></strong><% if (e.amount_cents) { %> <span><%= usd(e.amount_cents) %></span><% } %><span class="muted small"><%= fmt(e.created_at) %><%= e.user_name ? ' · ' + e.user_name : '' %></span></div>
+      <% if (e.body) { %><p><%= e.body %></p><% } %>
+    </li>
+  <% }) %>
+  </ol>
+  <% if (d.others.length) { %><p class="muted small mt">Earlier cases on this lease: <% d.others.forEach((o, i) => { %><a href="/app/collections/<%= o.id %>">#<%= o.id %></a> (<%= o.status === 'open' ? 'open' : (C.OUTCOME_LABEL[o.outcome] || 'closed') %>)<%= i < d.others.length - 1 ? ', ' : '' %><% }) %></p><% } %>
+</section>
+<%- include('../app/_close') %>

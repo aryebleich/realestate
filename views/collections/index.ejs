@@ -1,0 +1,76 @@
+<%- include('../app/_open') %>
+<%
+const fmt = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '—';
+const qs = (o) => { const p = new URLSearchParams(); const m = { ...f, ...o }; for (const k of ['stage', 'property_id', 'q', 'min_days']) if (m[k]) p.set(k, m[k]); const s = p.toString(); return '/app/collections' + (s ? '?' + s : ''); };
+const t = reg.totals;
+const stageTone = { new: 'pill-pending', contacted: 'tone-neutral', promise: 'tone-neutral', plan: 'pill-active', notice: 'pill-pending', agency: 'pill-danger', legal: 'pill-danger' };
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Accounting</p>
+    <h1>Collections</h1>
+    <p class="muted">Tenants with a past-due balance and the collection cases being worked: contacts, promises to pay, payment plans and write-offs.</p>
+  </div>
+</header>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Past due', value: usd(t.past_due_cents), sub: t.leases + (t.leases === 1 ? ' lease' : ' leases') + ' in this view' }) %>
+  <%- include('../partials/stat', { icon: 'alert', label: 'No case yet', value: String(reg.rows.filter(r => !r.kase).length), sub: 'past due, not being worked', href: qs({ stage: 'none' }) }) %>
+  <%- include('../partials/stat', { icon: 'file', label: 'Payment plans', value: String(t.plans), sub: 'active in this view', href: qs({ stage: 'plan' }) }) %>
+  <%- include('../partials/stat', { icon: 'clock', label: 'Plans behind', value: String(t.behind), sub: 'a payment was missed', tone: t.behind ? 'warn' : '', href: qs({ stage: 'behind' }) }) %>
+</div>
+
+<div class="panel cc-filters">
+  <nav class="seg-links" aria-label="Stage">
+    <% [['', 'All open'], ['none', 'No case'], ['new', 'New'], ['contacted', 'Contacted'], ['promise', 'Promise'], ['plan', 'Plan'], ['behind', 'Plan behind'], ['notice', 'Notice'], ['agency', 'Agency'], ['legal', 'Legal'], ['closed', 'Closed']].forEach(([k, label]) => { %>
+      <a href="<%= qs({ stage: k }) %>" class="<%= f.stage === k ? 'on' : '' %>"><%= label %></a>
+    <% }) %>
+  </nav>
+  <form class="cc-form" method="get" action="/app/collections">
+    <% if (f.stage) { %><input type="hidden" name="stage" value="<%= f.stage %>"><% } %>
+    <% if (reg.props.length > 1) { %>
+    <label class="sr-only" for="c-prop">Property</label>
+    <select id="c-prop" name="property_id" class="autosubmit"><option value="">All properties</option>
+      <% reg.props.forEach(p => { %><option value="<%= p.id %>"<% if (f.property_id === p.id) { %> selected<% } %>><%= p.name %></option><% }) %>
+    </select>
+    <% } %>
+    <label class="sr-only" for="c-days">Days late</label>
+    <select id="c-days" name="min_days" class="autosubmit">
+      <% [[0, 'Any days late'], [30, '30+ days late'], [60, '60+ days late'], [90, '90+ days late']].forEach(([v, l]) => { %><option value="<%= v %>"<% if (f.min_days === v) { %> selected<% } %>><%= l %></option><% }) %>
+    </select>
+    <label class="sr-only" for="c-q">Search</label>
+    <input id="c-q" type="search" name="q" value="<%= f.q %>" placeholder="Tenant, unit or property">
+    <button class="btn btn-small" type="submit">Apply</button>
+  </form>
+</div>
+
+<section class="panel">
+  <div class="app-head"><h2><%= f.stage === 'closed' ? 'Closed cases' : 'Past due and open cases' %></h2><span class="muted small"><%= reg.rows.length %> <%= reg.rows.length === 1 ? 'lease' : 'leases' %></span></div>
+  <% if (!reg.rows.length) { %><p class="muted"><%= f.stage || f.q || f.min_days || f.property_id ? 'Nothing matches these filters.' : 'No tenant is past due. ' %></p><% } else { %>
+  <div class="table-wrap"><table class="table responsive cards-compact">
+    <thead><tr><th scope="col">Tenant</th><th scope="col">Property</th><th scope="col" class="num">Past due</th><th scope="col">Days late</th><th scope="col">Case</th><th scope="col">Next action</th></tr></thead>
+    <tbody>
+    <% reg.rows.forEach(r => { const k = r.kase; %>
+      <tr>
+        <td data-label="Tenant" class="card-title"><% if (k) { %><a href="/app/collections/<%= k.id %>"><strong><%= r.lease.tenants || 'No tenant on file' %></strong></a><% } else { %><a href="/app/leases/<%= r.lease.id %>"><strong><%= r.lease.tenants || 'No tenant on file' %></strong></a><% } %></td>
+        <td data-label="Property" class="card-wide"><%= r.lease.property_name %> · Unit <%= r.lease.unit_number %><% if (!['active', 'notice'].includes(r.lease.status)) { %> <span class="muted small">(lease <%= r.lease.status.replace('_', ' ') %>)</span><% } %></td>
+        <td data-label="Past due" class="num nowrap"><strong><%= usd(r.past_due_cents) %></strong><% if (r.balance_cents !== r.past_due_cents) { %><div class="muted small">balance <%= usd(r.balance_cents) %></div><% } %></td>
+        <td data-label="Days late" class="nowrap"><span class="<%= r.days_late > 60 ? 'text-bad' : '' %>"><%= r.days_late || '—' %></span></td>
+        <td data-label="Case" class="card-wide">
+          <% if (k) { %>
+            <% if (k.status === 'closed') { %><span class="pill tone-muted"><%= C.OUTCOME_LABEL[k.outcome] || 'Closed' %></span>
+            <% } else { %><span class="pill <%= stageTone[k.stage] %>"><%= C.STAGE_LABEL[k.stage] %></span><% } %>
+            <% if (r.plan) { %><div class="small <%= r.plan.missed ? 'text-bad' : 'muted' %>"><%= r.plan.missed ? 'Plan behind ' + usd(r.plan.behind_cents) : 'Plan on track' %></div><% } %>
+          <% } else if (canManage(r.lease.property_id)) { %>
+            <form class="inline-form" method="post" action="/app/collections"><input type="hidden" name="lease_id" value="<%= r.lease.id %>"><button class="btn btn-small btn-ghost" type="submit">Open case</button></form>
+          <% } else { %><span class="muted small">No case</span><% } %>
+        </td>
+        <td data-label="Next action" class="card-wide"><% if (k && k.status === 'open' && k.next_action_on) { %><span class="<%= k.next_action_on < C.today() ? 'text-bad' : '' %>"><%= fmt(k.next_action_on) %></span><div class="muted small"><%= k.next_action || '' %></div><% } else { %>—<% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

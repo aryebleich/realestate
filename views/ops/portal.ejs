@@ -23,6 +23,18 @@
 </section>
 <% }) %>
 <% if (resident) { %>
+<% (resident.plans || []).filter(p => p.plan.status === 'active').forEach(p => { const fmtD = (s) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z')); %>
+<section class="panel mt" id="payment-plan">
+  <div class="app-head"><h2>Your payment plan</h2><span class="pill <%= p.missed ? 'pill-danger' : 'pill-active' %>"><%= p.missed ? 'Payment overdue' : 'On track' %></span></div>
+  <p><%= p.lease.property_name %> · Unit <%= p.lease.unit_number %>: <%= usd(p.plan.total_cents) %> in <%= p.installments.length %> payments. Paid <strong><%= usd(p.paid_cents) %></strong>, left <strong><%= usd(p.left_cents) %></strong>.<% if (p.next) { %> Next: <strong><%= usd(p.next.owed_cents) %></strong> due <%= fmtD(p.next.due_date) %>.<% } %></p>
+  <% if (p.plan.terms) { %><p class="muted small"><%= p.plan.terms %></p><% } %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Due</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+    <tbody><% p.installments.forEach(i => { %><tr><td class="nowrap"><%= fmtD(i.due_date) %></td><td class="num"><%= usd(i.amount_cents) %></td><td><%= { paid: 'Paid', partial: 'Partly paid', due: 'Due', missed: 'Overdue', unpaid: 'Unpaid' }[i.status] %></td></tr><% }) %></tbody>
+  </table></div>
+  <p class="muted small">Pay as usual from your account; payments count toward the plan. Questions? Message the office.</p>
+</section>
+<% }) %>
 <div class="detail-grid mt">
   <% if (resident.violations.length) { const VS = { open: 'Open', notice_sent: 'Notice sent', hearing: 'Hearing scheduled', fined: 'Fined', cured: 'Cured', dismissed: 'Dismissed', closed: 'Closed' }; %>
   <section class="panel"><div class="app-head"><h2>Association notices</h2></div>

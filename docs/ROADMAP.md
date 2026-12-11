@@ -73,7 +73,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Credit, criminal, eviction reports | 🟡 | Screening policy and result entry; provider adapter queued. Criminal-history rules differ by city: needs attorney review |
 | Liability-to-landlord insurance | ⬜ | Needs an insurance partner |
 | Renters and property insurance | 🟡 | Renters insurance tracking ✅; property policies on each property ✅; offering policies needs a partner |
-| Tenant debt collection | ⬜ | Queued (collections status, payment plans, letters marked for attorney review) |
+| Tenant debt collection | 🟡 | Collections register and cases (stages, contacts, promises to pay, next action, assignee, timeline), payment plans tracked against payments with missed-payment alerts and portal view, write-offs to Bad debt. Demand letters (attorney review), agency referral and settlements next |
 
 ### Maintenance & inspections
 | Feature | Status | Notes |
@@ -117,7 +117,7 @@ The scheduled runs take the first unfinished item:
 6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
-9. ⬜ Tenant debt collection: collections status, payment plans
+9. 🟡 Tenant debt collection: collections status, payment plans (done); demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans (next)
 10. ⬜ Two-factor sign-in, audit history page, 100-property demo data, backups
 11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
 12. Then the phases above, in order
@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections and payment plans) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -175,6 +175,8 @@ Behaviour changes in Phase 0:
 - Accounting has a new equity account, **Owner contributions** (code 3050, or 3060 if 3050 was taken). Owner statements show contributions received per property and in the totals and have an Owner contributions section; the suggested distribution is unchanged. The financial statements page adds a cash flow statement between the trial balance and budget vs actual.
 - The chart of accounts can now be changed by accounting staff whose role has accounting edit access to all properties, not only by admins. New account codes must start with their type's number (1 assets, 2 liabilities, 3 equity, 4 income, 5 to 9 expenses); existing codes are unchanged and only checked when renumbered. Built-in accounts and accounts with a balance, a linked bank account or active sub-accounts can no longer be turned off. Unused accounts can now be deleted.
 - Accounting → **Chart of accounts** now opens the new chart page (`/app/accounting/chart`); the plain record list is still in the menu as **Account list** (`/app/gl_accounts`). Account pickers (bills, budgets, bank accounts) no longer offer turned-off accounts, except one already chosen on that record. Accounts now carry a parent account and a description, in forms and the API.
+- Late fees are no longer added to rent charges covered by an active payment plan. Other rent keeps its late fees as before.
+- Accounting has a new expense account, **Bad debt** (code 5800, or the next free 58xx code), used by collection write-offs. The dashboard's needs-attention list adds "Collection follow-ups due or plans behind", and the portal shows a tenant's active payment plan.
 - The filter rows on the financial statements and owner statement pages now wrap on phones, and their wide tables scroll inside their panels, instead of pushing the page sideways.
 - On phones, the dashboard's properties and past-due lists show compact cards (name on top, figures in three columns) instead of one line per field, and a past-due lease with no tenant on file says so instead of showing a dash.
 - New staff role section **HOA & violations** (Settings → Team & roles). The built-in property manager role has it at edit; other built-in roles and existing custom roles start at none, so an admin gives it to the roles that should handle violations. Owners read their properties' violations.

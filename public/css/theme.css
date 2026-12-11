@@ -937,3 +937,5 @@ td.nowrap { white-space: nowrap; }
   .coa-table td.coa-actions .inline-form:first-of-type, .coa-table td.coa-actions > a + .inline-form { margin-left: .9rem; }
   .coa-table .coa-d1 { padding-left: 1rem; } .coa-table .coa-d2 { padding-left: 2rem; } .coa-table .coa-d3 { padding-left: 3rem; }
 }
+.plain-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.plain-list .inline-form { display: inline; margin-left: .5rem; }
