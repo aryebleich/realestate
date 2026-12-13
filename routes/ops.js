@@ -787,7 +787,22 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
   }));
   r.get('/notifications', (req, res) => {
     const rows = notify.list(req.ax.userId);
-    res.render('ops/notifications', { title: 'Notifications', rows });
+    const sms = require('../lib/sms');
+    res.render('ops/notifications', {
+      title: 'Notifications', rows, sms: { contact: sms.contactFor(req.ax.userId), enabled: sms.enabled(), consent: sms.CONSENT_TEXT, note: sms.ATTORNEY_NOTE, mask: sms.maskPhone },
+      textMsg: req.query.texts || '', textError: req.query.error || '',
+    });
+  });
+  r.post('/notifications/texts', (req, res) => {
+    const sms = require('../lib/sms');
+    try {
+      if (req.body.action === 'stop') { sms.optOut(req.ax.userId, 'settings'); return res.redirect(303, '/app/notifications?texts=off#texts'); }
+      sms.optIn(req.ax.userId, { phone: req.body.phone, consent: req.body.consent === 'yes', ip: req.ip });
+      res.redirect(303, '/app/notifications?texts=on#texts');
+    } catch (e) {
+      if (!e.status) throw e;
+      res.redirect(303, `/app/notifications?error=${encodeURIComponent(e.message)}#texts`);
+    }
   });
   r.post('/notifications/read', (req, res) => {
     notify.markRead(req.ax.userId, id(req.body.id));
@@ -862,6 +877,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       title: 'Integrations', tokens: platform.tokensFor(req.ax.userId), newToken: req.query.token || '', newSecret: req.query.secret || '',
       webhooks: req.ax.isAdmin ? platform.webhooks() : [], aiSettings: ai.settings(), aiUsage: req.ax.isAdmin ? ai.usageSummary(30) : [],
       stripe: platform.stripeEnabled(), smtp: Boolean(process.env.SMTP_URL), outbox: require('../lib/mailer').pending(),
+      texts: { on: require('../lib/sms').enabled(), ...require('../lib/sms').summary() },
       jobs: req.ax.isAdmin ? jobs.recent(25) : [], publicBaseUrl, events: R.ENUMS.wf_event.concat(['bill.approved', 'bill.paid']),
     });
   });

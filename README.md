@@ -183,6 +183,17 @@ With Stripe set up (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, bank/ACH payme
 
 Without Stripe keys there is no Autopay box, and the job does nothing.
 
+## Text messages
+
+Anyone signed in can turn on texts on their **Notifications** page (`/app/notifications`): a mobile number and a consent box (the consent wording needs attorney review). People who opt in get a text for each notification that is also emailed, such as rent reminders, autopay problems and repair updates. They can stop any time on that page or by replying STOP.
+
+- Texts wait in an outbox and the 5-minute job sends them through Twilio. Nothing goes out from 9pm to 8am in `SMS_TIMEZONE` (`SMS_QUIET` changes the hours); texts older than two days are dropped.
+- Set the Twilio messaging webhook to `PUBLIC_BASE_URL/webhooks/twilio`. Replies are checked against Twilio's signature. STOP (and its usual synonyms) opts the number out and cancels queued texts, START opts it back in, HELP gets a short answer. Only the keyword is kept, never the text.
+- If Twilio reports the number has blocked texts, it is opted out here too.
+- **Settings → Connected apps** shows how many people opted in and how many texts are queued, sent and failed.
+
+Without Twilio keys people can still opt in; texts wait and nothing is sent.
+
 ## Collections and payment plans
 
 **Money → Late rent** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
@@ -347,6 +358,9 @@ See [.env.example](.env.example).
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(none: online payments off)* | Stripe Checkout for rent (card and bank) and ACH autopay; both are required |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | *(none: texts wait in the outbox)* | Text messages; `TWILIO_FROM` is a number (+1…) or a Messaging Service id (MG…) |
+| `SMS_TIMEZONE` / `SMS_QUIET` | `America/New_York` / `21-8` | Quiet hours for texts (from hour-to hour, local time); `SMS_QUIET=off` turns them off |
+| `TWILIO_WEBHOOK_URL` | `PUBLIC_BASE_URL/webhooks/twilio` | Only if Twilio calls a different address than the public one |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
 | `BACKUPS` | `on` | Nightly checked database backup; `off` turns it off |
 | `BACKUP_DIR` | data folder `/backups` | Where database backups are kept |

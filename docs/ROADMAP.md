@@ -92,7 +92,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Tenant and owner portals | 🟡 | Tenant portal ✅; owner portal is basic (Phase 7) |
 | Mobile apps | 🟡 | Installable web app for everyone; native store apps not planned yet |
 | Automated rent and renewal reminders | ✅ | |
-| Bulk email and SMS | 🟡 | Email ✅ (needs SMTP or Postmark); SMS adapter queued |
+| Bulk email and SMS | 🟡 | Email ✅ (needs SMTP or Postmark); text messages ✅ (Twilio adapter, opt-in, quiet hours, STOP); bulk sends queued |
 | Document sharing | ✅ | Shared attachments, property documents |
 | Physical mail | ⬜ | Mail adapter (e.g. Lob) queued |
 
@@ -119,7 +119,7 @@ The scheduled runs take the first unfinished item:
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
-11. 🟡 Adapters: Stripe ACH and autopay (done); SMS, bank feeds, 1099 e-file, physical mail, screening (next)
+11. 🟡 Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); bank feeds, 1099 e-file, physical mail, screening (next)
 12. Then the phases above, in order
 
 ## Phases
@@ -136,7 +136,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
-| 8 | Communication: templates, text messages, shared inbox, quiet hours | 🟡 (existing messages) |
+| 8 | Communication: templates, text messages, shared inbox, quiet hours | 🟡 (existing messages; text messages with opt-in, quiet hours and STOP) |
 | 9 | Documents and compliance, legal notices | 🟡 (association violation notices) |
 | 10 | Reporting and exports (PDF, Excel, CSV, scheduled) | 🟡 (existing report writer) |
 | 11 | Budget and capital planning | 🟡 (existing budgets) |
@@ -162,6 +162,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 Behaviour changes in Phase 0:
 - Online payments through Stripe Checkout that settle later (bank/ACH) are now recorded with method "ach" instead of "card". Card payments are unchanged.
 - With Stripe keys set, tenants see an **Autopay** box in the portal, and Money has a new **Autopay** page for staff with Money access. A nightly "autopay" job runs on the scheduler; without Stripe keys it does nothing.
+- Notifications that are emailed are now also texted to people who opt in on their Notifications page (off unless they do). Settings → Connected apps lists text messages under Services, and the 5-minute job also sends the text outbox.
 - Property managers no longer see or edit purchase price, value, mortgage, property tax amount or insurance premium.
 - Property managers no longer create owners or change ownership. Admins do.
 - Settings has a new admin-only page, **Change history** (`/app/settings/history`). Nothing else changed; record pages keep their own history.

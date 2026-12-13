@@ -6,4 +6,24 @@
   <% if (n.body) { %><div class="small"><%= n.body %></div><% } %><div class="small muted"><%= n.created_at %><%= n.read_at ? '' : ' · new' %></div></li><% }) %></ul>
 <% } else { %><p class="muted">Nothing yet.</p><% } %>
 </section>
+<section class="panel mt" id="texts">
+  <h2>Text messages</h2>
+  <% if (textMsg === 'on') { %><div class="alert alert-success" role="status">Texts are on. You can stop them here any time, or reply STOP to any text.</div><% } %>
+  <% if (textMsg === 'off') { %><div class="alert alert-success" role="status">Texts are off. You will still see everything here and by email.</div><% } %>
+  <% if (textError) { %><div class="alert alert-error" role="alert"><%= textError %></div><% } %>
+  <% const c = sms.contact, on = c && !c.opted_out_at; %>
+  <% if (on) { %>
+    <p>We text <strong><%= sms.mask(c.phone) %></strong> when something needs your attention: the same things we email you, like rent reminders and repair updates. No texts from 9pm to 8am.</p>
+    <% if (!sms.enabled) { %><p class="small muted">Texting is not switched on for this site yet. Your choice is saved, and texts start once it is.</p><% } %>
+    <form method="post" action="/app/notifications/texts" class="confirm" data-confirm="Stop all text messages?"><input type="hidden" name="action" value="stop"><button class="btn btn-small btn-ghost">Stop texts</button></form>
+  <% } else { %>
+    <p class="muted">Get a text for rent reminders, payment problems and repair updates. Off unless you turn it on.<% if (c && c.opted_out_at) { %> You stopped texts to <%= sms.mask(c.phone) %>.<% } %></p>
+    <form method="post" action="/app/notifications/texts" class="form sms-form">
+      <label>Mobile number <input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="555-123-4567" required></label>
+      <label class="check"><input type="checkbox" name="consent" value="yes" required> <span><%= sms.consent %></span></label>
+      <p class="small muted">Consent wording: <%= sms.note %>.</p>
+      <button class="btn btn-small">Turn on texts</button>
+    </form>
+  <% } %>
+</section>
 <%- include('../app/_close') %>

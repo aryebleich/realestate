@@ -968,3 +968,11 @@ td.nowrap { white-space: nowrap; }
 .autopay-lease .h-small { font-size: 1rem; margin: 0 0 .4rem; }
 .autopay-lease .quick { display: flex; flex-wrap: wrap; gap: .5rem; }
 .w-num { width: 4.5rem; }
+
+/* ---------- text message opt-in ---------- */
+.sms-form { display: grid; gap: .75rem; max-width: 36rem; }
+.sms-form label { display: grid; gap: .3rem; }
+.sms-form label.check { display: flex; align-items: flex-start; gap: .55rem; font-size: .9rem; line-height: 1.45; }
+.sms-form label.check input { margin-top: .2rem; flex: none; }
+.sms-form label.check span { font-weight: 400; }
+.sms-form .btn { justify-self: start; }

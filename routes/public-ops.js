@@ -6,6 +6,7 @@
 //   POST     /chat/start, /chat/:token   listing-page lead chat (JSON)
 //   GET      /feeds/ils/:token.xml       syndication feed for listing partners
 //   POST     /webhooks/stripe            payment provider events (signed)
+//   POST     /webhooks/twilio            incoming texts: STOP / START / HELP (signed)
 //   POST     /mcp                        MCP server (Bearer API token)
 // (The installable-app manifest is public/manifest.webmanifest.)
 
@@ -46,6 +47,17 @@ function early({ siteName }) {
       console.error(`[payments] webhook error: ${err.message}`);
       res.status(500).json({ error: 'failed' });
     }
+  });
+
+  // Incoming texts (Twilio). Signed with the auth token; only the keyword is kept.
+  r.post('/webhooks/twilio', express.urlencoded({ extended: false, limit: '64kb' }), (req, res) => {
+    const sms = require('../lib/sms');
+    const token = process.env.TWILIO_AUTH_TOKEN;
+    if (!token) return res.status(404).json({ error: 'Not found' });
+    const url = process.env.TWILIO_WEBHOOK_URL || `${(process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '')}/webhooks/twilio`;
+    const params = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!sms.verifySignature(url, params, req.get('x-twilio-signature'), token)) return res.status(403).type('text/plain').send('bad signature');
+    res.type('text/xml').send(sms.twiml(sms.inbound(params)));
   });
 
   // MCP over HTTP (JSON-RPC 2.0). Stateless: each request carries its Bearer token.
