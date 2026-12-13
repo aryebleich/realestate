@@ -22,6 +22,42 @@
   <a class="btn btn-small btn-ghost" href="/app/leases/<%= l.id %>/insurance">Business insurance certificate</a>
 </section>
 <% }) %>
+<% if (resident && (stripe || resident.autopay.length)) { const apFor = (lid) => resident.autopay.find(e => e.lease_id === lid); %>
+<section class="panel mt" id="autopay">
+  <div class="app-head"><h2>Autopay</h2></div>
+  <% if (autopayMsg) { %><div class="alert alert-success" role="status"><%= autopayMsg %></div><% } %>
+  <% if (autopayError) { %><div class="alert alert-error" role="alert"><%= autopayError %></div><% } %>
+  <p class="muted small">Pay rent automatically from your bank account. On the day you pick, we take what you owe on the lease, never more than your limit. Bank payments take 3 to 5 business days to clear. You can pause or cancel any time.</p>
+  <% leases.filter(l => ['active', 'notice'].includes(l.status)).forEach(l => { const e = apFor(l.id); %>
+    <div class="autopay-lease">
+      <h3 class="h-small"><%= l.property_name %> · Unit <%= l.unit_number %></h3>
+      <% if (e && e.status !== 'pending_setup') { %>
+        <p><span class="pill <%= e.status === 'active' ? 'pill-active' : 'pill-pending' %>"><%= e.status === 'active' ? 'On' : 'Paused' %></span>
+          <%= e.bank_name %> ····<%= e.last4 %> · day <%= e.pay_day %> of each month · limit <%= usd(e.max_cents) %><% if (e.paused_reason) { %> <span class="muted small">(<%= e.paused_reason %>)</span><% } %></p>
+        <% if (e.attempts.length) { %><ul class="plain-list small"><% e.attempts.forEach(a => { %><li><%= a.run_on %>: <%= a.status === 'skipped' ? 'nothing to pay' : usd(a.amount_cents) %> · <%= ({ pending: 'starting', processing: 'on its way from your bank', succeeded: 'paid', failed: 'failed', skipped: 'skipped' })[a.status] %><% if (a.status === 'failed' && a.note) { %> <span class="muted">(<%= a.note %>)</span><% } %></li><% }) %></ul><% } %>
+        <form class="inline-form" method="post" action="/app/portal/autopay/<%= e.id %>/update">
+          <label>Day <input type="number" name="pay_day" min="1" max="28" value="<%= e.pay_day %>" class="w-num"></label>
+          <label>Limit ($) <input name="max_amount" inputmode="decimal" value="<%= (e.max_cents / 100).toFixed(2) %>" size="9"></label>
+          <button class="btn btn-small btn-ghost" type="submit">Save</button>
+        </form>
+        <div class="quick mt">
+          <% if (e.status === 'active') { %><form method="post" action="/app/portal/autopay/<%= e.id %>/pause"><button class="btn btn-small btn-ghost" type="submit">Pause</button></form><% } else { %><form method="post" action="/app/portal/autopay/<%= e.id %>/resume"><button class="btn btn-small" type="submit">Turn back on</button></form><% } %>
+          <form class="confirm" method="post" action="/app/portal/autopay/<%= e.id %>/cancel" data-confirm="Cancel autopay for this lease? You can set it up again later."><button class="btn btn-small btn-ghost" type="submit">Cancel autopay</button></form>
+        </div>
+      <% } else if (stripe) { %>
+        <% if (e) { %><p class="muted small">Waiting for your bank account to be saved. If you closed the page, start again.</p><% } %>
+        <form class="form form-grid" method="post" action="/app/portal/autopay">
+          <input type="hidden" name="lease_id" value="<%= l.id %>">
+          <label>Day of the month<input type="number" name="pay_day" min="1" max="28" value="<%= Math.min(28, Math.max(1, l.rent_due_day || 1)) %>" required></label>
+          <label>Most to take at once ($)<input name="max_amount" inputmode="decimal" value="<%= (l.rent_cents / 100).toFixed(2) %>" required></label>
+          <div class="form-actions"><button class="btn btn-small" type="submit">Save a bank account and turn on</button></div>
+        </form>
+        <p class="muted small">You enter your bank details on our payment provider's page; we never see your account number.</p>
+      <% } %>
+    </div>
+  <% }) %>
+</section>
+<% } %>
 <% if (resident) { %>
 <% (resident.plans || []).filter(p => p.plan.status === 'active').forEach(p => { const fmtD = (s) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z')); %>
 <section class="panel mt" id="payment-plan">

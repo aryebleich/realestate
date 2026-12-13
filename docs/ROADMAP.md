@@ -35,7 +35,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Accounts payable / receivable | ✅ | Bills with approvals and payment; receivables aging |
 | Corporate accounting & budgeting | 🟡 | Budget vs actual exists; separate books per LLC are queued (Phase 4) |
 | Bank feeds & reconciliation | 🟡 | CSV import, auto-matching, reconciliation; live bank feed adapter queued |
-| Online rent: eCheck, ACH, credit, debit | 🟡 | Card checkout via Stripe adapter; ACH and autopay queued (Phase 4) |
+| Online rent: eCheck, ACH, credit, debit | ✅ | Stripe adapter: card and bank (ACH) checkout, and ACH autopay (tenant picks the day and a limit; failures notify and pause after two). Off until Stripe keys are set |
 | Automated late fees, recurring transactions | ✅ | Late fees by rule with state caps; recurring charges (new) |
 | Owner contributions, distributions, cash flow statements | ✅ | Distributions, owner statements, owner contributions (recorded and voided on the owner statement) and a direct-method cash flow statement with CSV |
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
@@ -119,7 +119,7 @@ The scheduled runs take the first unfinished item:
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
-11. ⬜ Adapters: Stripe ACH and autopay, SMS, bank feeds, 1099 e-file, physical mail, screening
+11. 🟡 Adapters: Stripe ACH and autopay (done); SMS, bank feeds, 1099 e-file, physical mail, screening (next)
 12. Then the phases above, in order
 
 ## Phases
@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -160,6 +160,8 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 - ✅ Nightly checked database backups with rotation, a monthly restore test, Settings → Backups (back up now, check, download as the data export) and a restore command (recovery plan in the README). Off-site copies come with the object storage adapter.
 
 Behaviour changes in Phase 0:
+- Online payments through Stripe Checkout that settle later (bank/ACH) are now recorded with method "ach" instead of "card". Card payments are unchanged.
+- With Stripe keys set, tenants see an **Autopay** box in the portal, and Money has a new **Autopay** page for staff with Money access. A nightly "autopay" job runs on the scheduler; without Stripe keys it does nothing.
 - Property managers no longer see or edit purchase price, value, mortgage, property tax amount or insurance premium.
 - Property managers no longer create owners or change ownership. Admins do.
 - Settings has a new admin-only page, **Change history** (`/app/settings/history`). Nothing else changed; record pages keep their own history.

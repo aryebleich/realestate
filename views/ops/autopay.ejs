@@ -1,0 +1,46 @@
+<%- include('../app/_open') %>
+<%
+const ST = { pending_setup: ['Waiting for bank', 'tone-muted'], active: ['On', 'pill-active'], paused: ['Paused', 'pill-pending'] };
+const AT = { pending: ['Starting', 'tone-muted'], processing: ['On its way', 'tone-neutral'], succeeded: ['Paid', 'pill-active'], failed: ['Failed', 'pill-danger'], skipped: ['Nothing owed', 'tone-muted'] };
+%>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Money</p>
+    <h1>Autopay</h1>
+    <p class="muted">Tenants who pay rent automatically from their bank account (ACH). Tenants set it up in their portal; on their chosen day the balance is taken, up to their limit. Payments are recorded when the bank confirms them, usually in 3 to 5 business days. Two failed payments in a row pause autopay and you are notified.</p>
+  </div>
+</header>
+<% if (!enabled) { %><div class="alert alert-warn" role="note">Online payments are not set up on this server, so tenants cannot turn on autopay. To switch it on, add a Stripe secret key and webhook secret (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET) and enable bank (ACH) payments in Stripe.</div><% } %>
+
+<section class="panel">
+  <div class="app-head"><h2>Tenants on autopay</h2><span class="muted small"><%= reg.enrollments.filter(e => e.status === 'active').length %> on</span></div>
+  <% if (!reg.enrollments.length) { %><p class="muted">No tenant has set up autopay yet.</p><% } else { %>
+  <div class="table-wrap table-card"><table class="table responsive">
+    <thead><tr><th scope="col">Tenant</th><th scope="col">Property</th><th scope="col">Bank</th><th scope="col">Day</th><th scope="col" class="num">Limit</th><th scope="col">Status</th></tr></thead>
+    <tbody><% reg.enrollments.forEach(e => { %><tr>
+      <td data-label="Tenant"><a href="/app/leases/<%= e.lease_id %>"><%= e.tenant || 'Tenant' %></a></td>
+      <td data-label="Property"><%= e.property_name %> · Unit <%= e.unit_number %></td>
+      <td data-label="Bank"><%= e.bank_name ? e.bank_name + ' ····' + e.last4 : '—' %></td>
+      <td data-label="Day"><%= e.pay_day %></td>
+      <td data-label="Limit" class="num"><%= usd(e.max_cents) %></td>
+      <td data-label="Status"><span class="pill <%= ST[e.status][1] %>"><%= ST[e.status][0] %></span><% if (e.paused_reason) { %> <span class="muted small"><%= e.paused_reason %></span><% } %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<section class="panel mt">
+  <h2>Recent autopay payments</h2>
+  <% if (!reg.attempts.length) { %><p class="muted">None yet.</p><% } else { %>
+  <div class="table-wrap table-card"><table class="table responsive">
+    <thead><tr><th scope="col">Date</th><th scope="col">Property</th><th scope="col" class="num">Amount</th><th scope="col">Result</th></tr></thead>
+    <tbody><% reg.attempts.forEach(a => { %><tr>
+      <td data-label="Date" class="nowrap"><%= a.run_on %></td>
+      <td data-label="Property"><a href="/app/leases/<%= a.lease_id %>"><%= a.property_name %> · Unit <%= a.unit_number %></a></td>
+      <td data-label="Amount" class="num"><%= a.status === 'skipped' ? '—' : usd(a.amount_cents) %></td>
+      <td data-label="Result"><span class="pill <%= AT[a.status][1] %>"><%= AT[a.status][0] %></span><% if (a.note) { %> <span class="muted small"><%= a.note %></span><% } %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../app/_close') %>

@@ -961,3 +961,10 @@ td.nowrap { white-space: nowrap; }
 @media (max-width: 600px) {
   .cc-filters .cc-form select { flex: 1 1 100%; }
 }
+
+/* Portal autopay. */
+.autopay-lease { padding: .8rem 0; border-top: 1px solid var(--line); }
+.autopay-lease:first-of-type { border-top: 0; }
+.autopay-lease .h-small { font-size: 1rem; margin: 0 0 .4rem; }
+.autopay-lease .quick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.w-num { width: 4.5rem; }

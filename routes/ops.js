@@ -808,6 +808,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       plans: require('../lib/collections').forResident(ax.userId),
       planRequests: require('../lib/collections').requestableFor(ax.userId),
       letters: require('../lib/collections').lettersForResident(ax.userId),
+      autopay: require('../lib/autopay').forResident(ax.userId),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
     const vendor = ax.roles.has('vendor') ? {
@@ -817,7 +818,35 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     } : null;
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
-    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '' });
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '' });
+  });
+  // Autopay from a bank account (Stripe ACH; lib/autopay).
+  const autopayBack = (res, q) => res.redirect(303, `/app/portal?${q}#autopay`);
+  r.post('/portal/autopay', wrap(async (req, res, next) => {
+    if (!req.ax.roles.has('resident')) return next();
+    try {
+      res.redirect(303, await require('../lib/autopay').startSetup(req.user, id(req.body.lease_id), req.body, { publicBaseUrl }));
+    } catch (e) {
+      if (![400, 404, 502, 503].includes(e.status)) throw e;
+      autopayBack(res, `autopay_error=${encodeURIComponent(e.message)}`);
+    }
+  }));
+  r.post('/portal/autopay/:eid/:action', (req, res, next) => {
+    if (!['update', 'pause', 'resume', 'cancel'].includes(req.params.action)) return next();
+    try {
+      require('../lib/autopay').change(req.ax.userId, id(req.params.eid), req.params.action, req.body);
+      autopayBack(res, 'autopay=changed');
+    } catch (e) {
+      if (e.status === 404) return next();
+      if (e.status !== 400) return next(e);
+      autopayBack(res, `autopay_error=${encodeURIComponent(e.message)}`);
+    }
+  });
+  r.get('/autopay', (req, res, next) => {
+    const C = require('../lib/collections');
+    const pids = C.staffPropertyIds(req.ax);
+    if (!pids.length) return next();
+    res.render('ops/autopay', { title: 'Autopay', reg: require('../lib/autopay').register(pids), enabled: require('../lib/autopay').enabled() });
   });
   r.post('/portal/pay', wrap(async (req, res, next) => {
     const lease = R.get(req.ax, 'leases', id(req.body.lease_id));
@@ -956,7 +985,7 @@ function hubsFor(ax) {
   if (can('reports') || owner) out.push(['/app/dashboard', 'KPI dashboard']);
   if (ax.roles.has('resident') || owner || ax.roles.has('vendor')) out.push(['/app/portal', 'My portal']);
   if (can('accounting')) out.push(['/app/accounting', 'Accounting'], ['/app/accounting/chart', 'Chart of accounts']);
-  if (require('../lib/collections').canUseRegister(ax)) out.push(['/app/collections', 'Collections']);
+  if (require('../lib/collections').canUseRegister(ax)) out.push(['/app/collections', 'Collections'], ['/app/autopay', 'Autopay']);
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
   if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
   if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);

@@ -33,13 +33,14 @@ function limiter({ windowMs, max }) {
 /** Raw-body routes that must run before the body parsers (signature checks). */
 function early({ siteName }) {
   const r = express.Router();
-  r.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
+  r.post('/webhooks/stripe', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
     const secret = process.env.STRIPE_WEBHOOK_SECRET;
     if (!secret) return res.status(404).json({ error: 'Not found' });
     const raw = req.body.toString('utf8');
     if (!platform.verifyStripe(raw, req.get('stripe-signature'), secret)) return res.status(400).json({ error: 'bad signature' });
     try {
-      const out = platform.stripeEvent(JSON.parse(raw));
+      const event = JSON.parse(raw);
+      const out = (await require('../lib/autopay').handleEvent(event)) || platform.stripeEvent(event);
       res.json({ received: true, ...out });
     } catch (err) {
       console.error(`[payments] webhook error: ${err.message}`);

@@ -172,6 +172,17 @@ Each work order has a **Photos & videos** panel, grouped by stage: Reported, Bef
 - **Owner contributions** (Money → Owner reports, `#contributions`): record money an owner put into a property (amount, date received, ACH, wire, check, card or other, reference and purpose). Each one posts a balanced entry, cash in and **Owner contributions** equity, for that property; voiding it reverses the entry. The owner statement shows contributions per property and in the totals; owners can read them. Only staff whose role has accounting for that property record or void them.
 - **Cash flow statement** (Money → Profit & loss and cash flow, `#cash-flow`): opening cash, operating, investing (capital improvements and other assets) and financing (owner contributions and distributions) activities, net change and closing cash for the chosen properties and dates, with a check that opening plus net change equals closing. Cash means the operating and undeposited cash accounts plus every bank account. **Download CSV** exports it.
 
+## Autopay (bank payments)
+
+With Stripe set up (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, bank/ACH payments enabled in Stripe, and the webhook at `/webhooks/stripe` sending `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `payment_intent.succeeded` and `payment_intent.payment_failed`), tenants can turn on **Autopay** in their portal:
+
+- They pick a day (1 to 28) and the most to take at once, then save a bank account on Stripe's page. Only Stripe's ids, the bank name and the last 4 digits are kept here.
+- On that day the nightly job takes what is owed on the lease, up to the limit (the tenant is told when the balance is over it). Bank debits take 3 to 5 business days; the payment is recorded (method ACH, memo "Autopay") when Stripe confirms it, once, even if Stripe sends the event twice.
+- A failed debit notifies the tenant and the property's staff; two failures in a row pause autopay until the tenant restarts it. Tenants can change the day and limit, pause or cancel any time.
+- **Money → Autopay** (`/app/autopay`) shows staff with Money access who is on autopay and how each payment went.
+
+Without Stripe keys there is no Autopay box, and the job does nothing.
+
 ## Collections and payment plans
 
 **Money → Late rent** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
@@ -333,7 +344,7 @@ See [.env.example](.env.example).
 | `GEOCODER_URL` | OpenStreetMap Nominatim | Address search for map pins; `off` disables it |
 | `PORT` / `HOST` / `DATA_DIR` | `3000` / `127.0.0.1` / `./data` | Where it listens and stores data |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` / `AI_PROVIDER` | *(none: AI off)* | AI features; `AI_PROVIDER=off` turns them off with a key set |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(none: online payments off)* | Stripe Checkout for rent; both are required |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(none: online payments off)* | Stripe Checkout for rent (card and bank) and ACH autopay; both are required |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
