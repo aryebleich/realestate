@@ -443,8 +443,49 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const recs = db.prepare('SELECT * FROM reconciliations WHERE bank_account_id = ? ORDER BY statement_date DESC').all(bank.id);
     const open = recs.find((x) => x.status === 'open');
     const txs = db.prepare('SELECT * FROM bank_transactions WHERE bank_account_id = ? ORDER BY posted_on DESC, id DESC LIMIT 300').all(bank.id);
-    res.render('ops/bank', { title: `Banking · ${bank.name}`, bank, recs, view: open ? accounting.reconciliationView(open.id) : null, txs, book: accounting.bookBalance(bank), result: req.query.result || '' });
+    const feed = require('../lib/bankfeed');
+    const conn = feed.connectionFor(bank.id);
+    res.render('ops/bank', {
+      title: `Banking · ${bank.name}`, bank, recs, view: open ? accounting.reconciliationView(open.id) : null, txs, book: accounting.bookBalance(bank), result: req.query.result || '',
+      feed: { enabled: feed.enabled(), conn, choices: conn ? feed.choices(conn) : [], canEdit: R.getDef('bank_accounts').canUpdate(req.ax, bank) }, feedError: typeof req.query.feed_error === 'string' ? req.query.feed_error.slice(0, 300) : '',
+    });
   });
+
+  // Live bank feed (Plaid adapter, lib/bankfeed). Same access as importing a CSV.
+  const feedBank = (req) => {
+    const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
+    return bank && bank.gl_account_id && R.getDef('bank_accounts').canUpdate(req.ax, bank) ? bank : null;
+  };
+  const feedAction = (fn) => async (req, res, next) => {
+    const bank = feedBank(req);
+    if (!bank) return next();
+    const back = `/app/bank_accounts/${bank.id}/reconcile`;
+    try {
+      const out = await fn(req, bank, require('../lib/bankfeed'));
+      if (out && out.redirect) return res.redirect(303, out.redirect);
+      res.redirect(303, `${back}?result=${encodeURIComponent(out || 'Done.')}#feed`);
+    } catch (e) {
+      if (!e.status) return next(e);
+      res.redirect(303, `${back}?feed_error=${encodeURIComponent(e.message)}#feed`);
+    }
+  };
+  const syncMsg = (n) => `Bank feed: ${n.added} new line${n.added === 1 ? '' : 's'}${n.changed ? `, ${n.changed} changed` : ''}${n.removed ? `, ${n.removed} removed` : ''}; ${n.matched} matched automatically.`;
+  r.post('/bank_accounts/:id/feed/connect', staffOnly, feedAction(async (req, bank, feed) => {
+    const out = await feed.startLink(bank, { userId: req.ax.userId, siteName, returnUrl: `${publicBaseUrl}/app/bank_accounts/${bank.id}/feed/return` });
+    return { redirect: out.url };
+  }));
+  r.get('/bank_accounts/:id/feed/return', staffOnly, feedAction(async (req, bank, feed) => {
+    const out = await feed.finishLink(bank);
+    if (out.renewed) return syncMsg(await feed.sync(bank));
+    if (!out.chosen) return 'Connected. Choose which account at the bank this is.';
+    return `Connected to ${out.connection.account_name} ····${out.connection.account_mask}. ${syncMsg(await feed.sync(bank))}`;
+  }));
+  r.post('/bank_accounts/:id/feed/account', staffOnly, feedAction(async (req, bank, feed) => {
+    const c = feed.chooseAccount(bank, req.body.account_id);
+    return `Connected to ${c.account_name} ····${c.account_mask}. ${syncMsg(await feed.sync(bank))}`;
+  }));
+  r.post('/bank_accounts/:id/feed/sync', staffOnly, feedAction(async (req, bank, feed) => syncMsg(await feed.sync(bank))));
+  r.post('/bank_accounts/:id/feed/disconnect', staffOnly, feedAction(async (req, bank, feed) => (await feed.disconnect(bank) ? 'Bank feed disconnected. Lines already imported stay.' : 'Nothing was connected.')));
   r.post('/bank_accounts/:id/import', staffOnly, upload.single('file'), wrap((req, res, next) => {
     const bank = R.get(req.ax, 'bank_accounts', id(req.params.id));
     if (!bank || !bank.gl_account_id || !R.getDef('bank_accounts').canUpdate(req.ax, bank)) return next();
@@ -878,6 +919,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       webhooks: req.ax.isAdmin ? platform.webhooks() : [], aiSettings: ai.settings(), aiUsage: req.ax.isAdmin ? ai.usageSummary(30) : [],
       stripe: platform.stripeEnabled(), smtp: Boolean(process.env.SMTP_URL), outbox: require('../lib/mailer').pending(),
       texts: { on: require('../lib/sms').enabled(), ...require('../lib/sms').summary() },
+      bankFeeds: { on: require('../lib/bankfeed').enabled(), ...require('../lib/bankfeed').summary() },
       jobs: req.ax.isAdmin ? jobs.recent(25) : [], publicBaseUrl, events: R.ENUMS.wf_event.concat(['bill.approved', 'bill.paid']),
     });
   });

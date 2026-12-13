@@ -1,8 +1,42 @@
 <%- include('../app/_open') %>
 <p class="crumbs"><a href="/app/bank_accounts/<%= bank.id %>"><%= bank.name %></a></p>
 <div class="app-head"><h1>Banking and reconciliation</h1><div class="kpi"><strong><%= usd(book) %></strong><span>book balance</span></div></div>
-<% if (result) { %><div class="alert alert-success"><%= result %></div><% } %>
-<div class="detail-grid">
+<% if (result) { %><div class="alert alert-success" role="status"><%= result %></div><% } %>
+<% if (feedError) { %><div class="alert alert-error" role="alert"><%= feedError %></div><% } %>
+<% const fc = feed.conn; %>
+<section class="panel bank-feed" id="feed">
+  <div class="app-head"><h2>Bank feed</h2>
+    <% if (fc && fc.status === 'active') { %><span class="pill">connected</span><% } else if (fc && fc.status === 'needs_login') { %><span class="pill pill-pending">needs sign-in</span><% } else if (fc && fc.status === 'choose_account') { %><span class="pill pill-pending">choose account</span><% } else { %><span class="pill pill-sold">not connected</span><% } %>
+  </div>
+  <% if (!feed.enabled) { %>
+    <p class="muted small">Live bank feeds are not set up on this server. Import a CSV below instead. To switch them on, add Plaid keys (PLAID_CLIENT_ID, PLAID_SECRET).</p>
+  <% } else if (fc && fc.status === 'active') { %>
+    <p><strong><%= fc.institution || 'Bank' %></strong> · <%= fc.account_name %> ····<%= fc.account_mask %></p>
+    <p class="small muted">Last synced <%= fc.last_synced_at ? fc.last_synced_at + ' UTC' : 'not yet' %><%= fc.last_synced_at ? ` (${fc.last_added} new)` : '' %>. New lines arrive every night<%= fc.start_on ? `, from ${fc.start_on} on` : '' %>; pending lines wait until they post.</p>
+    <% if (fc.last_error) { %><p class="small danger"><%= fc.last_error %></p><% } %>
+    <% if (feed.canEdit) { %><div class="btn-row">
+      <form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/sync"><button class="btn btn-small">Sync now</button></form>
+      <form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/disconnect" class="confirm" data-confirm="Disconnect the bank feed? Lines already imported stay."><button class="btn btn-small btn-ghost">Disconnect</button></form>
+    </div><% } %>
+  <% } else if (fc && fc.status === 'choose_account') { %>
+    <p>Connected to <strong><%= fc.institution || 'the bank' %></strong>. Which account is <%= bank.name %>?</p>
+    <% if (feed.canEdit) { %><form class="form inline-search" method="post" action="/app/bank_accounts/<%= bank.id %>/feed/account">
+      <label>Account <select name="account_id" required><% feed.choices.forEach(a => { %><option value="<%= a.id %>"><%= a.name %> ····<%= a.mask %></option><% }) %></select></label>
+      <button class="btn btn-small">Use this account</button>
+    </form>
+    <form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/disconnect" class="bank-feed-cancel"><button class="link">Cancel</button></form><% } %>
+  <% } else if (fc && fc.status === 'needs_login') { %>
+    <p>The bank asked for the sign-in again. New lines arrive once it is reconnected.</p>
+    <% if (feed.canEdit) { %><div class="btn-row">
+      <form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/connect"><button class="btn btn-small">Reconnect</button></form>
+      <form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/disconnect" class="confirm" data-confirm="Disconnect the bank feed? Lines already imported stay."><button class="btn btn-small btn-ghost">Disconnect</button></form>
+    </div><% } %>
+  <% } else { %>
+    <p class="muted">Bring in new bank lines every night instead of importing files. You sign in to the bank on Plaid's secure page; we never see the bank password.</p>
+    <% if (feed.canEdit) { %><form method="post" action="/app/bank_accounts/<%= bank.id %>/feed/connect"><button class="btn btn-small"><%= fc && fc.status === 'linking' ? 'Start again' : 'Connect to the bank' %></button></form><% } %>
+  <% } %>
+</section>
+<div class="detail-grid bank-grid">
   <section class="panel">
     <h2>Import transactions</h2>
     <form class="form" method="post" action="/app/bank_accounts/<%= bank.id %>/import" enctype="multipart/form-data">

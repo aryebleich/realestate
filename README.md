@@ -194,6 +194,18 @@ Anyone signed in can turn on texts on their **Notifications** page (`/app/notifi
 
 Without Twilio keys people can still opt in; texts wait and nothing is sent.
 
+## Bank feeds
+
+Each bank account's **Banking and reconciliation** page (`/app/bank_accounts/:id/reconcile`) can import a CSV, and, with Plaid set up (`PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV=production` for real banks), connect a live feed:
+
+- **Connect to the bank** sends staff with edit access to that bank account to Plaid's hosted sign-in page (no outside script runs on our pages; we never see the bank password). Back on the page, the account whose last 4 digits match is linked, or staff choose one.
+- New posted lines arrive every night and with **Sync now**. Pending lines wait until they post. If lines are already on file (from a CSV), the feed starts the day after the newest one, so nothing is doubled. The usual auto-matching to payments and paid bills runs after each sync.
+- Changes and removals from the bank update lines that are not matched or reconciled; matched and reconciled lines are never changed.
+- When the bank asks for the sign-in again, the page shows **Reconnect** and whoever connected the feed is notified. **Disconnect** ends the link at Plaid; lines already imported stay.
+- Plaid's access token is stored encrypted (AES-256-GCM, key from `BANK_FEED_KEY`, or derived from `PLAID_SECRET` when that is not set: changing the secret then means reconnecting). It is kept outside the audit trail and never shown or logged.
+
+Without Plaid keys the page says so and CSV import works as before.
+
 ## Collections and payment plans
 
 **Money → Late rent** (`/app/collections`) lists every lease with a past-due balance and every open collection case, with filters by stage, property, days late and search.
@@ -359,6 +371,8 @@ See [.env.example](.env.example).
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` makes new password accounts confirm their email before they are signed in |
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | *(none: texts wait in the outbox)* | Text messages; `TWILIO_FROM` is a number (+1…) or a Messaging Service id (MG…) |
+| `PLAID_CLIENT_ID` / `PLAID_SECRET` / `PLAID_ENV` | *(none: CSV import only)* / `sandbox` | Live bank feeds through Plaid; `PLAID_ENV=production` for real banks |
+| `BANK_FEED_KEY` | derived from `PLAID_SECRET` | 32-byte key (64 hex characters or base64) that encrypts stored bank feed tokens |
 | `SMS_TIMEZONE` / `SMS_QUIET` | `America/New_York` / `21-8` | Quiet hours for texts (from hour-to hour, local time); `SMS_QUIET=off` turns them off |
 | `TWILIO_WEBHOOK_URL` | `PUBLIC_BASE_URL/webhooks/twilio` | Only if Twilio calls a different address than the public one |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |

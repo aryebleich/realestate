@@ -976,3 +976,9 @@ td.nowrap { white-space: nowrap; }
 .sms-form label.check input { margin-top: .2rem; flex: none; }
 .sms-form label.check span { font-weight: 400; }
 .sms-form .btn { justify-self: start; }
+
+/* ---------- bank feed ---------- */
+.bank-feed .app-head { margin-bottom: .4rem; }
+.bank-feed .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .6rem; }
+.bank-feed-cancel { margin-top: .5rem; }
+.bank-grid { margin-top: 1rem; }

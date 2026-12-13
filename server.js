@@ -107,7 +107,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       'X-Frame-Options': 'SAMEORIGIN',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Content-Security-Policy':
-        `default-src 'self'; img-src 'self' data: ${hotlinkPhotos ? 'https:' : MAP_TILE_HOSTS}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com https://checkout.stripe.com; frame-ancestors 'self'`,
+        `default-src 'self'; img-src 'self' data: ${hotlinkPhotos ? 'https:' : MAP_TILE_HOSTS}; style-src 'self'; script-src 'self'; form-action 'self' https://accounts.google.com https://checkout.stripe.com https://*.plaid.com; frame-ancestors 'self'`,
     });
     if (config.cookieSecure && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
     res.locals.path = req.path;
