@@ -479,7 +479,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const T = require('../lib/tax1099');
     const rv = T.review(id(req.params.fid));
     if (!rv || rv.filing.status === 'void') return next();
-    res.render('ops/tax-filing', { title: `1099-NEC ${rv.filing.year} · ${rv.payer.name}`, rv, mask: T.mask, taxMsg: req.query.done || '', taxError: req.query.error || '' });
+    res.render('ops/tax-filing', { title: `1099-NEC ${rv.filing.year} · ${rv.payer.name}`, rv, mask: T.mask, M: require('../lib/mail'), taxMsg: req.query.done || '', taxError: req.query.error || '' });
   });
   r.post('/accounting/1099/filings/:fid/forms/:vid', staffOnly, taxOnly, taxDo((req, res, T) => {
     T.setIncluded(id(req.params.fid), id(req.params.vid), req.body.action === 'include', req.body.note);
@@ -504,6 +504,21 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     T.deliver(id(req.params.fid), id(req.params.vid), req.body, req.ax);
     taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, req.body.method === 'electronic' ? 'Sent: the vendor was notified and can open the copy in their portal.' : 'Recorded as mailed.');
   }));
+  r.post('/accounting/1099/filings/:fid/mail/:vid', staffOnly, taxOnly, async (req, res, next) => {
+    const T = require('../lib/tax1099');
+    const path = `/app/accounting/1099/filings/${id(req.params.fid)}`;
+    try {
+      const rv = T.review(id(req.params.fid));
+      if (!rv || rv.filing.status === 'void') return next();
+      const x = rv.included.find((f) => f.vendor_id === id(req.params.vid));
+      if (!x) throw Object.assign(new Error('This vendor is not on the filing.'), { status: 400 });
+      const p = await require('../lib/mail').send('tax1099', x.id, {}, req.ax);
+      taxBack(res, path, `Sent to the printer${p.expected_on ? `; expected to arrive ${p.expected_on}` : ''}. Recorded as mailed.`);
+    } catch (e) {
+      if (!e.status || e.status >= 500 && e.status !== 502) return next(e);
+      res.redirect(303, `${path}?error=${encodeURIComponent(e.message)}`);
+    }
+  });
   r.post('/accounting/1099/filings/:fid/filed', staffOnly, taxOnly, taxDo((req, res, T) => { T.markFiled(id(req.params.fid), req.body); taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, 'Recorded as filed. The filing is now locked.'); }));
   r.post('/accounting/1099/filings/:fid/void', staffOnly, taxOnly, taxDo((req, res, T) => {
     const f = T.getFiling(id(req.params.fid));
@@ -1018,6 +1033,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       stripe: platform.stripeEnabled(), smtp: Boolean(process.env.SMTP_URL), outbox: require('../lib/mailer').pending(),
       texts: { on: require('../lib/sms').enabled(), ...require('../lib/sms').summary() },
       bankFeeds: { on: require('../lib/bankfeed').enabled(), ...require('../lib/bankfeed').summary() },
+      postal: { on: require('../lib/mail').enabled(), ...require('../lib/mail').summary() },
       jobs: req.ax.isAdmin ? jobs.recent(25) : [], publicBaseUrl, events: R.ENUMS.wf_event.concat(['bill.approved', 'bill.paid']),
     });
   });

@@ -65,7 +65,8 @@ module.exports = function collectionsRouter() {
     res.render('collections/case', {
       title: `Late rent · ${d.lease.property_name} unit ${d.lease.unit_number}`, d, C,
       canManage: C.canManage(req.ax, d.kase.property_id), today: C.today(),
-      saved: req.query.saved === '1', error: msg(req.query.error),
+      saved: req.query.saved === '1', error: msg(req.query.error), mailed: msg(req.query.mailed),
+      M: require('../lib/mail'),
     });
   });
 
@@ -100,6 +101,34 @@ module.exports = function collectionsRouter() {
     const kase = C.getCase(letter.case_id);
     res.render('collections/letter', { title: C.LETTERS[letter.kind].name, C, kase, head: C.letterHead(kase.id), letter, staffView: C.canView(req.ax, kase.property_id), preview: false });
   });
+
+  // Mail a saved letter by post (lib/mail, Lob). Same access as sending it.
+  const mailDo = (fn) => async (req, res, next) => {
+    const c = C.getCase(id(req.params.id));
+    if (!c || !C.canView(req.ax, c.property_id)) return next();
+    try {
+      if (!C.canManage(req.ax, c.property_id)) throw Object.assign(new Error('Only staff with accounting edit access to this property can mail letters.'), { status: 403 });
+      const done = await fn(c, req);
+      back(res, c.id, `mailed=${encodeURIComponent(done)}`, '#letters');
+    } catch (e) {
+      if (![400, 403, 404, 502].includes(e.status)) return next(e);
+      back(res, c.id, `error=${encodeURIComponent(e.message.slice(0, 300))}`, '#letters');
+    }
+  };
+  r.post('/collections/:id/letters/:lid/mail', mailDo(async (c, req) => {
+    const letter = C.getLetter(id(req.params.lid));
+    if (!letter || letter.case_id !== c.id) throw Object.assign(new Error('No such letter.'), { status: 404 });
+    const p = await require('../lib/mail').send('collection_letter', letter.id, { mail_type: req.body.mail_type }, req.ax);
+    return p.expected_on ? `Sent to the printer; expected to arrive ${p.expected_on}.` : 'Sent to the printer.';
+  }));
+  r.post('/collections/:id/mail/:pid/cancel', mailDo(async (c, req) => {
+    const M = require('../lib/mail');
+    const p = M.getPiece(id(req.params.pid));
+    const letter = p && p.source === 'collection_letter' ? C.getLetter(p.source_id) : null;
+    if (!letter || letter.case_id !== c.id) throw Object.assign(new Error('No such letter.'), { status: 404 });
+    await M.cancel(p.id);
+    return 'Mailing cancelled.';
+  }));
 
   // Collection agency: refer, recall, and the file to send them.
   r.post('/collections/:id/agency', change((c, req) => C.referToAgency(req.ax, c.id, req.body), '#agency'));

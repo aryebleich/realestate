@@ -194,6 +194,18 @@ Anyone signed in can turn on texts on their **Notifications** page (`/app/notifi
 
 Without Twilio keys people can still opt in; texts wait and nothing is sent.
 
+## Physical mail
+
+With a Lob key (`LOB_API_KEY`), staff can have letters printed and posted from the app instead of printing them themselves:
+
+- **Collection letters**: each saved letter on a late-rent case has **Mail it**, first class or certified (certified costs more). It goes to the tenants at the unit, with the property as the return address, and the case timeline records it.
+- **1099 recipient copies**: **Mail by post** on the filing page sends Copy B to the vendor's mailing address from the payer, and records the copy as mailed.
+- A letter is mailed once: pressing again is refused unless the earlier try failed or was cancelled. A letter still with the printer can be cancelled.
+- The nightly job asks Lob where each letter is (mailed, in transit, delivered, returned) for up to 45 days.
+- A Lob test key (`test_...`) goes through every step without mailing anything; **Settings → Connected apps** shows "test" then.
+
+Without a key nothing changes: print the letter from the browser and mail it.
+
 ## 1099 filing
 
 **Money → 1099s** (`/app/accounting/1099`) lists vendors paid at or over the threshold in a year ($600 through 2025, $2,000 from 2026). Admins and accounting staff with edit access to all properties can also prepare the filing:
@@ -389,6 +401,7 @@ See [.env.example](.env.example).
 | `BANK_FEED_KEY` | derived from `PLAID_SECRET` | 32-byte key (64 hex characters or base64) that encrypts stored bank feed tokens |
 | `SMS_TIMEZONE` / `SMS_QUIET` | `America/New_York` / `21-8` | Quiet hours for texts (from hour-to hour, local time); `SMS_QUIET=off` turns them off |
 | `TWILIO_WEBHOOK_URL` | `PUBLIC_BASE_URL/webhooks/twilio` | Only if Twilio calls a different address than the public one |
+| `LOB_API_KEY` | *(none: print and mail by hand)* | Physical mail through Lob; a `test_` key mails nothing |
 | `JOBS` | `on` | Scheduled jobs every 5 minutes; `off` disables them |
 | `BACKUPS` | `on` | Nightly checked database backup; `off` turns it off |
 | `BACKUP_DIR` | data folder `/backups` | Where database backups are kept |

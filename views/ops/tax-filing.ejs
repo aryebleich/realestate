@@ -39,7 +39,12 @@
         <input type="date" name="delivered_on" aria-label="Date">
         <button class="link" name="method" value="mail">Record mailed</button>
         <% if (x.eConsent && x.vendor_user_id) { %><button class="link" name="method" value="electronic">Send to portal</button><% } else { %><span class="small muted">no e-delivery consent</span><% } %>
-      </form></li><% }) %></ul>
+      </form>
+      <% if (M.enabled()) { const pieces = M.piecesFor('tax1099', x.id); const lp = pieces.find(p => !['failed', 'cancelled'].includes(p.status)); %>
+        <% if (lp) { %><span class="small muted">post: <%= M.STATUS_LABEL[lp.status].toLowerCase() %><%= lp.tracking ? ` · ${lp.tracking}` : lp.expected_on ? ` · expected ${lp.expected_on}` : '' %></span>
+        <% } else { %><form class="tax-deliver confirm" method="post" action="/app/accounting/1099/filings/<%= f.id %>/mail/<%= x.vendor_id %>" data-confirm="Print and mail this copy to the vendor's mailing address? The mail service charges for each letter."><button class="link">Mail by post</button></form><% if (pieces.length) { %><span class="small muted">last try failed</span><% } %><% } %>
+      <% } %></li><% }) %></ul>
+  <% if (!M.enabled()) { %><p class="muted small">To have copies printed and posted from here, an admin can add a mail service key (LOB_API_KEY).</p><% } %>
 </section>
 <% } %>
 <% if (draft) { %>

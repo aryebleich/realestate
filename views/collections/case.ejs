@@ -17,7 +17,7 @@ const isOpen = k.status === 'open';
   </div>
   <div class="page-actions"><a class="btn btn-ghost btn-small" href="/app/leases/<%= l.id %>">Lease</a><a class="btn btn-ghost btn-small" href="/app/leases/<%= l.id %>/ledger">Ledger</a></div>
 </header>
-<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (mailed) { %><div class="alert alert-success" role="status"><%= mailed %></div><% } else if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
 <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
 <% if (d.pending && isOpen) { %><div class="alert alert-warn" role="status"><strong>The tenant asked for a payment plan</strong> on <%= fmt(d.pending.created_at) %>: <%= d.pending.body %>. <a href="#plan">Set up a plan</a> or log your answer.</div><% } %>
 
@@ -125,10 +125,17 @@ const isOpen = k.status === 'open';
 
 <section class="panel mt" id="letters">
   <h2>Letters</h2>
-  <p class="muted small">A letter lists every past-due charge and asks for payment by a date. It goes to the tenant's portal and email (tenants without an account: print it and mail it). A demand or final notice moves the case to <em>Demand notice</em>.</p>
+  <p class="muted small">A letter lists every past-due charge and asks for payment by a date. It goes to the tenant's portal and email; you can also have it printed and posted to the unit, or print it yourself. A demand or final notice moves the case to <em>Demand notice</em>.</p>
   <% if (canManage) { %><div class="alert alert-warn small" role="note"><strong>Needs attorney review.</strong> <%= C.ATTORNEY_NOTE %> Have a lawyer check these templates before you use them; some states also require specific notices before eviction that this letter does not replace.</div><% } %>
   <% if (d.letters.length) { %>
-  <ul class="plain-list"><% d.letters.forEach(x => { %><li><a href="/app/collections/letters/<%= x.id %>"><%= C.LETTERS[x.kind].name %></a> · <%= usd(x.amount_cents) %>, pay by <%= fmt(x.pay_by) %> <span class="muted small">sent <%= fmt(x.created_at) %></span></li><% }) %></ul>
+  <ul class="plain-list"><% d.letters.forEach(x => { const pieces = M.piecesFor('collection_letter', x.id); const lp = pieces.find(p => !['failed', 'cancelled'].includes(p.status)); %><li class="mail-row"><a href="/app/collections/letters/<%= x.id %>"><%= C.LETTERS[x.kind].name %></a> · <%= usd(x.amount_cents) %>, pay by <%= fmt(x.pay_by) %> <span class="muted small">sent <%= fmt(x.created_at) %></span>
+    <% if (lp) { %><span class="pill<%= lp.status === 'returned' ? ' pill-danger' : '' %>">post: <%= M.STATUS_LABEL[lp.status].toLowerCase() %></span><span class="muted small"><%= lp.mail_type === 'certified' ? 'certified · ' : '' %><%= lp.tracking || (lp.expected_on ? `expected ${lp.expected_on}` : '') %></span>
+      <% if (canManage && lp.status === 'sent') { %><form class="inline-form confirm" method="post" action="/app/collections/<%= k.id %>/mail/<%= lp.id %>/cancel" data-confirm="Stop this letter before it is printed?"><button class="link" type="submit">Cancel mailing</button></form><% } %>
+    <% } else if (canManage && M.enabled()) { %><form class="mail-form confirm" method="post" action="/app/collections/<%= k.id %>/letters/<%= x.id %>/mail" data-confirm="Print and mail this letter to the unit? The mail service charges for each letter.">
+      <select name="mail_type" aria-label="Postage"><% Object.entries(M.MAIL_TYPES).forEach(([key, v]) => { %><option value="<%= key %>"><%= v %></option><% }) %></select><button class="link" type="submit">Mail it</button></form>
+      <% if (pieces.length) { %><span class="muted small">last try failed: <%= pieces[0].error %></span><% } %>
+    <% } %></li><% }) %></ul>
+  <% if (canManage && !M.enabled()) { %><p class="muted small">To have letters printed and posted from here, an admin can add a mail service key (LOB_API_KEY).</p><% } %>
   <% } else { %><p class="muted small">No letters sent.</p><% } %>
   <% if (canManage && isOpen && d.pastDue.cents > 0) { %>
   <form class="form form-grid mt" method="post" action="/app/collections/<%= k.id %>/letter">

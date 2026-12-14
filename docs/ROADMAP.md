@@ -41,7 +41,7 @@ The owner asked us to make these calls. Each can be revisited.
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
 | Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
 | Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
-| Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock, recipient copies (print, mail record, portal delivery with the vendor's own e-consent). Direct submission through an e-file service is next |
+| Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock, recipient copies (print, posted through the mail adapter or recorded as mailed, portal delivery with the vendor's own e-consent). Filing is by uploading the CSV to the IRS IRIS portal or an e-file service; direct submission from the app is deferred, because no e-file provider API could be checked from here |
 
 ### Commercial & association
 | Feature | Status | Notes |
@@ -94,7 +94,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Automated rent and renewal reminders | ✅ | |
 | Bulk email and SMS | 🟡 | Email ✅ (needs SMTP or Postmark); text messages ✅ (Twilio adapter, opt-in, quiet hours, STOP); bulk sends queued |
 | Document sharing | ✅ | Shared attachments, property documents |
-| Physical mail | ⬜ | Mail adapter (e.g. Lob) queued |
+| Physical mail | ✅ | Lob adapter: collection letters (first class or certified) and 1099 copies printed and posted, mailed once, cancel before printing, nightly tracking; printing by hand without a key |
 
 ### AI, automation & integrations
 | Feature | Status | Notes |
@@ -119,7 +119,7 @@ The scheduled runs take the first unfinished item:
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
-11. 🟡 Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission next); physical mail, screening
+11. 🟡 Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening
 12. Then the phases above, in order
 
 ## Phases
@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |

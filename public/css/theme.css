@@ -1015,3 +1015,7 @@ td.nowrap { white-space: nowrap; }
 .tax-consent ul { margin: .4rem 0 .8rem 1.1rem; }
 .tax-deliver { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
 .tax-deliver input[type=date] { max-width: 11rem; }
+/* Physical mail controls on letter rows */
+.mail-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.mail-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; }
+.mail-form select { min-width: 0; max-width: 100%; padding: .2rem .4rem; font-size: .85rem; }
