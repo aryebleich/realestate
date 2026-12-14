@@ -1,0 +1,5 @@
+<%# Property tabs. Locals: row (property), tabs ([key, label, section]), active (tab key or 'details'), canEdit. %>
+<nav class="prop-tabs" aria-label="Property sections">
+  <% tabs.forEach(([key, label]) => { %><a href="/app/properties/<%= row.id %><%= key === 'overview' ? '' : '?tab=' + key %>"<%- active === key ? ' aria-current="page" class="on"' : '' %>><%= label %></a><% }) %>
+  <a href="/app/properties/<%= row.id %>?tab=details"<%- active === 'details' ? ' aria-current="page" class="on"' : '' %>><%= canEdit ? 'Edit details' : 'Details' %></a>
+</nav>

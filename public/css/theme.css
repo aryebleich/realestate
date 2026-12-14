@@ -1039,3 +1039,13 @@ td.nowrap { white-space: nowrap; }
 .unit-people li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; }
 @media (max-width: 640px) { .crumbs .unit-pager { float: none; display: flex; margin-top: .35rem; } }
 .unit-h { margin-top: 1rem; }
+/* Property tabs */
+.prop-tabs { display: flex; gap: .25rem; overflow-x: auto; margin: 0 0 1rem; padding: .25rem; border-radius: 12px; border: 1px solid var(--line, rgba(127,127,127,.2)); scrollbar-width: thin; }
+.prop-tabs a { flex: 0 0 auto; padding: .45rem .85rem; border-radius: 9px; text-decoration: none; color: inherit; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.prop-tabs a.on { background: color-mix(in srgb, var(--glow-1, #14b8a6) 16%, transparent); color: var(--accent-ink, inherit); box-shadow: 0 0 10px color-mix(in srgb, var(--glow-1, #14b8a6) 18%, transparent); }
+@media (hover: hover) and (pointer: fine) { .prop-tabs a:not(.on):hover { background: color-mix(in srgb, currentColor 7%, transparent); } }
+.money-months .bar-col { width: 34%; min-width: 8rem; }
+.mbar { display: block; height: 6px; border-radius: 4px; width: 0; margin: 2px 0; }
+.mbar-in { background: var(--glow-1, #14b8a6); }
+.mbar-out { background: color-mix(in srgb, currentColor 35%, transparent); }
+@media (max-width: 720px) { .money-months .bar-col { display: none; } }

@@ -241,7 +241,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!req.file) throw Object.assign(new Error('Choose a file to upload.'), { status: 400 });
     const title = String(req.body.title || '').trim() || req.file.originalname;
     aiTools.saveAttachment({ entityType: 'property', entityId: p.id, file: req.file, userId: req.ax.userId, title });
-    res.redirect(303, `/app/properties/${p.id}#documents`);
+    res.redirect(303, `/app/properties/${p.id}?tab=documents`);
   }));
   r.post('/properties/:id/documents/:aid/delete', wrap((req, res, next) => {
     const p = R.get(req.ax, 'properties', id(req.params.id));
@@ -250,7 +250,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!a) return next();
     db.prepare('DELETE FROM attachments WHERE id = ?').run(a.id);
     try { require('fs').unlinkSync(aiTools.attachmentPath(a)); } catch { /* already gone */ }
-    res.redirect(303, `/app/properties/${p.id}#documents`);
+    res.redirect(303, `/app/properties/${p.id}?tab=documents`);
   }));
 
   // Bills: workflow actions

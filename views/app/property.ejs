@@ -27,6 +27,9 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 </header>
 <% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
 
+<%- include('_property-tabs', { active: tab }) %>
+
+<% if (tab === 'overview') { %>
 <div class="stat-grid">
   <%- include('../partials/stat', { icon: 'door', label: 'Occupancy', value: c.occupancy_pct === null ? '—' : c.occupancy_pct + '%', pct: c.occupancy_pct, sub: `${c.occupied} of ${c.units} units leased${c.vacant ? ` · ${c.vacant} vacant` : ''}`, tone: c.units && c.vacant ? 'warn' : '', href: `/app/units?property_id=${row.id}` }) %>
   <%- include('../partials/stat', { icon: 'dollar', label: 'Monthly rent roll', value: usd0(rent.scheduled_cents), sub: rent.gap_cents > 0 ? `${usd0(rent.gap_cents)} below market rents` : 'Scheduled rent on current leases' }) %>
@@ -145,6 +148,27 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 </div>
 
 <div class="hub-grid mt">
+  <section class="panel">
+    <div class="app-head"><h2>Property facts</h2><a class="small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
+    <dl class="money-list">
+      <% if (row.year_built) { %><dt>Year built</dt><dd><%= row.year_built %></dd><% } %>
+      <% if (row.insurance_carrier !== undefined) { %>
+        <dt>Insurance</dt><dd><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %></dd>
+        <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %></dd><% } %>
+        <% if (row.hoa_name) { %><dt>HOA</dt><dd><%= row.hoa_name %></dd><% } %>
+      <% } %>
+      <dt>Water</dt><dd><%= payer(row.water_paid_by) %></dd>
+      <dt>Electric</dt><dd><%= payer(row.electric_paid_by) %></dd>
+      <dt>Gas</dt><dd><%= payer(row.gas_paid_by) %></dd>
+      <dt>Trash</dt><dd><%= payer(row.trash_paid_by) %></dd>
+      <% if (row.parking) { %><dt>Parking</dt><dd><%= row.parking %></dd><% } %>
+      <% if (sees.documents) { %><dt>Documents</dt><dd><a href="/app/properties/<%= row.id %>?tab=documents"><%= hub.documents.length %> file<%= hub.documents.length === 1 ? '' : 's' %> →</a></dd><% } %>
+      <dt>Late fee</dt><dd><%= row.late_fee_cents ? usd(row.late_fee_cents) : '' %><%= row.late_fee_cents && row.late_fee_pct ? ' + ' : '' %><%= row.late_fee_pct ? row.late_fee_pct + '% of rent' : '' %><%= !row.late_fee_cents && !row.late_fee_pct ? 'None' : '' %> after <%= row.late_fee_grace_days %> days</dd>
+    </dl>
+  </section>
+</div>
+<% } else if (tab === 'documents') { %>
+<div class="hub-grid">
   <% if (sees.documents) { %><section class="panel" id="documents">
     <div class="app-head"><h2>Documents <span class="count-badge"><%= hub.documents.length %></span></h2></div>
     <% if (hub.documents.length) { %>
@@ -166,23 +190,8 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
       </form>
     <% } %>
   </section><% } %>
-
-  <section class="panel">
-    <div class="app-head"><h2>Property facts</h2><a class="small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
-    <dl class="money-list">
-      <% if (row.year_built) { %><dt>Year built</dt><dd><%= row.year_built %></dd><% } %>
-      <% if (row.insurance_carrier !== undefined) { %>
-        <dt>Insurance</dt><dd><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %></dd>
-        <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %></dd><% } %>
-        <% if (row.hoa_name) { %><dt>HOA</dt><dd><%= row.hoa_name %></dd><% } %>
-      <% } %>
-      <dt>Water</dt><dd><%= payer(row.water_paid_by) %></dd>
-      <dt>Electric</dt><dd><%= payer(row.electric_paid_by) %></dd>
-      <dt>Gas</dt><dd><%= payer(row.gas_paid_by) %></dd>
-      <dt>Trash</dt><dd><%= payer(row.trash_paid_by) %></dd>
-      <% if (row.parking) { %><dt>Parking</dt><dd><%= row.parking %></dd><% } %>
-      <dt>Late fee</dt><dd><%= row.late_fee_cents ? usd(row.late_fee_cents) : '' %><%= row.late_fee_cents && row.late_fee_pct ? ' + ' : '' %><%= row.late_fee_pct ? row.late_fee_pct + '% of rent' : '' %><%= !row.late_fee_cents && !row.late_fee_pct ? 'None' : '' %> after <%= row.late_fee_grace_days %> days</dd>
-    </dl>
-  </section>
 </div>
+<% } else { %>
+<%- include('_property-tab', { tab, tabData }) %>
+<% } %>
 <%- include('_close') %>

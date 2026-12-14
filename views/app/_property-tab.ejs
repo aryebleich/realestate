@@ -1,0 +1,89 @@
+<%# One property tab (units, leases, money, repairs). Locals: tab, tabData, hub, row, sees, may, usd0. %>
+<%
+const fmtD = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(String(d).slice(0, 10) + 'T00:00:00Z')) : '—';
+const hum = (s) => String(s || '').replace(/_/g, ' ');
+const monthName = (m) => new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(m + '-01T00:00:00Z'));
+const tones = { occupied: 'good', notice: 'warn', vacant: 'bad', make_ready: 'neutral', offline: 'muted', active: 'good', ended: 'muted', cancelled: 'muted', draft: 'neutral', pending_signature: 'neutral',
+  new: 'warn', assigned: 'neutral', in_progress: 'neutral', on_hold: 'muted', completed: 'good', approved: 'neutral', paid: 'good', void: 'muted', pending_approval: 'warn' };
+%>
+<% if (tab === 'units') { const c = hub.counts; %>
+<section class="panel">
+  <div class="app-head"><h2>Units <span class="count-badge"><%= c.units %></span></h2>
+    <span class="page-actions"><% if (hub.units.length) { %><a class="btn btn-ghost btn-small" href="/app/properties/<%= row.id %>/rent-roll.csv" download>Download rent roll</a><% } %>
+    <% if (may.properties) { %><a class="btn btn-ghost btn-small" href="/app/units/new?property_id=<%= row.id %>">Add unit</a><% } %></span></div>
+  <p class="muted small"><%= c.occupied %> leased · <%= c.vacant %> vacant<%= c.notice ? ` · ${c.notice} on notice` : '' %> · rent roll <%= usd0(hub.rent.scheduled_cents) %>/mo<%= hub.rent.gap_cents > 0 ? ` (${usd0(hub.rent.gap_cents)} below market)` : '' %></p>
+  <% if (hub.units.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Unit</th><th>Status</th><th>Beds / baths</th><th>Sq ft</th><th>Resident</th><th class="num">Rent</th><th class="num">Market</th><th>Lease ends</th><% if (sees.accounting) { %><th class="num">Past due</th><% } %><% if (sees.maintenance) { %><th class="num">Repairs</th><% } %></tr></thead><tbody>
+  <% hub.units.forEach(u => { %><tr>
+    <td data-label="Unit"><a href="/app/units/<%= u.id %>"><strong><%= u.unit_number %></strong></a></td>
+    <td data-label="Status"><span class="pill tone-<%= tones[u.status] || 'neutral' %>"><%= hum(u.status) %></span></td>
+    <td data-label="Beds / baths"><%= u.bedrooms %> / <%= u.bathrooms %></td>
+    <td data-label="Sq ft"><%= u.area_sqft ? u.area_sqft.toLocaleString('en-US') : '—' %></td>
+    <td data-label="Resident"><%= u.lease_id ? (u.resident || 'No resident on lease') : '—' %></td>
+    <td data-label="Rent" class="num"><%= u.lease_id ? usd0(u.rent_cents) : '—' %></td>
+    <td data-label="Market" class="num"><%= u.market_rent_cents ? usd0(u.market_rent_cents) : '—' %></td>
+    <td data-label="Lease ends"><%= u.lease_id ? (u.end_date ? fmtD(u.end_date) : 'month to month') : '—' %></td>
+    <% if (sees.accounting) { %><td data-label="Past due" class="num<%= u.past_due_cents ? ' neg' : '' %>"><%= u.past_due_cents ? usd0(u.past_due_cents) : '—' %></td><% } %>
+    <% if (sees.maintenance) { %><td data-label="Repairs" class="num"><%= u.open_work || '—' %></td><% } %>
+  </tr><% }) %></tbody></table></div>
+  <% } else { %><p class="muted">No units yet. Add each rentable unit to track leases and rent.</p><% } %>
+</section>
+
+<% } else if (tab === 'leases') { const L = tabData; %>
+<section class="panel">
+  <div class="app-head"><h2>Current leases <span class="count-badge"><%= L.current.length %></span></h2><% if (may.leasing) { %><a class="btn btn-ghost btn-small" href="/app/leases/new">New lease</a><% } %></div>
+  <% const leaseTable = (rows, showBal) => { %>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Unit</th><th>Residents</th><th>Term</th><th class="num">Rent</th><th class="num">Deposit</th><th>Status</th><% if (showBal) { %><th class="num">Balance</th><% } %></tr></thead><tbody>
+  <% rows.forEach(l => { %><tr>
+    <td data-label="Unit"><a href="/app/units/<%= l.unit_id %>"><%= l.unit_number %></a></td>
+    <td data-label="Residents"><a href="/app/leases/<%= l.id %>"><%= l.residents || 'Lease #' + l.id %></a></td>
+    <td data-label="Term"><%= fmtD(l.start_date) %> – <%= l.end_date ? fmtD(l.end_date) : 'month to month' %></td>
+    <td data-label="Rent" class="num"><%= usd0(l.rent_cents) %></td>
+    <td data-label="Deposit" class="num"><%= usd0(l.deposit_cents) %></td>
+    <td data-label="Status"><span class="pill tone-<%= tones[l.status] || 'neutral' %>"><%= hum(l.status) %></span></td>
+    <% if (showBal) { %><td data-label="Balance" class="num<%= l.balance_cents > 0 ? ' neg' : '' %>"><% if (l.balance_cents !== undefined) { %><a href="/app/leases/<%= l.id %>/ledger"><%= usd0(l.balance_cents) %></a><% } else { %>—<% } %></td><% } %>
+  </tr><% }) %></tbody></table></div>
+  <% } %>
+  <% if (L.current.length) { leaseTable(L.current, sees.accounting); } else { %><p class="muted">No current leases.</p><% } %>
+</section>
+<% if (L.upcoming.length) { %><section class="panel mt"><h2>Waiting to start or be signed</h2><% leaseTable(L.upcoming, false); %></section><% } %>
+<section class="panel mt"><h2>Past leases <span class="count-badge"><%= L.pastTotal %></span></h2>
+  <% if (L.past.length) { leaseTable(L.past, sees.accounting); %><% if (L.pastTotal > L.past.length) { %><p class="muted small">Showing the latest <%= L.past.length %>. <a href="/app/leases?status=ended">All ended leases →</a></p><% } %><% } else { %><p class="muted">None yet.</p><% } %>
+</section>
+
+<% } else if (tab === 'money') { const M = tabData; const max = Math.max(1, ...M.months.map(x => Math.max(x.income, x.expenses))); %>
+<section class="panel">
+  <div class="app-head"><h2>Last 12 months</h2><a class="small" href="/app/accounting/statements?property_id=<%= row.id %>">Statements →</a></div>
+  <p class="small">Income <strong><%= usd0(M.totals.income) %></strong> · expenses <strong><%= usd0(M.totals.expenses) %></strong> · net <strong class="<%= M.totals.income - M.totals.expenses < 0 ? 'neg' : '' %>"><%= usd0(M.totals.income - M.totals.expenses) %></strong></p>
+  <div class="table-wrap"><table class="table responsive money-months"><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net</th><th class="bar-col"><span class="sr-only">Chart</span></th></tr></thead><tbody>
+  <% M.months.forEach(x => { %><tr><td data-label="Month"><%= monthName(x.month) %></td><td data-label="Income" class="num"><%= usd0(x.income) %></td><td data-label="Expenses" class="num"><%= usd0(x.expenses) %></td><td data-label="Net" class="num<%= x.net < 0 ? ' neg' : '' %>"><%= usd0(x.net) %></td>
+    <td class="bar-col" aria-hidden="true"><span class="mbar mbar-in" data-pct="<%= Math.round(x.income / max * 100) %>"></span><span class="mbar mbar-out" data-pct="<%= Math.round(x.expenses / max * 100) %>"></span></td></tr><% }) %>
+  </tbody></table></div>
+  <p class="muted small">From the books: rent and other income less operating expenses posted to this property.</p>
+</section>
+<section class="panel mt">
+  <div class="app-head"><h2>Bills</h2><span class="page-actions"><a class="small" href="/app/bills?property_id=<%= row.id %>">All bills →</a><% if (may.accounting) { %><a class="btn btn-ghost btn-small" href="/app/bills/new?property_id=<%= row.id %>">Add bill</a><% } %></span></div>
+  <% if (M.bills.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Date</th><th>Vendor or description</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+  <% M.bills.forEach(b => { %><tr><td data-label="Date"><%= fmtD(b.bill_date) %></td><td data-label="Vendor"><a href="/app/bills/<%= b.id %>"><%= b.company_name || b.description || 'Bill' %></a></td><td data-label="Due"><%= fmtD(b.due_date) %></td><td data-label="Amount" class="num"><%= usd0(b.amount_cents) %></td><td data-label="Status"><span class="pill tone-<%= tones[b.status] || 'neutral' %>"><%= hum(b.status) %></span></td></tr><% }) %>
+  </tbody></table></div><% } else { %><p class="muted">No bills recorded for this property yet.</p><% } %>
+</section>
+
+<% } else if (tab === 'repairs') { const W = tabData; %>
+<div class="hub-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Open repairs <span class="count-badge"><%= W.open.length %></span></h2><% if (may.maintenance) { %><a class="btn btn-ghost btn-small" href="/app/work_orders/new?property_id=<%= row.id %>">Repair request</a><% } %></div>
+    <% if (W.open.length) { %><ul class="plain-list unit-list"><% W.open.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a><span class="muted small"><%= w.unit_number ? 'Unit ' + w.unit_number : 'Common area' %></span><span class="pill tone-<%= tones[w.status] || 'neutral' %>"><%= hum(w.status) %></span><% if (['high', 'emergency'].includes(w.priority)) { %><span class="pill tone-bad"><%= w.priority %></span><% } %></li><% }) %></ul>
+    <% } else { %><p class="muted">No open repairs.</p><% } %>
+    <h3 class="unit-h">Recently closed</h3>
+    <% if (W.done.length) { %><ul class="plain-list unit-list"><% W.done.forEach(w => { %><li class="muted"><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a><span class="small"><%= w.unit_number ? 'Unit ' + w.unit_number + ' · ' : '' %><%= hum(w.status) %> <%= fmtD(w.completed_at || w.created_at) %></span></li><% }) %></ul>
+    <% } else { %><p class="muted small">Nothing closed yet.</p><% } %>
+  </section>
+  <section class="panel">
+    <div class="app-head"><h2>Equipment <span class="count-badge"><%= W.assets.length %></span></h2><% if (may.maintenance) { %><a class="small" href="/app/assets/new?property_id=<%= row.id %>">Add equipment</a><% } %></div>
+    <% if (W.assets.length) { %><ul class="plain-list unit-list"><% W.assets.forEach(a => { %><li><a href="/app/assets/<%= a.id %>"><%= a.name %></a><span class="muted small"><%= a.unit_number ? 'Unit ' + a.unit_number : 'Building' %> · <%= hum(a.kind) %><%= a.installed_on ? ' · installed ' + a.installed_on.slice(0, 4) : '' %></span></li><% }) %></ul>
+    <% } else { %><p class="muted small">No equipment recorded. Add boilers, roofs, HVAC and appliances to track age and service.</p><% } %>
+    <h3 class="unit-h">Scheduled upkeep</h3>
+    <% if (W.upkeep.length) { %><ul class="plain-list unit-list"><% W.upkeep.forEach(s => { %><li><a href="/app/pm_schedules/<%= s.id %>"><%= s.title %></a><span class="muted small"><%= s.unit_number ? 'Unit ' + s.unit_number + ' · ' : '' %>due <%= fmtD(s.next_due_on) %></span></li><% }) %></ul>
+    <% } else { %><p class="muted small">Nothing scheduled.</p><% } %>
+  </section>
+</div>
+<% } %>

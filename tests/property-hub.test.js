@@ -73,7 +73,8 @@ test('managers get the overview page; the details tab keeps the full record', as
   assert.doesNotMatch(page.text, /First Example Bank/);
   assert.match(page.text, /Insurance renews/);
   assert.match(page.text, /Dishwasher leaking/);
-  assert.match(page.text, /id="documents"/);
+  assert.match(page.text, /tab=documents">1 file|tab=documents">0 files/, 'the overview links to the documents tab');
+  assert.match((await go(`/app/properties/${p.id}?tab=documents`)).text, /id="documents"/, 'documents have their own tab');
   const details = await go(`/app/properties/${p.id}?tab=details`);
   assert.match(details.text, /Save changes/);
   assert.match(details.text, /Property overview/);
@@ -119,9 +120,11 @@ test('owners see the overview and its documents; strangers cannot open them', as
   const og = client(srv.base, o.token);
   const page = await og(`/app/properties/${p.id}`);
   assert.match(page.text, /Monthly rent roll/);
-  assert.match(page.text, /Insurance policy 2027/);
   assert.match(page.text, /Cash flow before repairs/, 'owners see their own numbers');
-  assert.doesNotMatch(page.text, /documents\/\d+\/delete/, 'owners cannot delete documents');
+  assert.equal(up.headers.get('location'), `/app/properties/${p.id}?tab=documents`);
+  const docs = await og(`/app/properties/${p.id}?tab=documents`);
+  assert.match(docs.text, /Insurance policy 2027/);
+  assert.doesNotMatch(docs.text, /documents\/\d+\/delete/, 'owners cannot delete documents');
   const file = await og(`/app/attachments/${doc.id}`);
   assert.equal(file.status, 200);
   assert.equal(file.text, 'policy text');

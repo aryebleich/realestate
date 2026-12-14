@@ -129,7 +129,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
-| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page) |
+| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page, property tabs) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
@@ -202,7 +202,7 @@ Behaviour changes in Phase 0:
 In this order, one piece per run:
 
 - ✅ **Unit page** (`/app/units/:id`): who lives there (contact details for roles with tenant access), rent against market rent, lease end, balance and past due, recent payments, repairs, move-out cleanup, equipment, scheduled upkeep, inspections, lease history, unit facts with extra fields; days vacant and rent lost for empty units; previous and next unit. Each box follows the person's staff role. The edit form is at `?tab=details`.
-- ⬜ Property tabs: Overview, Units, Leases, Money, Repairs, Documents, Details, so long pages split into tabs that keep their own addresses.
+- ✅ **Property tabs**: Overview, Units (full rent roll table), Leases (current, waiting to start or be signed, past, with balances for accounting roles), Money (12 months of income, expenses and net, and bills), Repairs (open and recently closed, equipment, scheduled upkeep), Documents, and Edit details. Each tab has its own address (`?tab=units`) and appears only for roles that cover it.
 - ⬜ Legal entities (LLCs): each property owned through an entity, entity page with its properties, tax payer link (from the 1099 payers) and currency.
 - ⬜ Loans: more than one loan per property (lender, balance, rate, payment, maturity, escrow), maturity reminders; the single mortgage fields move into the first loan without losing data.
 - ⬜ Property tax records by year (assessed value, bill, installments, paid) and insurance policies per property (carrier, coverage, premium, renewal reminders).
@@ -210,4 +210,5 @@ In this order, one piece per run:
 - ⬜ Import properties and units from a spreadsheet (CSV with a preview, all or nothing).
 
 Behaviour changes in Phase 1:
+- Property documents (list, upload, delete) moved from the bottom of the property overview to the new **Documents** tab; the overview's Property facts box links to it with the file count, and uploads and deletes return to that tab. The overview keeps everything else it had. The details page (`?tab=details`) now shows the same tab bar.
 - Opening a unit (`/app/units/:id`) now shows the unit page to admins, owners and the property's staff; the edit form moved to `/app/units/:id?tab=details` (saving returns there), and it links back to "Unit overview". People who could open the unit before but are not in those groups still get the form page.

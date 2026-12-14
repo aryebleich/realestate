@@ -279,14 +279,22 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     'SELECT 1 FROM property_ownerships po JOIN owners o ON o.id = po.owner_id WHERE o.user_id = ? AND po.property_id = ?').get(ax.userId, pid));
   const canSeeHub = (ax, pid) => R.manages(ax, pid) || require('../lib/reports').propertyIdsFor(ax).includes(pid);
   function renderHub(req, res, row) {
-    const hub = require('../lib/property-hub').forProperty(row);
+    const PH = require('../lib/property-hub');
+    const hub = PH.forProperty(row);
+    const sees = Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents'].map((sec) => [sec,
+      req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none']));
+    // Tabs keep their own address (?tab=units); a tab the person may not see falls back to the overview.
+    const tabs = PH.TABS.filter(([, , sec]) => !sec || sees[sec]);
+    const tab = tabs.some(([k]) => k === req.query.tab) ? req.query.tab : 'overview';
+    const tabData = tab === 'leases' ? PH.leasesTab(row.id, { accounting: sees.accounting })
+      : tab === 'money' ? PH.moneyTab(row.id) : tab === 'repairs' ? PH.repairsTab(row.id) : null;
     res.render('app/property', {
+      tab, tabs, tabData,
       title: row.name, def: req.def, row: R.present(req.ax, 'properties', row), hub,
       canManage: R.manages(req.ax, row.id),
       sharedCosts: require('../lib/cam').hasSharedCostLeases(row.id),
       // What this person may see and do on the page, by section of their role.
-      sees: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents'].map((sec) => [sec,
-        req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none'])),
+      sees,
       may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'properties'].map((sec) => [sec, R.manages(req.ax, row.id, sec)])),
       canEdit: req.def.canUpdate(req.ax, row),
       saved: req.query.saved === '1',
@@ -336,6 +344,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       children,
       saved: req.query.saved === '1',
       hubLink: (def.name === 'properties' && canSeeHub(req.ax, row.id)) || (def.name === 'units' && canSeeHub(req.ax, row.property_id)),
+      propertyTabs: def.name === 'properties' && canSeeHub(req.ax, row.id) ? require('../lib/property-hub').TABS.filter(([, , sec]) => !sec
+        || req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none') : null,
       audit: R.auditTrail(req.ax, def.name, row.id),
       leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
