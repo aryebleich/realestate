@@ -120,7 +120,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. Then the phases above, in order
+12. 🟡 Then the phases below, in order (now: Phase 1, see its detail)
 
 ## Phases
 
@@ -129,7 +129,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
-| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields) |
+| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
@@ -196,3 +196,18 @@ Behaviour changes in Phase 0:
 - On phones, the dashboard's properties and past-due lists show compact cards (name on top, figures in three columns) instead of one line per field, and a past-due lease with no tenant on file says so instead of showing a dash.
 - New staff role section **HOA & violations** (Settings → Team & roles). The built-in property manager role has it at edit; other built-in roles and existing custom roles start at none, so an admin gives it to the roles that should handle violations. Owners read their properties' violations.
 - Compliance in the sidebar now also lists Violations and Association rules, and the dashboard's needs-attention list counts violations past their cure date.
+
+### Phase 1 detail
+
+In this order, one piece per run:
+
+- ✅ **Unit page** (`/app/units/:id`): who lives there (contact details for roles with tenant access), rent against market rent, lease end, balance and past due, recent payments, repairs, move-out cleanup, equipment, scheduled upkeep, inspections, lease history, unit facts with extra fields; days vacant and rent lost for empty units; previous and next unit. Each box follows the person's staff role. The edit form is at `?tab=details`.
+- ⬜ Property tabs: Overview, Units, Leases, Money, Repairs, Documents, Details, so long pages split into tabs that keep their own addresses.
+- ⬜ Legal entities (LLCs): each property owned through an entity, entity page with its properties, tax payer link (from the 1099 payers) and currency.
+- ⬜ Loans: more than one loan per property (lender, balance, rate, payment, maturity, escrow), maturity reminders; the single mortgage fields move into the first loan without losing data.
+- ⬜ Property tax records by year (assessed value, bill, installments, paid) and insurance policies per property (carrier, coverage, premium, renewal reminders).
+- ⬜ Custom fields in list columns, filters, search and CSV export.
+- ⬜ Import properties and units from a spreadsheet (CSV with a preview, all or nothing).
+
+Behaviour changes in Phase 1:
+- Opening a unit (`/app/units/:id`) now shows the unit page to admins, owners and the property's staff; the edit form moved to `/app/units/:id?tab=details` (saving returns there), and it links back to "Unit overview". People who could open the unit before but are not in those groups still get the form page.

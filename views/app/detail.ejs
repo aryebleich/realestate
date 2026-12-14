@@ -1,5 +1,5 @@
 <%- include('_open') %>
-<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a><% if (typeof hubLink !== 'undefined' && hubLink) { %> · <a href="/app/properties/<%= row.id %>">Property overview</a><% } %></p>
+<p class="crumbs"><a href="/app/<%= def.name %>">← <%= def.label %></a><% if (typeof hubLink !== 'undefined' && hubLink) { %> · <a href="/app/<%= def.name %>/<%= row.id %>"><%= def.name === 'units' ? 'Unit overview' : 'Property overview' %></a><% } %></p>
 <div class="app-head">
   <h1><%= title %></h1>
   <% if (canDelete) { %>

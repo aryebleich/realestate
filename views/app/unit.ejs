@@ -1,0 +1,106 @@
+<%- include('_open') %>
+<%
+const fmtDate = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(String(d).slice(0, 10) + 'T00:00:00Z')) : '—';
+const human = (s) => String(s || '').replace(/_/g, ' ');
+const u = hub.unit, p = hub.property, l = hub.lease;
+const unitTone = { occupied: 'good', notice: 'warn', vacant: 'bad', make_ready: 'neutral', offline: 'muted' };
+const leaseTone = { active: 'good', notice: 'warn', ended: 'muted', cancelled: 'muted', draft: 'neutral', pending_signature: 'neutral' };
+const woTone = { new: 'warn', assigned: 'neutral', in_progress: 'neutral', on_hold: 'muted', completed: 'good', cancelled: 'muted' };
+const address = [p.address_line1, p.address_line2, [p.city, p.state].filter(Boolean).join(', '), p.postal_code].filter(Boolean).join(' · ');
+const facts = [u.bedrooms + ' bd', u.bathrooms + ' ba', u.area_sqft ? u.area_sqft.toLocaleString('en-US') + ' sq ft' : null].filter(Boolean).join(' · ');
+%>
+<p class="crumbs"><a href="/app/properties/<%= p.id %>">← <%= p.name %></a>
+  <span class="unit-pager"><% if (hub.prev) { %><a href="/app/units/<%= hub.prev.id %>" rel="prev">‹ Unit <%= hub.prev.unit_number %></a><% } %>
+  <span class="muted small"><%= hub.position.index %> of <%= hub.position.of %></span>
+  <% if (hub.next) { %><a href="/app/units/<%= hub.next.id %>" rel="next">Unit <%= hub.next.unit_number %> ›</a><% } %></span></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker"><%= human(p.property_type) %> · <%= facts %></p>
+    <h1>Unit <%= u.unit_number %> <span class="pill tone-<%= unitTone[u.status] || 'neutral' %>"><%= human(u.status) %></span></h1>
+    <p class="muted"><%= address %></p>
+  </div>
+  <div class="page-actions">
+    <% if (l && may.accounting) { %><a class="btn btn-glow btn-small" href="/app/payments/new?lease_id=<%= l.id %>">Record payment</a><% } %>
+    <% if (!l && may.leasing) { %><a class="btn btn-glow btn-small" href="/app/leases/new?unit_id=<%= u.id %><%= u.market_rent_cents ? '&rent_cents=' + (u.market_rent_cents / 100).toFixed(2) : '' %>">New lease</a><% } %>
+    <% if (may.maintenance) { %><a class="btn btn-ghost btn-small" href="/app/work_orders/new?property_id=<%= p.id %>&unit_id=<%= u.id %>">Repair request</a><% } %>
+    <a class="btn btn-ghost btn-small" href="/app/units/<%= u.id %>?tab=details"><%= canEdit ? 'Edit details' : 'All details' %></a>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+
+<div class="stat-grid">
+  <% if (l) { %>
+    <%- include('../partials/stat', { icon: 'dollar', label: 'Rent', value: usd0(l.rent_cents) + '/mo', sub: hub.rentGap === null ? 'No market rent set' : hub.rentGap > 0 ? `${usd0(hub.rentGap)} below market (${usd0(u.market_rent_cents)})` : hub.rentGap < 0 ? `${usd0(-hub.rentGap)} above market` : 'At market rent', tone: hub.rentGap > 0 ? 'warn' : '' }) %>
+    <%- include('../partials/stat', { icon: 'calendar', label: 'Lease ends', value: l.end_date ? fmtDate(l.end_date) : 'Month to month', sub: l.daysLeft === null ? 'No end date' : l.daysLeft < 0 ? `Ended ${-l.daysLeft} days ago` : `${l.daysLeft} days left`, tone: l.daysLeft !== null && l.daysLeft <= 60 ? 'warn' : '' }) %>
+    <% if (sees.accounting) { %><%- include('../partials/stat', { icon: 'alert', label: 'Past due', value: usd0(l.past_due_cents), sub: l.balance_cents > 0 ? `Balance ${usd0(l.balance_cents)}` : l.balance_cents < 0 ? `${usd0(-l.balance_cents)} credit` : 'Paid up', tone: l.past_due_cents ? 'bad' : 'good', href: `/app/leases/${l.id}/ledger` }) %><% } %>
+  <% } else { %>
+    <%- include('../partials/stat', { icon: 'door', label: 'Vacant', value: hub.vacantDays + ' day' + (hub.vacantDays === 1 ? '' : 's'), sub: hub.upcoming ? `Next lease ${human(hub.upcoming.status)}` : 'No lease signed yet', tone: hub.vacantDays > 30 ? 'bad' : 'warn' }) %>
+    <%- include('../partials/stat', { icon: 'dollar', label: 'Market rent', value: u.market_rent_cents ? usd0(u.market_rent_cents) + '/mo' : '—', sub: !u.market_rent_cents ? 'Set it to track lost rent' : hub.vacantDays ? `About ${usd0(Math.round(u.market_rent_cents / 30) * hub.vacantDays)} lost while vacant` : 'Rent asked for this unit' }) %>
+  <% } %>
+  <% if (sees.maintenance) { %><%- include('../partials/stat', { icon: 'wrench', label: 'Open repairs', value: String(hub.openWork.length), sub: `${hub.workTotal} in total`, tone: hub.openWork.length ? 'warn' : 'good', href: `/app/work_orders?unit_id=${u.id}` }) %><% } %>
+</div>
+
+<div class="hub-grid">
+  <section class="panel">
+    <div class="app-head"><h2>Who lives here</h2><% if (l && sees.leasing) { %><a class="small" href="/app/leases/<%= l.id %>">Lease →</a><% } %></div>
+    <% if (l) { %>
+      <% if (l.people.length) { %>
+      <ul class="plain-list unit-people"><% l.people.forEach(r => { %><li><a href="/app/residents/<%= r.id %>"><strong><%= r.first_name %> <%= r.last_name %></strong></a> <span class="muted small"><%= human(r.role) %></span>
+        <% if (sees.tenants) { %><span class="small"><%= [r.email, r.phone].filter(Boolean).join(' · ') %></span><% } %></li><% }) %></ul>
+      <% } else { %><p class="muted"><%= l.resident || 'No residents on the lease yet.' %></p><% } %>
+      <dl class="money-list">
+        <dt>Lease</dt><dd><%= fmtDate(l.start_date) %> – <%= l.end_date ? fmtDate(l.end_date) : 'month to month' %> <span class="pill tone-<%= leaseTone[l.status] %>"><%= human(l.status) %></span></dd>
+        <dt>Deposit</dt><dd><%= usd0(l.deposit_cents) %></dd>
+        <% if (sees.leasing) { %><dt>Renters insurance</dt><dd><% if (l.insurance) { %><%= l.insurance.carrier %>, until <%= fmtDate(l.insurance.expires_on) %><%= l.insurance.verified ? '' : ' (not verified)' %><% } else { %><span class="muted">None on file</span><% } %></dd><% } %>
+      </dl>
+    <% } else { %>
+      <p class="muted">Nobody lives here right now.<% if (hub.upcoming && sees.leasing) { %> A lease is <a href="/app/leases/<%= hub.upcoming.id %>"><%= human(hub.upcoming.status) %></a><%= hub.upcoming.resident ? ' for ' + hub.upcoming.resident : '' %>, starting <%= fmtDate(hub.upcoming.start_date) %>.<% } %></p>
+    <% } %>
+  </section>
+
+  <% if (l && sees.accounting) { %><section class="panel">
+    <div class="app-head"><h2>Recent payments</h2><a class="small" href="/app/leases/<%= l.id %>/ledger">Ledger →</a></div>
+    <% if (l.payments.length) { %>
+    <ul class="plain-list unit-list"><% l.payments.forEach(x => { %><li><span><%= fmtDate(x.received_on) %></span><span class="muted small"><%= human(x.method) %><%= x.status !== 'succeeded' ? ' · ' + x.status : '' %></span><strong><%= usd0(x.amount_cents) %></strong></li><% }) %></ul>
+    <% } else { %><p class="muted">No payments on this lease yet.</p><% } %>
+  </section><% } %>
+
+  <% if (sees.maintenance) { %><section class="panel">
+    <div class="app-head"><h2>Repairs</h2><a class="small" href="/app/work_orders?unit_id=<%= u.id %>">All →</a></div>
+    <% if (hub.openWork.length || hub.doneWork.length) { %>
+    <ul class="plain-list unit-list">
+      <% hub.openWork.forEach(w => { %><li><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a><span class="pill tone-<%= woTone[w.status] %>"><%= human(w.status) %></span><% if (w.priority === 'high' || w.priority === 'emergency') { %><span class="pill tone-bad"><%= w.priority %></span><% } %></li><% }) %>
+      <% hub.doneWork.forEach(w => { %><li class="muted"><a href="/app/work_orders/<%= w.id %>"><%= w.title %></a><span class="small"><%= human(w.status) %> <%= fmtDate(w.completed_at || w.created_at) %></span></li><% }) %>
+    </ul>
+    <% } else { %><p class="muted">No repairs recorded for this unit.</p><% } %>
+    <% if (hub.turn.length) { %><h3 class="unit-h">Move-out cleanup</h3><ul class="plain-list unit-list"><% hub.turn.forEach(t => { %><li><span><%= t.title %></span><span class="muted small"><%= human(t.status) %><%= t.due_on ? ' · due ' + fmtDate(t.due_on) : '' %></span></li><% }) %></ul><% } %>
+  </section>
+
+  <section class="panel">
+    <div class="app-head"><h2>Equipment and upkeep</h2><% if (may.maintenance) { %><a class="small" href="/app/assets/new?property_id=<%= p.id %>&unit_id=<%= u.id %>">Add equipment</a><% } %></div>
+    <% if (hub.assets.length) { %>
+    <ul class="plain-list unit-list"><% hub.assets.forEach(a => { %><li><a href="/app/assets/<%= a.id %>"><%= a.name %></a><span class="muted small"><%= human(a.kind) %><%= a.installed_on ? ' · installed ' + a.installed_on.slice(0, 4) : '' %><%= a.last_service_on ? ' · serviced ' + fmtDate(a.last_service_on) : '' %></span></li><% }) %></ul>
+    <% } else { %><p class="muted small">No appliances or equipment recorded in this unit.</p><% } %>
+    <% if (hub.upkeep.length) { %><h3 class="unit-h">Scheduled upkeep</h3><ul class="plain-list unit-list"><% hub.upkeep.forEach(s => { %><li><span><%= s.title %></span><span class="muted small">due <%= fmtDate(s.next_due_on) %></span></li><% }) %></ul><% } %>
+    <h3 class="unit-h">Inspections</h3>
+    <% if (hub.inspections.length) { %><ul class="plain-list unit-list"><% hub.inspections.forEach(i => { %><li><a href="/app/inspections/<%= i.id %>"><%= human(i.kind) %></a><span class="muted small"><%= i.status === 'completed' ? 'done ' + fmtDate(i.completed_on) : human(i.status) + ' ' + fmtDate(i.scheduled_on) %></span></li><% }) %></ul>
+    <% } else { %><p class="muted small">No inspections yet.</p><% } %>
+  </section><% } %>
+
+  <% if (hub.history.length) { %><section class="panel">
+    <div class="app-head"><h2>Lease history <span class="count-badge"><%= hub.leaseCount %></span></h2></div>
+    <ul class="plain-list unit-list"><% hub.history.forEach(h => { %><li><a href="/app/leases/<%= h.id %>"><%= h.resident || 'Lease #' + h.id %></a><span class="muted small"><%= fmtDate(h.start_date) %> – <%= h.end_date ? fmtDate(h.end_date) : 'open' %> · <%= usd0(h.rent_cents) %>/mo</span><span class="pill tone-<%= leaseTone[h.status] %>"><%= human(h.status) %></span></li><% }) %></ul>
+  </section><% } %>
+
+  <section class="panel">
+    <div class="app-head"><h2>Unit facts</h2><a class="small" href="/app/units/<%= u.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
+    <dl class="money-list">
+      <dt>Bedrooms</dt><dd><%= u.bedrooms %></dd>
+      <dt>Bathrooms</dt><dd><%= u.bathrooms %></dd>
+      <dt>Size</dt><dd><%= u.area_sqft ? u.area_sqft.toLocaleString('en-US') + ' sq ft' : '—' %></dd>
+      <dt>Market rent</dt><dd><%= u.market_rent_cents ? usd0(u.market_rent_cents) + '/mo' : '—' %></dd>
+      <% cfRows.filter(c => c.text).forEach(c => { %><dt><%= c.def.label %></dt><dd><%= c.text %></dd><% }) %>
+    </dl>
+  </section>
+</div>
+<%- include('_close') %>

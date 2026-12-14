@@ -1032,3 +1032,10 @@ td.nowrap { white-space: nowrap; }
 .screen-h { margin-top: 1.1rem; }
 .screen-req.form { display: flex; }
 .screen-req label { flex: 1 1 14rem; }
+/* Unit page */
+.crumbs .unit-pager { float: right; display: inline-flex; gap: .75rem; align-items: baseline; }
+.unit-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; padding: .35rem 0; }
+.unit-list li > strong:last-child { margin-left: auto; }
+.unit-people li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; }
+@media (max-width: 640px) { .crumbs .unit-pager { float: none; display: flex; margin-top: .35rem; } }
+.unit-h { margin-top: 1rem; }

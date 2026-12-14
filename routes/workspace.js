@@ -261,6 +261,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const row = R.get(req.ax, req.def.name, id(req.params.id));
     if (!row) return next();
     if (req.def.name === 'properties' && req.query.tab !== 'details' && canSeeHub(req.ax, row.id)) return renderHub(req, res, row);
+    if (req.def.name === 'units' && req.query.tab !== 'details' && canSeeHub(req.ax, row.property_id)) return renderUnit(req, res, row);
     renderDetail(req, res, row, {});
   });
 
@@ -294,6 +295,21 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     });
   }
 
+  // The unit page (lib/unit-hub). Sections follow the person's staff role.
+  function renderUnit(req, res, row) {
+    const pid = row.property_id;
+    const sees = Object.fromEntries(['accounting', 'maintenance', 'leasing', 'tenants'].map((sec) => [sec,
+      req.ax.isAdmin || ownsProperty(req.ax, pid) || req.ax.level(sec) !== 'none']));
+    const hub = require('../lib/unit-hub').forUnit(row.id, sees);
+    res.render('app/unit', {
+      title: `Unit ${row.unit_number} · ${hub.property.name}`, row: R.present(req.ax, 'units', row), hub, sees,
+      may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'properties'].map((sec) => [sec, R.manages(req.ax, pid, sec)])),
+      canEdit: req.def.canUpdate(req.ax, row), saved: req.query.saved === '1',
+      cfRows: CF.rowsFor('units', row.id, { showPrivate: R.seesPrivate(req.ax, req.def) }),
+      usd0: (c) => (c === null || c === undefined ? '—' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
+    });
+  }
+
   function workOrderMedia(req, row) {
     const items = WM.list(req.ax, row);
     const msg = (v) => (typeof v === 'string' ? v.slice(0, 400) : '');
@@ -319,7 +335,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       canDelete: def.canDelete(req.ax, row),
       children,
       saved: req.query.saved === '1',
-      hubLink: def.name === 'properties' && canSeeHub(req.ax, row.id),
+      hubLink: (def.name === 'properties' && canSeeHub(req.ax, row.id)) || (def.name === 'units' && canSeeHub(req.ax, row.property_id)),
       audit: R.auditTrail(req.ax, def.name, row.id),
       leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
@@ -342,7 +358,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (cfIn) input.custom_fields = cfIn;
     try {
       R.update(req.ax, req.def.name, row.id, input, { source: 'form' });
-      res.redirect(303, `/app/${req.def.name}/${row.id}?${req.def.name === 'properties' ? 'tab=details&' : ''}saved=1`);
+      res.redirect(303, `/app/${req.def.name}/${row.id}?${['properties', 'units'].includes(req.def.name) ? 'tab=details&' : ''}saved=1`);
     } catch (err) {
       if (err instanceof R.ValidationError || err.status === 403) {
         return renderDetail(req, res, row, { errors: err.errors || [err.message], values: req.body, status: err.status || 400 });
