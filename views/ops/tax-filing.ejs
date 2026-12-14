@@ -27,6 +27,21 @@
   <% if (!rv.forms.length) { %><tr><td colspan="4" class="muted">No vendor reached the threshold for this payer.</td></tr><% } %>
   </tbody></table></div>
 </section>
+<% if (rv.ready) { %>
+<section class="panel mt-s" id="copies">
+  <div class="app-head"><h2>Recipient copies</h2><a class="btn btn-small btn-ghost" href="/app/accounting/1099/filings/<%= f.id %>/copies">Print all</a></div>
+  <p class="muted small">Each vendor gets their copy by January 31: by mail, or in their portal if they agreed to that there. Vendors without a portal account or consent get paper.</p>
+  <ul class="plain-list"><% rv.included.forEach(x => { const last = x.deliveries[x.deliveries.length - 1]; %>
+    <li class="tax-deliver"><strong><%= x.profile.legal_name %></strong>
+      <% if (last) { %><span class="pill"><%= last.method === 'mail' ? `mailed ${last.delivered_on}` : `sent ${last.delivered_on}` %></span><% if (last.method === 'electronic') { %><span class="small muted"><%= last.first_viewed_at ? `opened ${last.first_viewed_at.slice(0, 10)}` : 'not opened yet' %></span><% } %><% } else { %><span class="pill pill-pending">not sent</span><% } %>
+      <a class="small" href="/app/accounting/1099/filings/<%= f.id %>/copies/<%= x.vendor_id %>">Print</a>
+      <form class="tax-deliver" method="post" action="/app/accounting/1099/filings/<%= f.id %>/deliver/<%= x.vendor_id %>">
+        <input type="date" name="delivered_on" aria-label="Date">
+        <button class="link" name="method" value="mail">Record mailed</button>
+        <% if (x.eConsent && x.vendor_user_id) { %><button class="link" name="method" value="electronic">Send to portal</button><% } else { %><span class="small muted">no e-delivery consent</span><% } %>
+      </form></li><% }) %></ul>
+</section>
+<% } %>
 <% if (draft) { %>
 <div class="detail-grid mt-s">
   <section class="panel">

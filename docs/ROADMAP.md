@@ -41,7 +41,7 @@ The owner asked us to make these calls. Each can be revisited.
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
 | Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
 | Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
-| Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock. Direct submission through an e-file service and recipient copies are next |
+| Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock, recipient copies (print, mail record, portal delivery with the vendor's own e-consent). Direct submission through an e-file service is next |
 
 ### Commercial & association
 | Feature | Status | Notes |
@@ -119,7 +119,7 @@ The scheduled runs take the first unfinished item:
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
-11. 🟡 Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation and e-file export (done; direct e-file submission and recipient copies next); physical mail, screening
+11. 🟡 Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission next); physical mail, screening
 12. Then the phases above, in order
 
 ## Phases
@@ -165,6 +165,7 @@ Behaviour changes in Phase 0:
 - Notifications that are emailed are now also texted to people who opt in on their Notifications page (off unless they do). Settings → Connected apps lists text messages under Services, and the 5-minute job also sends the text outbox.
 - Each bank account's Banking page now opens with a **Bank feed** box (connect, sync, reconnect, disconnect when Plaid keys are set; otherwise a note that CSV import is the way in). A nightly "bank_feeds" job syncs connected accounts. The site's form-action security rule now also allows Plaid's sign-in pages.
 - The 1099s page now has a **File for this year** box for admins and accountants with all-property access (payers, prepare, filings) and a Tax details column. Everyone else still sees the same review list. The review list itself is unchanged: it still counts card-paid bills, while the filing leaves them out.
+- Vendors' portals now have a **Tax forms** box: their 1099s sent electronically, and a consent to get them there instead of by mail (with written confirmation when given or withdrawn).
 - The app now keeps an encryption key for taxpayer numbers: APP_SECRET_KEY, or a secret.key file created in the data folder.
 - Property managers no longer see or edit purchase price, value, mortgage, property tax amount or insurance premium.
 - Property managers no longer create owners or change ownership. Admins do.

@@ -1,0 +1,25 @@
+<%- include('../app/_open') %>
+<% const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<p class="crumbs no-print"><% if (staffView) { %><a href="/app/accounting/1099/filings/<%= copies[0] ? copies[0].filing.id : '' %>">← Back to the filing</a><% } else { %><a href="/app/portal#tax-forms">← My portal</a><% } %></p>
+<% if (staffView) { %><div class="alert alert-warn no-print" role="note"><strong>Needs tax adviser review.</strong> This is a substitute recipient statement (Copy B). Check its layout and wording against IRS Publication 1179 before you use it. Use your browser's Print to mail it or save a PDF; each copy prints on its own page.</div>
+<% } else { %><p class="muted small no-print">Use your browser's Print to keep a copy or save it as a PDF. Questions about the amount: message the payer from your portal.</p><% } %>
+<% copies.forEach((c, i) => { %>
+<article class="panel letter tax-copy<%= i ? ' page-break' : '' %>">
+  <header class="tax-copy-head">
+    <div><strong>Form 1099-NEC</strong><br>Nonemployee Compensation</div>
+    <div class="tax-copy-year"><span>Tax year</span><strong><%= c.year %></strong></div>
+    <div class="tax-copy-copy"><strong>Copy B</strong><br>For recipient</div>
+  </header>
+  <div class="tax-copy-grid">
+    <section><h3>Payer</h3><p><strong><%= c.payer.name %></strong><% c.payer.lines.forEach(l => { %><br><%= l %><% }) %><% if (c.payer.phone) { %><br><%= c.payer.phone %><% } %></p></section>
+    <section><h3>Payer's TIN</h3><p class="tax-copy-num"><%= c.payer.tin %></p><h3>Recipient's TIN</h3><p class="tax-copy-num"><%= c.recipient.tin %></p></section>
+    <section><h3>Recipient</h3><p><strong><%= c.recipient.name %></strong><% if (c.recipient.business) { %><br><%= c.recipient.business %><% } %><% c.recipient.lines.forEach(l => { %><br><%= l %><% }) %></p><h3>Account number</h3><p><%= c.account %></p></section>
+    <section class="tax-copy-boxes">
+      <div><span>1 Nonemployee compensation</span><strong>$ <%= money(c.box1_cents) %></strong></div>
+      <div><span>4 Federal income tax withheld</span><strong>$ <%= money(c.box4_cents) %></strong></div>
+    </section>
+  </div>
+  <p class="small tax-copy-note">This is important tax information and is being furnished to the IRS. If you are required to file a return, report this income on it. Your taxpayer number is shortened on this copy for your protection; the payer reported the full number. State filing, if any, is not shown here.</p>
+</article>
+<% }) %>
+<%- include('../app/_close') %>

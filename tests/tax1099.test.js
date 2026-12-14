@@ -155,3 +155,74 @@ test('only admins and accountants for all properties see tax numbers', async () 
   assert.doesNotMatch(page, /Prepare filing/);
   assert.equal((await client(srv.base, admin.token)('/app/accounting/1099/payers')).status, 200);
 });
+
+test('recipient copies: print, mail, and portal delivery only with the vendor\'s own consent', async () => {
+  const a = client(srv.base, acctAll.token);
+  const f = T.filingsFor(YEAR).find((x) => x.status === 'filed');
+  const joe = makeUser('Joe'); R.grantRole(joe.user.id, 'vendor');
+  db.prepare('UPDATE vendors SET user_id = ? WHERE id = ?').run(joe.user.id, vPlumb.id);
+  const other = makeUser('Vic'); R.grantRole(other.user.id, 'vendor');
+  db.prepare('UPDATE vendors SET user_id = ? WHERE id = ?').run(other.user.id, vSmall.id);
+
+  // Staff copy: full payer number, shortened recipient number, box 1.
+  let res = await a(`/app/accounting/1099/filings/${f.id}/copies`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.match(res.text, /Copy B/);
+  assert.match(res.text, /12-3456789/);
+  assert.match(res.text, /XXX-XX-6780/);
+  assert.doesNotMatch(res.text, /123-45-6780|123456780/);
+  assert.match(res.text, /\$ 2,500\.00/);
+  assert.match(res.text, /Needs tax adviser review/);
+  assert.doesNotMatch(res.text, /BigCo/, 'exempt vendors left off get no copy');
+
+  // Electronic delivery needs the vendor's consent, given in their portal.
+  const back = { headers: { referer: `${srv.base}/app/accounting/1099/filings/${f.id}` } };
+  assert.match(loc(await a(`/app/accounting/1099/filings/${f.id}/deliver/${vPlumb.id}`, { method: 'POST', form: { method: 'electronic' }, ...back })), /has not agreed/);
+  const j = client(srv.base, joe.token);
+  let portal = (await j('/app/portal')).text;
+  assert.match(portal, /I agree: send my tax forms here/);
+  assert.match(portal, /needs tax adviser review/);
+  assert.equal((await client(srv.base, other.token)('/app/portal/tax-consent', { method: 'POST', form: { vendor_id: String(vPlumb.id), action: 'give' } })).status, 404, 'only the vendor\'s own account can consent');
+  await j('/app/portal/tax-consent', { method: 'POST', form: { vendor_id: String(vPlumb.id), action: 'give' } });
+  assert.ok(T.hasConsent(T.consentFor(vPlumb.id)));
+  assert.ok(db.prepare("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'tax_consent'").get(joe.user.id), 'consent is confirmed in writing');
+  let page = (await a(`/app/accounting/1099/filings/${f.id}`)).text;
+  assert.match(page, /Send to portal/);
+  await a(`/app/accounting/1099/filings/${f.id}/deliver/${vPlumb.id}`, { method: 'POST', form: { method: 'electronic', delivered_on: '2027-01-25' } });
+  const note = db.prepare("SELECT * FROM notifications WHERE user_id = ? AND kind = 'tax_form'").get(joe.user.id);
+  assert.match(note.title, /2026 Form 1099-NEC is ready/);
+  assert.doesNotMatch(`${note.title} ${note.body}`, /6780|2,500/, 'the notice holds no tax details');
+  const formId = Number(/tax-forms\/(\d+)/.exec(note.link)[1]);
+
+  // The vendor opens it; nobody else can.
+  portal = (await j('/app/portal')).text;
+  assert.match(portal, /2026 Form 1099-NEC/);
+  assert.equal((await client(srv.base, other.token)(`/app/portal/tax-forms/${formId}`)).status, 404);
+  assert.equal((await client(srv.base, tenantLike().token)(`/app/portal/tax-forms/${formId}`)).status, 404);
+  res = await j(`/app/portal/tax-forms/${formId}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /XXX-XX-6780/);
+  assert.ok(T.deliveriesFor(formId)[0].first_viewed_at, 'when it was first opened is recorded');
+  page = (await a(`/app/accounting/1099/filings/${f.id}`)).text;
+  assert.match(page, /sent 2027-01-25/);
+  assert.match(page, /opened \d{4}-\d{2}-\d{2}/);
+
+  // Withdrawing switches back to mail and is confirmed; mail is recorded by staff.
+  await j('/app/portal/tax-consent', { method: 'POST', form: { vendor_id: String(vPlumb.id), action: 'withdraw' } });
+  assert.equal(T.hasConsent(T.consentFor(vPlumb.id)), false);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND kind = 'tax_consent'").get(joe.user.id).n, 2);
+  assert.match(loc(await a(`/app/accounting/1099/filings/${f.id}/deliver/${vPlumb.id}`, { method: 'POST', form: { method: 'electronic' }, ...back })), /has not agreed/);
+  await a(`/app/accounting/1099/filings/${f.id}/deliver/${vPlumb.id}`, { method: 'POST', form: { method: 'mail', delivered_on: '2027-01-28' } });
+  assert.match((await a(`/app/accounting/1099/filings/${f.id}`)).text, /mailed 2027-01-28/);
+  assert.equal((await j(`/app/portal/tax-forms/${formId}`)).status, 200, 'a copy already sent stays available');
+
+  for (const u of [acctOne, pm]) {
+    const c = client(srv.base, u.token);
+    assert.equal((await c(`/app/accounting/1099/filings/${f.id}/copies`)).status, 404);
+    assert.equal((await c(`/app/accounting/1099/filings/${f.id}/deliver/${vPlumb.id}`, { method: 'POST', form: { method: 'mail' } })).status, 404);
+  }
+});
+
+let tl = null;
+function tenantLike() { if (!tl) { tl = makeUser('Tess'); R.grantRole(tl.user.id, 'resident'); } return tl; }

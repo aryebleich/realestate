@@ -203,6 +203,7 @@ Without Twilio keys people can still opt in; texts wait and nothing is sent.
 3. **Prepare filing** for a payer and year totals that payer's properties' paid bills per vendor (card-paid bills are left out: the card company reports them), leaves exempt vendors off, and flags missing details. Running it again updates the draft.
 4. **Download CSV** (once nothing is missing) for an e-file service or the IRS IRIS portal; it holds full taxpayer numbers, and who downloaded it and when is recorded.
 5. **Mark filed** with the date, service and confirmation number. The filing then locks.
+6. **Recipient copies** (Copy B, due to vendors by January 31): print one or all (each on its own page; the vendor's number is shortened to the last 4), and record each as mailed. Vendors who agreed in their own portal to electronic delivery can be sent theirs instead: they get a notice (no tax details in it), open the copy in their portal, and the first opening is recorded. Consent and withdrawal are confirmed to the vendor in writing; copies already sent stay available.
 
 Taxpayer numbers are encrypted (AES-256-GCM) in a table of their own, outside the audit trail; pages show only the last 4 digits. The key is `APP_SECRET_KEY` (64 hex characters) or, if that is not set, `secret.key` in the data folder, created on first use. **Keep a copy of that file with your off-site backups**: without it the numbers cannot be read back. Who needs a 1099, exemptions and recipient copies need tax adviser review.
 

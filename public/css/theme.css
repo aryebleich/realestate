@@ -992,3 +992,26 @@ td.nowrap { white-space: nowrap; }
 .tax-prep .inline-search label { min-width: 0; max-width: 100%; }
 .tax-prep select { max-width: 100%; }
 @media (max-width: 640px) { .tax-prep .inline-search, .tax-prep .inline-search label, .tax-prep select { width: 100%; } }
+
+/* ---------- 1099 recipient copies ---------- */
+.tax-copy { max-width: 760px; }
+.tax-copy-head { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: start; border-bottom: 2px solid currentColor; padding-bottom: .6rem; margin-bottom: .8rem; }
+.tax-copy-year { text-align: center; }
+.tax-copy-year span { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.tax-copy-year strong { font-size: 1.6rem; }
+.tax-copy-copy { text-align: right; }
+.tax-copy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.4rem; }
+.tax-copy-grid h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; margin: .5rem 0 .15rem; opacity: .75; }
+.tax-copy-grid p { margin: 0; }
+.tax-copy-num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tax-copy-boxes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .8rem; }
+.tax-copy-boxes div { border: 1px solid var(--border, rgba(127, 127, 127, .35)); border-radius: 8px; padding: .5rem .7rem; }
+.tax-copy-boxes span { display: block; font-size: .8rem; }
+.tax-copy-boxes strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.tax-copy-note { margin-top: 1rem; }
+.tax-copy + .tax-copy { margin-top: 1.2rem; }
+@media (max-width: 560px) { .tax-copy-grid, .tax-copy-boxes { grid-template-columns: 1fr; } .tax-copy-head { grid-template-columns: 1fr auto; } .tax-copy-copy { grid-column: 1 / -1; text-align: left; } }
+@media print { .page-break { break-before: page; } .tax-copy-boxes div { border-color: #000; } }
+.tax-consent ul { margin: .4rem 0 .8rem 1.1rem; }
+.tax-deliver { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.tax-deliver input[type=date] { max-width: 11rem; }

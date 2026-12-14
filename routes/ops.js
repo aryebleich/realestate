@@ -491,6 +491,19 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const csv = T.exportCsv(f.id, req.ax.userId);
     res.set({ 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="1099-nec-${f.year}-payer-${f.payer_id}.csv"`, 'cache-control': 'no-store' }).send(csv);
   }));
+  r.get('/accounting/1099/filings/:fid/copies/:vid?', staffOnly, taxOnly, (req, res, next) => {
+    const T = require('../lib/tax1099');
+    const rv = T.review(id(req.params.fid));
+    if (!rv || rv.filing.status === 'void') return next();
+    const want = req.params.vid ? rv.included.filter((x) => x.vendor_id === id(req.params.vid)) : rv.included;
+    const copies = want.map((x) => T.copyFor(x.id)).filter(Boolean);
+    if (!copies.length) return res.redirect(303, `/app/accounting/1099/filings/${rv.filing.id}?error=${encodeURIComponent('Add the missing tax details before printing copies.')}`);
+    res.set('cache-control', 'no-store').render('ops/tax-copy', { title: `1099-NEC ${rv.filing.year} recipient cop${copies.length === 1 ? 'y' : 'ies'}`, copies, staffView: true });
+  });
+  r.post('/accounting/1099/filings/:fid/deliver/:vid', staffOnly, taxOnly, taxDo((req, res, T) => {
+    T.deliver(id(req.params.fid), id(req.params.vid), req.body, req.ax);
+    taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, req.body.method === 'electronic' ? 'Sent: the vendor was notified and can open the copy in their portal.' : 'Recorded as mailed.');
+  }));
   r.post('/accounting/1099/filings/:fid/filed', staffOnly, taxOnly, taxDo((req, res, T) => { T.markFiled(id(req.params.fid), req.body); taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, 'Recorded as filed. The filing is now locked.'); }));
   r.post('/accounting/1099/filings/:fid/void', staffOnly, taxOnly, taxDo((req, res, T) => {
     const f = T.getFiling(id(req.params.fid));
@@ -934,10 +947,33 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       bills: R.list(ax, 'bills', { per_page: 20 }).data, bids: R.list(ax, 'bids', { per_page: 20 }).data,
       vendorIds: db.prepare('SELECT id, company_name FROM vendors WHERE user_id = ?').all(ax.userId),
     } : null;
+    if (vendor) {
+      const T = require('../lib/tax1099');
+      vendor.tax = { forms: T.formsForVendorUser(ax.userId), consents: new Map(vendor.vendorIds.map((v) => [v.id, T.consentFor(v.id)])), points: T.CONSENT_POINTS, note: T.REVIEW_NOTE, msg: ({ consent: 'Thanks: your tax forms will come here instead of by mail.', withdrawn: 'Done: your tax forms will come by mail. We will confirm this in writing.' })[req.query.tax] || '' };
+    }
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
     res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '' });
   });
+  // 1099s for vendors: consent to electronic delivery, and copies sent to them (lib/tax1099).
+  r.post('/portal/tax-consent', wrap((req, res, next) => {
+    const T = require('../lib/tax1099');
+    const give = req.body.action === 'give';
+    try { T.setConsent(id(req.body.vendor_id), req.ax.userId, give); } catch (e) { if (e.status === 404) return next(); throw e; }
+    // Written confirmation either way (in the app and by email).
+    notify.notify(req.ax.userId, {
+      kind: 'tax_consent', title: give ? 'You will get your 1099s in your portal' : 'You will get your 1099s by mail',
+      body: give ? 'You agreed to get your tax forms electronically. You can ask for paper or withdraw any time in your portal.' : 'You withdrew your consent to electronic tax forms. Forms not yet sent will come by mail.',
+      link: '/app/portal#tax-forms', email: true,
+    });
+    res.redirect(303, `/app/portal?tax=${req.body.action === 'give' ? 'consent' : 'withdrawn'}#tax-forms`);
+  }));
+  r.get('/portal/tax-forms/:fid', (req, res, next) => {
+    const c = require('../lib/tax1099').openForVendor(id(req.params.fid), req.ax.userId);
+    if (!c) return next();
+    res.set('cache-control', 'no-store').render('ops/tax-copy', { title: `Form 1099-NEC ${c.year}`, copies: [c], staffView: false });
+  });
+
   // Autopay from a bank account (Stripe ACH; lib/autopay).
   const autopayBack = (res, q) => res.redirect(303, `/app/portal?${q}#autopay`);
   r.post('/portal/autopay', wrap(async (req, res, next) => {

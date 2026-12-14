@@ -122,6 +122,20 @@
   <h3>Invoices</h3>
   <% if (vendor.bills.length) { %><table class="table"><thead><tr><th>Invoice</th><th>Amount</th><th>Status</th></tr></thead><tbody><% vendor.bills.forEach(b => { %><tr><td><a href="/app/bills/<%= b.id %>"><%= b.invoice_number || '#' + b.id %></a></td><td><%= usd(b.amount_cents) %></td><td><%= b.status.replace('_', ' ') %></td></tr><% }) %></tbody></table><% } else { %><p class="muted small">None.</p><% } %>
 </section>
+<section class="panel mt tax-consent" id="tax-forms"><h2>Tax forms</h2>
+  <% if (vendor.tax.msg) { %><div class="alert alert-success" role="status"><%= vendor.tax.msg %></div><% } %>
+  <% if (vendor.tax.forms.length) { %><ul class="plain-list"><% vendor.tax.forms.forEach(f => { %><li><a href="/app/portal/tax-forms/<%= f.id %>"><strong><%= f.year %> Form 1099-NEC</strong></a> from <%= f.payer_name %> · <%= usd(f.amount_cents) %> <span class="muted small">sent <%= f.delivered_on %></span></li><% }) %></ul><% } else { %><p class="muted small">No tax forms here yet.</p><% } %>
+  <% vendor.vendorIds.forEach(v => { const c = vendor.tax.consents.get(v.id), on = c && !c.withdrawn_at; %>
+    <h3>Get your 1099 here instead of by mail<%= vendor.vendorIds.length > 1 ? ` · ${v.company_name}` : '' %></h3>
+    <% if (on) { %><p class="small">You agreed on <%= c.consented_at.slice(0, 10) %>. Your tax forms come here and by email notice.</p>
+      <form method="post" action="/app/portal/tax-consent" class="confirm" data-confirm="Get your tax forms by mail instead?"><input type="hidden" name="vendor_id" value="<%= v.id %>"><button class="btn btn-small btn-ghost" name="action" value="withdraw">Get them by mail instead</button></form>
+    <% } else { %>
+      <ul class="small"><% vendor.tax.points.forEach(p => { %><li><%= p %></li><% }) %></ul>
+      <form method="post" action="/app/portal/tax-consent"><input type="hidden" name="vendor_id" value="<%= v.id %>"><button class="btn btn-small" name="action" value="give">I agree: send my tax forms here</button></form>
+      <p class="muted small">Consent wording: <%= vendor.tax.note %>.</p>
+    <% } %>
+  <% }) %>
+</section>
 <% } %>
 <% if (!leases.length && !owner && !vendor) { %><p class="muted">Nothing here yet. Your property manager links your account to your lease.</p><% } %>
 <%- include('../app/_close') %>
