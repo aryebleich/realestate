@@ -299,6 +299,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'properties', 'financials'].map((sec) => [sec, R.manages(req.ax, row.id, sec)])),
       canEdit: req.def.canUpdate(req.ax, row),
       saved: req.query.saved === '1',
+      done: typeof req.query.done === 'string' ? req.query.done.slice(0, 300) : '',
+      error: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '',
       usd: (c) => (c === null || c === undefined ? '—' : money.format(c / 100)),
       usd0: (c) => (c === null || c === undefined ? '—' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
     });
@@ -343,6 +345,31 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (!require('../lib/tax1099').canManage(req.ax)) throw Object.assign(new Error('Only staff who handle 1099s can link a payer.'), { status: 403 });
     require('../lib/entities').setTaxPayer(row.id, req.body.tax_payer_id ? id(req.body.tax_payer_id) : null);
     return req.body.tax_payer_id ? 'Linked to the 1099 payer.' : '1099 payer unlinked.';
+  }));
+
+  // Property tax installments and insurance renewals (lib/property-costs): owner's financials, edit.
+  const costDo = (resource, fn) => (req, res, next) => {
+    const row = R.get(req.ax, resource, id(req.params.id));
+    if (!row) return next();
+    try {
+      if (!R.manages(req.ax, row.property_id, 'financials')) throw Object.assign(new Error('Your role cannot change owner\'s financials on this property.'), { status: 403 });
+      res.redirect(303, `/app/properties/${row.property_id}?done=${encodeURIComponent(fn(row, req))}`);
+    } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      res.redirect(303, `/app/properties/${row.property_id}?error=${encodeURIComponent(e.message)}`);
+    }
+  };
+  r.post('/property_taxes/:id/paid', costDo('property_taxes', (row, req) => {
+    const n = Number(req.body.installment);
+    const date = typeof req.body.paid_on === 'string' && req.body.paid_on ? req.body.paid_on : undefined;
+    require('../lib/property-costs').markPaid(row.id, n, date);
+    return `${row.tax_year} property tax installment ${n} marked paid.`;
+  }));
+  r.post('/property_policies/:id/renew', costDo('property_policies', (row, req) => {
+    const premium = typeof req.body.premium === 'string' && req.body.premium.trim() ? Math.round(Number(req.body.premium.replace(/[$,\s]/g, '')) * 100) : undefined;
+    if (premium !== undefined && !(Number.isFinite(premium) && premium >= 0)) throw Object.assign(new Error('Enter the new premium as an amount, like 2450.00.'), { status: 400 });
+    require('../lib/property-costs').renewPolicy(row.id, { premium_cents: premium, uid: req.ax.userId });
+    return `${row.carrier} policy renewed for another year.`;
   }));
 
   // The unit page (lib/unit-hub). Sections follow the person's staff role.

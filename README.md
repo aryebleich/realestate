@@ -337,6 +337,28 @@ A property can have any number of loans, such as a first mortgage, a second mort
 - Reminders go out 180, 90 and 30 days before a loan matures and once it has matured, and 60 and 14 days before a rate reset. They go to admins, the property's owners and staff whose role includes owner's financials.
 - Loans are part of owner's financials, so staff whose role leaves those out do not see them.
 
+## Property tax and insurance policies
+
+**Property tax** (Properties → Property tax) keeps one record per tax year and parcel:
+- the assessed value and the year's bill;
+- two installments, each with its amount, due date and paid date;
+- who pays (owner, escrow or tenant);
+- the last day to appeal the assessment.
+
+**Insurance policies** (Properties → Insurance policies) hold the owner's cover on each property: carrier, policy number, type (property, liability, umbrella, flood and so on), building cover, liability limit, deductible, premium, renewal date and agent. Renters insurance stays under Tenants.
+
+On the property overview, the **Tax & insurance** box shows:
+- this year's bill and the assessed value, with its change on last year;
+- unpaid installments, with a **Mark paid** button;
+- each policy, with a **Renew** button shortly before renewal, which copies it forward a year.
+
+Reminders go to admins, the property's owners and staff whose role includes owner's financials:
+- tax installments the owner pays: 30 and 7 days before, and when late;
+- appeal deadlines: 30 and 7 days before (rules differ by county; check with a tax adviser);
+- policy renewals: 60, 30 and 7 days before, and when a policy lapses.
+
+The property's older single tax and insurance fields stay in step with these records. Any values typed in before were moved into first records.
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).

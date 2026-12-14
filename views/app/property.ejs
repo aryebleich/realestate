@@ -26,6 +26,8 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
   </div>
 </header>
 <% if (saved) { %><div class="alert alert-success">Saved.</div><% } %>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
 
 <%- include('_property-tabs', { active: tab }) %>
 
@@ -171,12 +173,54 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
     <% if (may.financials) { %><p class="mt"><a class="btn btn-ghost btn-small" href="/app/loans/new?property_id=<%= row.id %>">+ Add loan</a></p><% } %>
   </section>
   <% } %>
+  <% if (hub.costs) { const C = hub.costs; const curTax = C.taxes[0]; %>
+  <section class="panel">
+    <div class="app-head"><h2>Tax &amp; insurance</h2><span class="hub-actions small"><a href="/app/property_taxes?property_id=<%= row.id %>">Tax years</a> · <a href="/app/property_policies?property_id=<%= row.id %>">Policies</a></span></div>
+    <h3 class="form-section">Property tax</h3>
+    <% if (!curTax) { %>
+      <p class="muted small">No tax years recorded. Add each year's bill to track installments, assessed value and appeal deadlines.</p>
+    <% } else { %>
+    <dl class="money-list">
+      <dt><%= curTax.tax_year %> bill</dt><dd><%= usd0(curTax.bill_cents) %><% if (curTax.paid_by !== 'owner') { %> <span class="muted small">· paid by <%= curTax.paid_by %></span><% } %></dd>
+      <% if (curTax.assessed_value_cents) { %><dt>Assessed value</dt><dd><%= usd0(curTax.assessed_value_cents) %><% if (curTax.assessed_change_pct !== null) { %> <span class="muted small">(<%= curTax.assessed_change_pct > 0 ? '+' : '' %><%= curTax.assessed_change_pct %>% on <%= curTax.tax_year - 1 %>)</span><% } %></dd><% } %>
+      <% if (curTax.appeal_deadline_on && daysUntil(curTax.appeal_deadline_on) >= 0) { %><dt>Last day to appeal</dt><dd><%= fmtDate(curTax.appeal_deadline_on) %></dd><% } %>
+    </dl>
+    <% if (C.unpaid.length) { %>
+    <ul class="loan-list">
+      <% C.unpaid.slice(0, 4).forEach((u) => { %>
+      <li><div><a href="/app/property_taxes/<%= u.id %>"><%= u.year %> installment <%= u.n %></a>
+        <span class="muted small"><% if (u.days < 0) { %><span class="pill tone-bad">late</span> <% } %>due <%= fmtDate(u.due_on) %><% if (u.amount_cents) { %> · <%= usd0(u.amount_cents) %><% } %><% if (u.paid_by !== 'owner') { %> · paid by <%= u.paid_by %><% } %></span></div>
+        <% if (may.financials) { %><form method="post" action="/app/property_taxes/<%= u.id %>/paid" class="inline-form"><input type="hidden" name="installment" value="<%= u.n %>"><button class="btn btn-small btn-ghost">Mark paid</button></form>
+        <% } else { %><span class="pill tone-<%= u.days < 0 ? 'bad' : u.days <= 30 ? 'warn' : 'neutral' %>"><%= u.days < 0 ? 'late' : `in ${u.days} days` %></span><% } %></li>
+      <% }) %>
+    </ul>
+    <% } else { %><p class="muted small">All installments paid.</p><% } %>
+    <% } %>
+    <h3 class="form-section">Insurance</h3>
+    <% if (!C.policies.length) { %>
+      <p class="muted small">No policies recorded. Add the building policy, liability, umbrella and flood cover to get renewal reminders.</p>
+    <% } else { %>
+    <% if (C.premium_cents) { %><dl class="money-list"><dt>Premiums, <%= C.activePolicies %> active polic<%= C.activePolicies === 1 ? 'y' : 'ies' %></dt><dd><%= usd0(C.premium_cents) %> / yr</dd></dl><% } %>
+    <ul class="loan-list">
+      <% C.policies.forEach((pp) => { const d = pp.days_to_renewal; %>
+      <li class="<%= pp.status === 'active' ? '' : 'is-closed' %>"><div><a href="/app/property_policies/<%= pp.id %>"><%= pp.carrier %></a>
+        <span class="muted small"><%= human(pp.kind).replace(/^./, (ch) => ch.toUpperCase()) %><% if (pp.coverage_cents) { %> · <%= usd0(pp.coverage_cents) %> cover<% } %><% if (pp.status !== 'active') { %> · <%= pp.status %><% } else if (pp.renews_on) { %> · renews <%= fmtDate(pp.renews_on) %><% } %></span></div>
+        <% if (pp.status === 'active' && d !== null && d <= 60) { %>
+          <% if (may.financials) { %><form method="post" action="/app/property_policies/<%= pp.id %>/renew" class="inline-form confirm" data-confirm="Renew this policy for another year at the same premium? Change the premium on the new policy if it went up."><button class="btn btn-small btn-ghost"><%= d < 0 ? 'Lapsed · Renew' : 'Renew' %></button></form>
+          <% } else { %><span class="pill tone-<%= d < 0 ? 'bad' : 'warn' %>"><%= d < 0 ? 'lapsed' : `in ${d} days` %></span><% } %>
+        <% } else { %><strong><%= pp.status === 'active' && pp.premium_cents ? usd0(pp.premium_cents) : '' %></strong><% } %></li>
+      <% }) %>
+    </ul>
+    <% } %>
+    <% if (may.financials) { %><p class="mt"><a class="btn btn-ghost btn-small" href="/app/property_taxes/new?property_id=<%= row.id %>">+ Tax year</a> <a class="btn btn-ghost btn-small" href="/app/property_policies/new?property_id=<%= row.id %>">+ Policy</a></p><% } %>
+  </section>
+  <% } %>
   <section class="panel">
     <div class="app-head"><h2>Property facts</h2><a class="small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
     <dl class="money-list">
       <% if (row.year_built) { %><dt>Year built</dt><dd><%= row.year_built %></dd><% } %>
       <% if (row.insurance_carrier !== undefined) { %>
-        <dt>Insurance</dt><dd><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %></dd>
+        <dt>Insurance</dt><dd><% if (hub.costs && hub.costs.activePolicies > 1) { %><a href="/app/property_policies?property_id=<%= row.id %>"><%= hub.costs.activePolicies %> policies →</a><% } else { %><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %><% } %></dd>
         <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><% if (hub.loans && hub.loans.active > 1) { %><a href="/app/loans?property_id=<%= row.id %>"><%= hub.loans.active %> loans →</a><% } else { %><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %><% } %></dd><% } %>
         <% if (row.hoa_name) { %><dt>HOA</dt><dd><%= row.hoa_name %></dd><% } %>
       <% } %>
