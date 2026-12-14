@@ -982,3 +982,13 @@ td.nowrap { white-space: nowrap; }
 .bank-feed .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .6rem; }
 .bank-feed-cancel { margin-top: .5rem; }
 .bank-grid { margin-top: 1rem; }
+
+/* ---------- 1099 filing ---------- */
+.mt-s { margin-top: 1rem; }
+.tax-prep { margin: 1rem 0; }
+.tax-filings li { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.tax-form { max-width: 40rem; }
+.tax-prep .inline-search { flex-wrap: wrap; }
+.tax-prep .inline-search label { min-width: 0; max-width: 100%; }
+.tax-prep select { max-width: 100%; }
+@media (max-width: 640px) { .tax-prep .inline-search, .tax-prep .inline-search label, .tax-prep select { width: 100%; } }

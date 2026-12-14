@@ -194,6 +194,18 @@ Anyone signed in can turn on texts on their **Notifications** page (`/app/notifi
 
 Without Twilio keys people can still opt in; texts wait and nothing is sent.
 
+## 1099 filing
+
+**Money → 1099s** (`/app/accounting/1099`) lists vendors paid at or over the threshold in a year ($600 through 2025, $2,000 from 2026). Admins and accounting staff with edit access to all properties can also prepare the filing:
+
+1. **Payers:** the business that files (the default), plus one per owner LLC if they file separately; choose which payer each property files under.
+2. **Tax details** per vendor, from their W-9: legal name, EIN or SSN/ITIN, mailing address, W-9 received, and exempt (for example a corporation).
+3. **Prepare filing** for a payer and year totals that payer's properties' paid bills per vendor (card-paid bills are left out: the card company reports them), leaves exempt vendors off, and flags missing details. Running it again updates the draft.
+4. **Download CSV** (once nothing is missing) for an e-file service or the IRS IRIS portal; it holds full taxpayer numbers, and who downloaded it and when is recorded.
+5. **Mark filed** with the date, service and confirmation number. The filing then locks.
+
+Taxpayer numbers are encrypted (AES-256-GCM) in a table of their own, outside the audit trail; pages show only the last 4 digits. The key is `APP_SECRET_KEY` (64 hex characters) or, if that is not set, `secret.key` in the data folder, created on first use. **Keep a copy of that file with your off-site backups**: without it the numbers cannot be read back. Who needs a 1099, exemptions and recipient copies need tax adviser review.
+
 ## Bank feeds
 
 Each bank account's **Banking and reconciliation** page (`/app/bank_accounts/:id/reconcile`) can import a CSV, and, with Plaid set up (`PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV=production` for real banks), connect a live feed:
@@ -372,6 +384,7 @@ See [.env.example](.env.example).
 | `SMTP_URL` / `MAIL_FROM` | *(none: mail waits in the outbox)* | Outgoing email |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | *(none: texts wait in the outbox)* | Text messages; `TWILIO_FROM` is a number (+1…) or a Messaging Service id (MG…) |
 | `PLAID_CLIENT_ID` / `PLAID_SECRET` / `PLAID_ENV` | *(none: CSV import only)* / `sandbox` | Live bank feeds through Plaid; `PLAID_ENV=production` for real banks |
+| `APP_SECRET_KEY` | `secret.key` in the data folder | 64 hex characters; encrypts taxpayer numbers for 1099s. Keep it (or the file) with your backups |
 | `BANK_FEED_KEY` | derived from `PLAID_SECRET` | 32-byte key (64 hex characters or base64) that encrypts stored bank feed tokens |
 | `SMS_TIMEZONE` / `SMS_QUIET` | `America/New_York` / `21-8` | Quiet hours for texts (from hour-to hour, local time); `SMS_QUIET=off` turns them off |
 | `TWILIO_WEBHOOK_URL` | `PUBLIC_BASE_URL/webhooks/twilio` | Only if Twilio calls a different address than the public one |

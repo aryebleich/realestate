@@ -1,0 +1,28 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/accounting/1099<%= year ? `?year=${year}` : '' %>">1099s</a> · <a href="/app/vendors/<%= v.id %>"><%= v.company_name %></a></p>
+<h1>Tax details</h1>
+<% if (taxMsg) { %><div class="alert alert-success" role="status"><%= taxMsg %></div><% } %>
+<% if (taxError) { %><div class="alert alert-error" role="alert"><%= taxError %></div><% } %>
+<% if (problems.length) { %><p class="small">Still missing for a 1099: <span class="danger"><%= problems.join(', ') %></span>.</p><% } %>
+<section class="panel">
+  <form class="form tax-form" method="post" action="/app/accounting/1099/vendors/<%= v.id %>">
+    <% if (filing) { %><input type="hidden" name="filing" value="<%= filing %>"><% } %>
+    <p class="muted small">Copy these from the vendor's W-9.</p>
+    <label>Legal name (line 1 of the W-9) <input name="legal_name" maxlength="120" value="<%= p ? p.legal_name : v.company_name %>" required></label>
+    <label>Business name, if different <input name="business_name" maxlength="120" value="<%= p ? p.business_name : '' %>"></label>
+    <div class="form-row">
+      <label>Number type <select name="tin_type"><option value="ein" <%= !p || p.tin_type === 'ein' ? 'selected' : '' %>>EIN</option><option value="ssn" <%= p && p.tin_type === 'ssn' ? 'selected' : '' %>>SSN or ITIN</option></select></label>
+      <label>Taxpayer number <input name="tin" inputmode="numeric" autocomplete="off" placeholder="<%= p && p.tin_last4 ? `on file: ${mask(p.tin_last4, p.tin_type)}` : '9 digits' %>"></label>
+    </div>
+    <label>Street address <input name="address_line1" value="<%= p ? p.address_line1 : '' %>"></label>
+    <label>Suite or unit <input name="address_line2" value="<%= p ? p.address_line2 : '' %>"></label>
+    <div class="form-row"><label>City <input name="city" value="<%= p ? p.city : '' %>"></label><label>State <input name="state" maxlength="2" size="3" value="<%= p ? p.state : '' %>"></label><label>ZIP <input name="zip" inputmode="numeric" value="<%= p ? p.zip : '' %>"></label></div>
+    <input type="hidden" name="w9_on_file" value="0">
+    <label class="check"><input type="checkbox" name="w9_on_file" value="1" <%= v.w9_on_file ? 'checked' : '' %>> W-9 received</label>
+    <label class="check"><input type="checkbox" name="exempt" value="1" <%= p && p.exempt ? 'checked' : '' %>> Exempt: no 1099 (for example a corporation)</label>
+    <label>Why exempt <input name="exempt_reason" maxlength="200" value="<%= p ? p.exempt_reason : '' %>" placeholder="C corporation (W-9 box 3)"></label>
+    <p class="muted small">The full number is stored encrypted and never shown again. Leave it blank to keep the one on file. Whether a vendor is exempt is a tax question: confirm with your tax adviser.</p>
+    <button class="btn btn-small">Save tax details</button>
+  </form>
+</section>
+<%- include('../app/_close') %>

@@ -1,0 +1,53 @@
+<%- include('../app/_open') %>
+<% const f = rv.filing, draft = f.status === 'draft'; %>
+<p class="crumbs"><a href="/app/accounting/1099?year=<%= f.year %>">1099s <%= f.year %></a></p>
+<div class="app-head"><h1>1099-NEC <%= f.year %> · <%= rv.payer.name %></h1><div class="kpi"><strong><%= usd(rv.total_cents) %></strong><span><%= rv.included.length %> form<%= rv.included.length === 1 ? '' : 's' %></span></div></div>
+<% if (taxMsg) { %><div class="alert alert-success" role="status"><%= taxMsg %></div><% } %>
+<% if (taxError) { %><div class="alert alert-error" role="alert"><%= taxError %></div><% } %>
+<% if (!draft) { %><div class="alert alert-success" role="note">Filed <%= f.filed_on %><%= f.filed_via ? ` through ${f.filed_via}` : '' %><%= f.confirmation ? ` · confirmation ${f.confirmation}` : '' %>. This filing is locked; a change now needs a corrected 1099 with the IRS.</div><% } %>
+<section class="panel">
+  <h2>Payer</h2>
+  <p><strong><%= rv.payer.name %></strong> · <%= rv.payer.tin_type.toUpperCase() %> <%= mask(rv.payer.tin_last4, rv.payer.tin_type) %> · <%= [rv.payer.address_line1, rv.payer.city, rv.payer.state, rv.payer.zip].filter(Boolean).join(', ') || 'no address' %></p>
+  <% if (rv.payerProblems.length) { %><p class="small danger">Missing: <%= rv.payerProblems.join(', ') %>. <a href="/app/accounting/1099/payers?edit=<%= rv.payer.id %>">Fix</a></p><% } %>
+  <p class="muted small">Vendors paid at least <%= usd(f.threshold_cents) %> in <%= f.year %> through bills marked paid on this payer's properties. Card and payment-app payments are reported by the card company, not here. Confirm who needs a 1099 with your tax adviser.</p>
+</section>
+<section class="panel mt-s">
+  <h2>Forms</h2>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Vendor</th><th>Box 1</th><th>Tax details</th><th>On filing</th></tr></thead><tbody>
+  <% rv.forms.forEach(x => { const p = x.profile; %><tr class="<%= x.included ? '' : 'muted' %>">
+    <td data-label="Vendor"><strong><%= p && p.legal_name ? p.legal_name : x.company_name %></strong><% if (p && p.business_name) { %><div class="small muted"><%= p.business_name %></div><% } %></td>
+    <td data-label="Box 1"><%= usd(x.amount_cents) %> <span class="small muted">(<%= x.bills %> bill<%= x.bills === 1 ? '' : 's' %>)</span></td>
+    <td data-label="Tax details"><% if (p && p.tin_last4) { %><%= p.tin_type === 'ssn' ? 'SSN' : 'EIN' %> <%= mask(p.tin_last4, p.tin_type) %><% } %>
+      <% if (x.problems.length && x.included) { %><div class="small danger"><%= x.problems.join(', ') %></div><% } %>
+      <% if (draft) { %><a class="small" href="/app/accounting/1099/vendors/<%= x.vendor_id %>?filing=<%= f.id %>"><%= x.problems.length ? 'Add details' : 'Edit' %></a><% } %></td>
+    <td data-label="On filing"><% if (draft) { %><form class="inline-form" method="post" action="/app/accounting/1099/filings/<%= f.id %>/forms/<%= x.vendor_id %>">
+      <% if (x.included) { %><input name="note" placeholder="Why leave off?" size="14" aria-label="Why leave off" maxlength="200"><button class="link" name="action" value="exclude">Leave off</button>
+      <% } else { %><span class="small"><%= x.note || (p && p.exempt ? (p.exempt_reason || 'exempt') : 'left off') %></span> <button class="link" name="action" value="include">Put back</button><% } %></form>
+    <% } else { %><%= x.included ? 'yes' : 'no' %><% } %></td></tr><% }) %>
+  <% if (!rv.forms.length) { %><tr><td colspan="4" class="muted">No vendor reached the threshold for this payer.</td></tr><% } %>
+  </tbody></table></div>
+</section>
+<% if (draft) { %>
+<div class="detail-grid mt-s">
+  <section class="panel">
+    <h2>1. Download for e-filing</h2>
+    <% if (rv.ready) { %>
+      <p class="small">A CSV with every included form, for uploading to an e-file service or the IRS IRIS portal (match the columns when you upload). It holds full taxpayer numbers: keep it private and delete it after filing.</p>
+      <a class="btn btn-small" href="/app/accounting/1099/filings/<%= f.id %>/export.csv">Download CSV</a>
+      <% if (f.exported_at) { %><p class="muted small">Last downloaded <%= f.exported_at %> UTC.</p><% } %>
+    <% } else { %><p class="small muted">Add the missing tax details above first<%= rv.included.length ? '' : ', or include at least one vendor' %>.</p><% } %>
+  </section>
+  <section class="panel">
+    <h2>2. Record the filing</h2>
+    <form class="form" method="post" action="/app/accounting/1099/filings/<%= f.id %>/filed">
+      <label>Filed on <input type="date" name="filed_on" required></label>
+      <label>Filed through <input name="filed_via" maxlength="80" placeholder="IRS IRIS, or the e-file service"></label>
+      <label>Confirmation number <input name="confirmation" maxlength="120"></label>
+      <button class="btn btn-small" <%= f.exported_at ? '' : 'disabled' %>>Mark filed</button>
+    </form>
+    <p class="muted small">Send each vendor their copy by January 31 as well (<strong>needs tax adviser review</strong> for your situation and any state filing).</p>
+  </section>
+</div>
+<form method="post" action="/app/accounting/1099/filings/<%= f.id %>/void" class="confirm mt-s" data-confirm="Throw away this draft filing?"><button class="link">Throw away draft</button></form>
+<% } %>
+<%- include('../app/_close') %>

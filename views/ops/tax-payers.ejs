@@ -1,0 +1,39 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/accounting/1099">1099s</a></p>
+<h1>1099 payers</h1>
+<% if (taxMsg) { %><div class="alert alert-success" role="status"><%= taxMsg %></div><% } %>
+<% if (taxError) { %><div class="alert alert-error" role="alert"><%= taxError %></div><% } %>
+<p class="muted">The payer is the business that pays vendors and files their 1099s: your management company, or each owner LLC. Every property files under the default payer unless you choose another below.</p>
+<div class="detail-grid">
+  <section class="panel">
+    <h2><%= edit ? `Edit ${edit.name}` : 'Add a payer' %></h2>
+    <form class="form" method="post" action="/app/accounting/1099/payers">
+      <% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+      <label>Legal name <input name="name" required maxlength="120" value="<%= edit ? edit.name : '' %>"></label>
+      <div class="form-row">
+        <label>Number type <select name="tin_type"><option value="ein" <%= !edit || edit.tin_type === 'ein' ? 'selected' : '' %>>EIN</option><option value="ssn" <%= edit && edit.tin_type === 'ssn' ? 'selected' : '' %>>SSN</option></select></label>
+        <label>Taxpayer number <input name="tin" inputmode="numeric" autocomplete="off" placeholder="<%= edit && edit.tin_last4 ? `on file: ${mask(edit.tin_last4, edit.tin_type)}` : '9 digits' %>" <%= edit ? '' : 'required' %>></label>
+      </div>
+      <label>Street address <input name="address_line1" value="<%= edit ? edit.address_line1 : '' %>"></label>
+      <label>Suite or unit <input name="address_line2" value="<%= edit ? edit.address_line2 : '' %>"></label>
+      <div class="form-row"><label>City <input name="city" value="<%= edit ? edit.city : '' %>"></label><label>State <input name="state" maxlength="2" size="3" value="<%= edit ? edit.state : '' %>"></label><label>ZIP <input name="zip" inputmode="numeric" value="<%= edit ? edit.zip : '' %>"></label></div>
+      <label>Phone <input name="phone" type="tel" value="<%= edit ? edit.phone : '' %>"></label>
+      <label class="check"><input type="checkbox" name="is_default" value="1" <%= edit && edit.is_default ? 'checked' : '' %>> Default payer</label>
+      <p class="muted small">The full number is stored encrypted and is never shown again; only the last 4 digits appear. Leave it blank when editing to keep the one on file.</p>
+      <button class="btn btn-small">Save payer</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Payers</h2>
+    <% if (payers.length) { %><ul class="plain-list"><% payers.forEach(p => { %><li><strong><%= p.name %></strong><%= p.is_default ? ' (default)' : '' %> · <%= p.tin_type.toUpperCase() %> <%= mask(p.tin_last4, p.tin_type) %><% if (!p.address_line1 || !p.zip) { %> · <span class="danger">no address</span><% } %> <a class="small" href="?edit=<%= p.id %>">Edit</a></li><% }) %></ul>
+    <% } else { %><p class="muted">None yet.</p><% } %>
+    <% if (payers.length > 1 && props.length) { %>
+      <h3>Which payer files for each property</h3>
+      <form class="form" method="post" action="/app/accounting/1099/properties">
+        <% props.forEach(pr => { %><label><%= pr.name %> <select name="p<%= pr.id %>"><option value="">Default payer</option><% payers.filter(p => !p.is_default).forEach(p => { %><option value="<%= p.id %>" <%= pr.payer_id === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select></label><% }) %>
+        <button class="btn btn-small">Save</button>
+      </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../app/_close') %>

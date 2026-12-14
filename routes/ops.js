@@ -433,8 +433,70 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const out = accounting.vendor1099(year, { propertyIds: req.ax.isAdmin ? null : managedIds(req.ax) });
     const override = req.query.threshold ? R.dollarsToCents(req.query.threshold) : null;
     if (Number.isSafeInteger(override) && override > 0) { out.threshold_cents = override; out.vendors.forEach((v) => { v.reportable = v.paid_cents >= override; }); }
-    res.render('ops/tax1099', { title: `1099-NEC review · ${year}`, out, year });
+    const T = require('../lib/tax1099');
+    const tax = T.canManage(req.ax) ? { payers: T.payers(), filings: T.filingsFor(year), profiles: new Map(out.vendors.map((v) => [v.id, T.profileFor(v.id)])) } : null;
+    res.render('ops/tax1099', { title: `1099-NEC review · ${year}`, out, year, tax, mask: T.mask, taxMsg: typeof req.query.done === 'string' ? req.query.done.slice(0, 200) : '', taxError: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '' });
   });
+
+  // 1099 filing preparation (lib/tax1099): payers, vendor tax profiles, filings.
+  // Full taxpayer numbers: admins and accounting staff with edit access to all properties only.
+  const taxOnly = (req, res, next) => (require('../lib/tax1099').canManage(req.ax) ? next() : next('route'));
+  const taxDo = (fn) => (req, res, next) => {
+    try { fn(req, res, require('../lib/tax1099')); } catch (e) {
+      if (!e.status || e.status === 404) return next(e.status === 404 ? undefined : e);
+      const back = String(req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '').replace(/[?#].*$/, '');
+      res.redirect(303, `${/^\/app\/accounting\/1099(\/|$)/.test(back) ? back : '/app/accounting/1099'}?error=${encodeURIComponent(e.message)}`);
+    }
+  };
+  const taxBack = (res, path, msg) => res.redirect(303, `${path}${path.includes('?') ? '&' : '?'}done=${encodeURIComponent(msg)}`);
+  r.get('/accounting/1099/payers', staffOnly, taxOnly, (req, res) => {
+    const T = require('../lib/tax1099');
+    res.render('ops/tax-payers', { title: '1099 payers', payers: T.payers(), props: T.propertyPayers(), mask: T.mask, taxMsg: req.query.done || '', taxError: req.query.error || '', edit: T.getPayer(id(req.query.edit)) });
+  });
+  r.post('/accounting/1099/payers', staffOnly, taxOnly, taxDo((req, res, T) => { const p = T.savePayer(req.body, id(req.body.id)); taxBack(res, '/app/accounting/1099/payers', `Saved ${p.name}.`); }));
+  r.post('/accounting/1099/properties', staffOnly, taxOnly, taxDo((req, res, T) => {
+    for (const [k, v] of Object.entries(req.body)) { const m = /^p(\d+)$/.exec(k); if (m) T.setPropertyPayer(Number(m[1]), id(v)); }
+    taxBack(res, '/app/accounting/1099/payers', 'Saved which payer each property files under.');
+  }));
+  r.get('/accounting/1099/vendors/:vid', staffOnly, taxOnly, (req, res, next) => {
+    const T = require('../lib/tax1099');
+    const v = db.prepare('SELECT * FROM vendors WHERE id = ?').get(id(req.params.vid));
+    if (!v) return next();
+    const p = T.profileFor(v.id);
+    res.render('ops/tax-vendor', { title: `Tax details · ${v.company_name}`, v, p, problems: T.problemsFor(v, p), mask: T.mask, taxMsg: req.query.done || '', taxError: req.query.error || '', year: id(req.query.year) || '', filing: id(req.query.filing) || '' });
+  });
+  r.post('/accounting/1099/vendors/:vid', staffOnly, taxOnly, taxDo((req, res, T) => {
+    const p = T.saveProfile(id(req.params.vid), req.body);
+    const fid = id(req.body.filing);
+    if (fid && T.getFiling(fid)) return taxBack(res, `/app/accounting/1099/filings/${fid}`, `Saved tax details for ${p.legal_name}.`);
+    taxBack(res, `/app/accounting/1099/vendors/${p.vendor_id}`, 'Saved.');
+  }));
+  r.post('/accounting/1099/prepare', staffOnly, taxOnly, taxDo((req, res, T) => {
+    const f = T.prepare(req.body.year, id(req.body.payer_id), req.ax.userId);
+    taxBack(res, `/app/accounting/1099/filings/${f.id}`, 'Totals are up to date with paid bills.');
+  }));
+  r.get('/accounting/1099/filings/:fid', staffOnly, taxOnly, (req, res, next) => {
+    const T = require('../lib/tax1099');
+    const rv = T.review(id(req.params.fid));
+    if (!rv || rv.filing.status === 'void') return next();
+    res.render('ops/tax-filing', { title: `1099-NEC ${rv.filing.year} · ${rv.payer.name}`, rv, mask: T.mask, taxMsg: req.query.done || '', taxError: req.query.error || '' });
+  });
+  r.post('/accounting/1099/filings/:fid/forms/:vid', staffOnly, taxOnly, taxDo((req, res, T) => {
+    T.setIncluded(id(req.params.fid), id(req.params.vid), req.body.action === 'include', req.body.note);
+    taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, req.body.action === 'include' ? 'Vendor put back on the filing.' : 'Vendor left off the filing.');
+  }));
+  r.get('/accounting/1099/filings/:fid/export.csv', staffOnly, taxOnly, taxDo((req, res, T) => {
+    const f = T.getFiling(id(req.params.fid));
+    if (!f || f.status === 'void') throw Object.assign(new Error('Not found'), { status: 404 });
+    const csv = T.exportCsv(f.id, req.ax.userId);
+    res.set({ 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="1099-nec-${f.year}-payer-${f.payer_id}.csv"`, 'cache-control': 'no-store' }).send(csv);
+  }));
+  r.post('/accounting/1099/filings/:fid/filed', staffOnly, taxOnly, taxDo((req, res, T) => { T.markFiled(id(req.params.fid), req.body); taxBack(res, `/app/accounting/1099/filings/${req.params.fid}`, 'Recorded as filed. The filing is now locked.'); }));
+  r.post('/accounting/1099/filings/:fid/void', staffOnly, taxOnly, taxDo((req, res, T) => {
+    const f = T.getFiling(id(req.params.fid));
+    T.voidFiling(id(req.params.fid));
+    taxBack(res, `/app/accounting/1099?year=${f.year}`, 'Draft filing thrown away.');
+  }));
 
   // Banking
   r.get('/bank_accounts/:id/reconcile', staffOnly, (req, res, next) => {

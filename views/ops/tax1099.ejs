@@ -1,10 +1,33 @@
 <%- include('../app/_open') %>
 <h1>1099-NEC review · <%= year %></h1>
+<% if (taxMsg) { %><div class="alert alert-success" role="status"><%= taxMsg %></div><% } %>
+<% if (taxError) { %><div class="alert alert-error" role="alert"><%= taxError %></div><% } %>
 <form class="inline-search" method="get"><input type="number" name="year" value="<%= year %>" min="2000" max="2100" aria-label="Year">
   <label class="small">Threshold $<input name="threshold" value="<%= (out.threshold_cents / 100).toFixed(0) %>" size="7"></label><button class="btn btn-small">Show</button></form>
 <div class="alert alert-error small">Vendors paid at least <%= usd(out.threshold_cents) %> in <%= year %> (bills marked paid). The IRS threshold is $600 for payments through 2025 and $2,000 from 2026. Corporations, card payments and some vendors are exempt. Confirm with your tax adviser before filing; this list does not file anything.</div>
-<table class="table"><thead><tr><th>Vendor</th><th>Paid</th><th>Bills</th><th>W-9</th><th>1099?</th></tr></thead><tbody>
-<% out.vendors.forEach(v => { %><tr><td><a href="/app/vendors/<%= v.id %>"><%= v.company_name %></a></td><td><%= usd(v.paid_cents) %></td><td><%= v.bills %></td><td><%= v.w9_on_file ? 'on file' : '⚠ missing' %></td><td><%= v.reportable ? '✓ likely' : '—' %></td></tr><% }) %>
-<% if (!out.vendors.length) { %><tr><td colspan="5" class="muted">No vendor payments this year.</td></tr><% } %>
-</tbody></table>
+<% if (tax) { %>
+<section class="panel tax-prep">
+  <div class="app-head"><h2>File for <%= year %></h2><a class="btn btn-small btn-ghost" href="/app/accounting/1099/payers">Payers</a></div>
+  <% if (!tax.payers.length) { %>
+    <p class="muted">First add the payer: the business (or each LLC) that pays the vendors and files the 1099s.</p>
+    <a class="btn btn-small" href="/app/accounting/1099/payers">Add a payer</a>
+  <% } else { %>
+    <% if (tax.filings.length) { %><ul class="plain-list tax-filings"><% tax.filings.forEach(f => { %>
+      <li><a href="/app/accounting/1099/filings/<%= f.id %>"><strong><%= f.payer_name %></strong></a> · <%= f.forms %> form<%= f.forms === 1 ? '' : 's' %>, <%= usd(f.total_cents) %>
+        <span class="pill <%= f.status === 'filed' ? '' : 'pill-pending' %>"><%= f.status === 'filed' ? `filed ${f.filed_on}` : 'draft' %></span></li><% }) %></ul><% } %>
+    <form class="inline-search" method="post" action="/app/accounting/1099/prepare">
+      <input type="hidden" name="year" value="<%= year %>">
+      <label>Payer <select name="payer_id"><% tax.payers.forEach(p => { %><option value="<%= p.id %>"><%= p.name %><%= p.is_default ? ' (default)' : '' %></option><% }) %></select></label>
+      <button class="btn btn-small">Prepare filing</button>
+    </form>
+    <p class="muted small">Prepare totals paid bills for that payer's properties, flags missing tax details, and makes a file for an e-file service. Running it again updates a draft.</p>
+  <% } %>
+</section>
+<% } %>
+<div class="table-wrap mt-s"><table class="table responsive"><thead><tr><th>Vendor</th><th>Paid</th><th>Bills</th><th>W-9</th><% if (tax) { %><th>Tax details</th><% } %><th>1099?</th></tr></thead><tbody>
+<% out.vendors.forEach(v => { const p = tax && tax.profiles.get(v.id); %><tr><td data-label="Vendor"><a href="/app/vendors/<%= v.id %>"><%= v.company_name %></a></td><td data-label="Paid"><%= usd(v.paid_cents) %></td><td data-label="Bills"><%= v.bills %></td><td data-label="W-9"><%= v.w9_on_file ? 'on file' : '⚠ missing' %></td>
+  <% if (tax) { %><td data-label="Tax details"><a href="/app/accounting/1099/vendors/<%= v.id %>?year=<%= year %>"><%= p && p.tin_last4 ? `${p.exempt ? 'exempt · ' : ''}TIN ${mask(p.tin_last4, p.tin_type)}` : 'add' %></a></td><% } %>
+  <td data-label="1099?"><%= v.reportable ? '✓ likely' : '—' %></td></tr><% }) %>
+<% if (!out.vendors.length) { %><tr><td colspan="<%= tax ? 6 : 5 %>" class="muted">No vendor payments this year.</td></tr><% } %>
+</tbody></table></div>
 <%- include('../app/_close') %>
