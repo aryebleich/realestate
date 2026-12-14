@@ -317,6 +317,18 @@ The edit form now groups the new fields into sections: Ownership & value, Mortga
 
 The properties list shows each property as a card with units leased, monthly rent and open repairs.
 
+## Legal entities (LLCs)
+
+Properties are often held through an LLC or a holding company. Each owner record has a **Legal entity** section: state of formation, date formed, registered agent, annual report due date, currency, the parent company that owns it, and notes.
+
+Opening an owner shows its page:
+- **Properties owned**, with the share held, units, leased units, monthly rent and net operating income this year, weighted by that share.
+- **Legal entity** facts, including the parent company and the last four digits of the tax ID.
+- **Annual report:** the due date with a **Mark filed** button that moves it one year on. Admins get reminders 30 and 7 days before, and when it is late (the last two also by email).
+- **1099 payer:** people who manage 1099s pick which payer the entity files under.
+
+A company cannot end up owning itself through its parents. Filing rules differ by state, so check them with an attorney (needs attorney review).
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).

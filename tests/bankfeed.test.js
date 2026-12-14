@@ -69,7 +69,8 @@ test('tokens are sealed with AES-GCM and tampering is caught', () => {
   const s = F.seal('access-sandbox-abc');
   assert.doesNotMatch(s, /access-sandbox/);
   assert.equal(F.open(s), 'access-sandbox-abc');
-  const bad = s.slice(0, -2) + (s.endsWith('A') ? 'B' : 'A') + s.slice(-1);
+  const bad = s.slice(0, -2) + (s.at(-2) === 'A' ? 'B' : 'A') + s.slice(-1);
+  assert.notEqual(bad, s);
   assert.throws(() => F.open(bad));
   assert.equal(F.open(F.seal('x', { BANK_FEED_KEY: 'a'.repeat(64) }), { BANK_FEED_KEY: 'a'.repeat(64) }), 'x');
 });

@@ -1049,3 +1049,4 @@ td.nowrap { white-space: nowrap; }
 .mbar-in { background: var(--glow-1, #14b8a6); }
 .mbar-out { background: color-mix(in srgb, currentColor 35%, transparent); }
 @media (max-width: 720px) { .money-months .bar-col { display: none; } }
+.entity-notes { white-space: pre-wrap; margin-top: .5rem; }

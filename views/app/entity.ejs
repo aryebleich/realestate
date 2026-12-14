@@ -1,0 +1,87 @@
+<%- include('_open') %>
+<%
+const fmtDate = (d) => d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(String(d).slice(0, 10) + 'T00:00:00Z')) : '—';
+const human = (s) => String(s || '').replace(/_/g, ' ');
+const o = ent.owner, t = ent.totals;
+const kind = { llc: 'LLC', corporation: 'Corporation', partnership: 'Partnership', trust: 'Trust', individual: 'Individual owner', other: 'Owner' }[o.entity_type] || 'Owner';
+const occ = t.units ? Math.round(t.occupied / t.units * 1000) / 10 : null;
+%>
+<p class="crumbs"><a href="/app/owners">← Owners</a><% if (ent.parent) { %> · part of <a href="/app/owners/<%= ent.parent.id %>"><%= ent.parent.name %></a><% } %></p>
+<header class="page-header">
+  <div>
+    <p class="page-kicker"><%= kind %><%= o.formation_state ? ' · formed in ' + o.formation_state : '' %><%= o.currency && o.currency !== 'USD' ? ' · books in ' + o.currency : '' %></p>
+    <h1><%= o.name %></h1>
+    <p class="muted"><%= [o.email, o.phone].filter(Boolean).join(' · ') || 'No contact details' %></p>
+  </div>
+  <div class="page-actions">
+    <% if (sees.accounting) { %><a class="btn btn-ghost btn-small" href="/app/accounting/owner-statement?owner_id=<%= o.id %>">Owner report</a><% } %>
+    <a class="btn btn-ghost btn-small" href="/app/owners/<%= o.id %>?tab=details"><%= canEdit ? 'Edit details' : 'All details' %></a>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<div class="stat-grid">
+  <%- include('../partials/stat', { icon: 'building', label: 'Properties', value: String(ent.rows.length), sub: `${t.units} unit${t.units === 1 ? '' : 's'}` }) %>
+  <%- include('../partials/stat', { icon: 'door', label: 'Occupancy', value: occ === null ? '—' : occ + '%', pct: occ, sub: `${t.occupied} of ${t.units} leased` }) %>
+  <%- include('../partials/stat', { icon: 'dollar', label: 'Monthly rent, its share', value: usd0(t.rent_share_cents), sub: t.rent_share_cents !== t.rent_cents ? `of ${usd0(t.rent_cents)} at its properties` : 'Owns all of each property' }) %>
+  <% if (t.noi_share_cents !== null) { %><%- include('../partials/stat', { icon: 'receipt', label: 'Net operating income, its share', value: usd0(t.noi_share_cents), sub: 'This year so far', tone: t.noi_share_cents < 0 ? 'bad' : '' }) %><% } %>
+</div>
+
+  <section class="panel mb">
+    <div class="app-head"><h2>Properties owned</h2></div>
+    <% if (ent.rows.length) { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Property</th><th class="num">Share</th><th class="num">Units</th><th class="num">Leased</th><th class="num">Rent / mo</th><% if (t.noi_share_cents !== null) { %><th class="num">NOI this year</th><% } %></tr></thead><tbody>
+    <% ent.rows.forEach(r => { %><tr>
+      <td data-label="Property"><a href="/app/properties/<%= r.id %>"><strong><%= r.name %></strong></a> <span class="muted small"><%= [r.city, r.state].filter(Boolean).join(', ') %></span></td>
+      <td data-label="Share" class="num"><%= r.ownership_pct %>%</td>
+      <td data-label="Units" class="num"><%= r.units %></td>
+      <td data-label="Leased" class="num"><%= r.occupied %></td>
+      <td data-label="Rent / mo" class="num"><%= usd0(r.rent_cents) %></td>
+      <% if (t.noi_share_cents !== null) { %><td data-label="NOI this year" class="num<%= r.noi_ytd_cents < 0 ? ' neg' : '' %>"><%= usd0(r.noi_ytd_cents) %></td><% } %>
+    </tr><% }) %></tbody></table></div>
+    <% } else { %><p class="muted">Owns no properties yet. Add it as an owner on a property's details page.</p><% } %>
+  </section>
+
+<div class="hub-grid mt">
+  <section class="panel">
+    <div class="app-head"><h2><%= ent.isEntity ? 'Legal entity' : 'Owner' %></h2><a class="small" href="/app/owners/<%= o.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
+    <dl class="money-list">
+      <dt>Type</dt><dd><%= kind %></dd>
+      <% if (ent.isEntity) { %>
+        <dt>State of formation</dt><dd><%= o.formation_state || '—' %></dd>
+        <dt>Formed</dt><dd><%= fmtDate(o.formed_on) %></dd>
+        <dt>Registered agent</dt><dd><%= o.registered_agent || '—' %></dd>
+      <% } %>
+      <dt>Currency</dt><dd><%= o.currency || 'USD' %></dd>
+      <% if (o.tax_id_last4) { %><dt>Tax ID</dt><dd>•••<%= o.tax_id_last4 %></dd><% } %>
+      <dt>Owned by</dt><dd><% if (ent.parent) { %><a href="/app/owners/<%= ent.parent.id %>"><%= ent.parent.name %></a><% } else { %>—<% } %></dd>
+      <% if (ent.children.length) { %><dt>Owns entities</dt><dd><% ent.children.forEach((c, i) => { %><%= i ? ', ' : '' %><a href="/app/owners/<%= c.id %>"><%= c.name %></a><% }) %></dd><% } %>
+    </dl>
+    <% if (o.entity_notes) { %><p class="small entity-notes"><%= o.entity_notes %></p><% } %>
+
+  </section>
+  <% if (ent.isEntity || sees.tax) { %><section class="panel">
+    <% if (ent.isEntity) { %>
+    <h2>Annual report</h2>
+    <% if (ent.report) { const n = ent.report.days; %>
+      <p><span class="pill tone-<%= n < 0 ? 'bad' : n <= 30 ? 'warn' : 'good' %>"><%= n < 0 ? 'overdue by ' + (-n) + ' day' + (n === -1 ? '' : 's') : n === 0 ? 'due today' : 'due in ' + n + ' day' + (n === 1 ? '' : 's') %></span> <%= fmtDate(ent.report.due) %></p>
+      <% if (canFile) { %><form class="confirm" method="post" action="/app/owners/<%= o.id %>/report-filed" data-confirm="Mark this year's annual report filed? The next one is set a year later."><button class="btn btn-small btn-ghost">Mark filed</button></form><% } %>
+      <p class="muted small">Admins get a reminder 30 and 7 days before, and when it is late.</p>
+    <% } else { %><p class="muted small">No date set. Most states require a yearly report or fee to keep the entity in good standing; enter the date in details (when it is due depends on the state, so check it with your accountant or attorney).</p><% } %>
+    <% } %>
+
+    <% if (sees.tax) { %>
+    <h3 class="unit-h">1099 payer</h3>
+    <% if (ent.payer) { %><p><a href="/app/accounting/1099/payers"><%= ent.payer.name %></a> <span class="muted small">EIN ending <%= ent.payer.tin_last4 %></span></p><% } else { %><p class="muted small">Not linked. Link the payer this entity files 1099s under.</p><% } %>
+    <% if (canEdit && payers.length) { %>
+    <form class="form screen-req" method="post" action="/app/owners/<%= o.id %>/tax-payer">
+      <label>Payer <select name="tax_payer_id"><option value="">Not linked</option><% payers.forEach(p => { %><option value="<%= p.id %>" <%= o.tax_payer_id === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select></label>
+      <button class="btn btn-small btn-ghost">Save</button>
+    </form>
+    <% } else if (canEdit) { %><p class="muted small"><a href="/app/accounting/1099/payers">Add a payer</a> first.</p><% } %>
+    <% } %>
+  </section><% } %>
+</div>
+<%- include('_close') %>

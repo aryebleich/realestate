@@ -262,6 +262,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (!row) return next();
     if (req.def.name === 'properties' && req.query.tab !== 'details' && canSeeHub(req.ax, row.id)) return renderHub(req, res, row);
     if (req.def.name === 'units' && req.query.tab !== 'details' && canSeeHub(req.ax, row.property_id)) return renderUnit(req, res, row);
+    if (req.def.name === 'owners' && req.query.tab !== 'details') return renderEntity(req, res, row);
     renderDetail(req, res, row, {});
   });
 
@@ -303,6 +304,47 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     });
   }
 
+  // The owner / legal entity page (lib/entities). Money follows the role's sections.
+  const entitySees = (ax, row) => {
+    const own = ax.roles.has('owner') && row.user_id === ax.userId;
+    return {
+      financials: ax.isAdmin || own || ax.level('financials') !== 'none',
+      accounting: ax.isAdmin || own || ax.level('accounting') !== 'none',
+      tax: require('../lib/tax1099').canManage(ax),
+    };
+  };
+  function renderEntity(req, res, row) {
+    const E = require('../lib/entities');
+    const sees = entitySees(req.ax, row);
+    const ent = E.forEntity(row.id, sees);
+    const canEdit = req.def.canUpdate(req.ax, row);
+    const msg = (v) => (typeof v === 'string' ? v.slice(0, 300) : '');
+    res.render('app/entity', {
+      title: row.name, ent, sees, canEdit, row: R.present(req.ax, 'owners', row),
+      canFile: canEdit && (req.ax.isAdmin || req.ax.level('ownership') === 'edit'),
+      payers: sees.tax && canEdit ? require('../lib/tax1099').payers() : [],
+      saved: req.query.saved === '1', done: msg(req.query.done), error: msg(req.query.error),
+      usd0: (c) => (c === null || c === undefined ? '—' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
+    });
+  }
+  const entityDo = (fn) => (req, res, next) => {
+    const row = R.get(req.ax, 'owners', id(req.params.id));
+    if (!row || !R.getDef('owners').canUpdate(req.ax, row)) return next();
+    try { res.redirect(303, `/app/owners/${row.id}?done=${encodeURIComponent(fn(row, req))}`); } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      res.redirect(303, `/app/owners/${row.id}?error=${encodeURIComponent(e.message)}`);
+    }
+  };
+  r.post('/owners/:id/report-filed', entityDo((row, req) => {
+    if (!(req.ax.isAdmin || req.ax.level('ownership') === 'edit')) throw Object.assign(new Error('Only staff who edit ownership records can do this.'), { status: 403 });
+    return `Annual report marked filed. The next one is due ${require('../lib/entities').markReportFiled(row.id)}.`;
+  }));
+  r.post('/owners/:id/tax-payer', entityDo((row, req) => {
+    if (!require('../lib/tax1099').canManage(req.ax)) throw Object.assign(new Error('Only staff who handle 1099s can link a payer.'), { status: 403 });
+    require('../lib/entities').setTaxPayer(row.id, req.body.tax_payer_id ? id(req.body.tax_payer_id) : null);
+    return req.body.tax_payer_id ? 'Linked to the 1099 payer.' : '1099 payer unlinked.';
+  }));
+
   // The unit page (lib/unit-hub). Sections follow the person's staff role.
   function renderUnit(req, res, row) {
     const pid = row.property_id;
@@ -343,7 +385,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       canDelete: def.canDelete(req.ax, row),
       children,
       saved: req.query.saved === '1',
-      hubLink: (def.name === 'properties' && canSeeHub(req.ax, row.id)) || (def.name === 'units' && canSeeHub(req.ax, row.property_id)),
+      hubLink: (def.name === 'properties' && canSeeHub(req.ax, row.id)) || (def.name === 'units' && canSeeHub(req.ax, row.property_id)) || def.name === 'owners',
       propertyTabs: def.name === 'properties' && canSeeHub(req.ax, row.id) ? require('../lib/property-hub').TABS.filter(([, , sec]) => !sec
         || req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none') : null,
       audit: R.auditTrail(req.ax, def.name, row.id),
@@ -368,7 +410,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (cfIn) input.custom_fields = cfIn;
     try {
       R.update(req.ax, req.def.name, row.id, input, { source: 'form' });
-      res.redirect(303, `/app/${req.def.name}/${row.id}?${['properties', 'units'].includes(req.def.name) ? 'tab=details&' : ''}saved=1`);
+      res.redirect(303, `/app/${req.def.name}/${row.id}?${['properties', 'units', 'owners'].includes(req.def.name) ? 'tab=details&' : ''}saved=1`);
     } catch (err) {
       if (err instanceof R.ValidationError || err.status === 403) {
         return renderDetail(req, res, row, { errors: err.errors || [err.message], values: req.body, status: err.status || 400 });
