@@ -278,6 +278,41 @@ jobs:
           [[ "$ADMIN_HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::admin_email_sha256 must be 64 lower-case hex characters"; exit 1; }
           ssh oracle "cd realestate && DATA_DIR=\$HOME/realestate-data node --disable-warning=ExperimentalWarning scripts/make-admin.js '$ADMIN_HASH'"
 
+      - name: Keep the server at its free share (1 OCPU / 6 GB)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          TARGET_OCPUS: "1"
+          TARGET_MEMORY_GB: "6"
+        run: |
+          # The Oracle account also runs another website; all Ampere servers together
+          # must stay within the free 4 OCPU / 24 GB. This server's share: 1 / 6.
+          meta=$(ssh oracle 'curl -fsS -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance/') || { echo "::warning::Could not read the server's size."; exit 0; }
+          export INSTANCE_ID=$(jq -r .id <<<"$meta") OCI_REGION=$(jq -r .canonicalRegionName <<<"$meta")
+          echo "::add-mask::$INSTANCE_ID"
+          export CURRENT_SHAPE=$(jq -r .shape <<<"$meta") CURRENT_OCPUS=$(jq -r '.shapeConfig.ocpus // 0' <<<"$meta") CURRENT_MEMORY_GB=$(jq -r '.shapeConfig.memoryInGBs // 0' <<<"$meta")
+          echo "Server: $CURRENT_SHAPE, $CURRENT_OCPUS OCPU, $CURRENT_MEMORY_GB GB"
+          if [ "$CURRENT_SHAPE" = "VM.Standard.A1.Flex" ] && { [ "${CURRENT_OCPUS%.*}" -gt "$TARGET_OCPUS" ] || [ "${CURRENT_MEMORY_GB%.*}" -gt "$TARGET_MEMORY_GB" ]; }; then
+            if [ -z "$OCI_USER_OCID" ] || [ -z "$OCI_TENANCY_OCID" ] || [ -z "$OCI_FINGERPRINT" ] || [ -z "$OCI_PRIVATE_KEY" ]; then
+              echo "::warning::The server is larger than its free share ($TARGET_OCPUS OCPU / $TARGET_MEMORY_GB GB). Resize it in the Oracle console (Compute > Instances > this server > Edit > Edit shape), or add the OCI_* secrets (DEPLOY.md) and the next deploy does it."
+              exit 0
+            fi
+            pip install --quiet --disable-pip-version-check oci
+            set +e; python3 deploy/oci-resize.py; rc=$?; set -e
+            [ "$rc" = 10 ] || exit $rc
+            echo "Waiting for the server to come back"
+            sleep 60
+            for i in $(seq 1 60); do
+              if curl -fsS --max-time 10 -o /dev/null "http://$ORACLE_HOST/healthz"; then echo "Back up after the resize"; exit 0; fi
+              sleep 10
+            done
+            echo "::error::The server did not come back within about 11 minutes of the resize. Check it in the Oracle console."
+            exit 1
+          fi
+
       - name: Test the live site
         if: steps.check.outputs.ready == 'true'
         run: |
