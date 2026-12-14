@@ -6,7 +6,9 @@
    const one = typeof plainNav !== 'undefined' ? plainNav.one(def.name, def.singular.toLowerCase()) : def.singular.toLowerCase();
    const many = typeof plainNav !== 'undefined' ? plainNav.many(def.name, def.label.toLowerCase()) : def.label.toLowerCase();
    const enumF = def.fields.filter(f => f.type === 'enum').slice(0, 1);
-   const filtered = Boolean(query.q) || def.fields.some(f => ['enum', 'ref'].includes(f.type) && query[f.name]); %>
+   const cfList = typeof cfCols !== 'undefined' ? cfCols : [];
+   const cfFil = typeof cfFilters !== 'undefined' ? cfFilters : [];
+   const filtered = Boolean(query.q) || def.fields.some(f => ['enum', 'ref'].includes(f.type) && query[f.name]) || Object.keys(query).some(k => k.startsWith('cf_') && query[k]); %>
 <header class="page-header">
   <div>
     <% if (grp) { %><p class="page-kicker"><%= grp %></p><% } %>
@@ -14,7 +16,10 @@
     <% if (plainHint) { %><p class="muted"><%= plainHint %></p><% } %>
     <p class="muted small"><%= total.toLocaleString('en-US') %> <%= total === 1 ? one : many %><%= filtered ? ' match your filters' : '' %></p>
   </div>
-  <% if (canCreate) { %><div class="page-actions"><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= one %></a></div><% } %>
+  <div class="page-actions">
+    <% if (typeof exportHref !== 'undefined' && total) { %><a class="btn btn-ghost btn-small" href="<%= exportHref %>" download>Export CSV</a><% } %>
+    <% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= one %></a><% } %>
+  </div>
 </header>
 <form class="toolbar" method="get" role="search">
   <label class="search-field"><%- include('../partials/icon', { name: 'search' }) %><input name="q" placeholder="Search <%= many %>" value="<%= query.q || '' %>" aria-label="Search <%= many %>"></label>
@@ -24,9 +29,17 @@
       <% f.values.forEach(v => { %><option value="<%= v %>" <%= query[f.name] === v ? 'selected' : '' %>><%= v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, ' ') %></option><% }) %>
     </select>
   <% }) %>
+  <% cfFil.forEach(d => { const v = query['cf_' + d.key] || ''; %>
+    <select name="cf_<%= d.key %>" aria-label="<%= d.label %>" class="autosubmit">
+      <option value=""><%= d.type === 'checkbox' ? d.label + ': any' : 'Any ' + d.label.toLowerCase() %></option>
+      <% if (d.type === 'checkbox') { %><option value="1" <%= v === '1' ? 'selected' : '' %>><%= d.label %>: yes</option><option value="0" <%= v === '0' ? 'selected' : '' %>><%= d.label %>: no</option>
+      <% } else { d.options.forEach(o => { %><option value="<%= o %>" <%= v === o ? 'selected' : '' %>><%= o %></option><% }) } %>
+    </select>
+  <% }) %>
   <button class="btn btn-ghost btn-small" type="submit">Search</button>
   <% if (filtered) { %><a class="small" href="/app/<%= def.name %>">Clear</a><% } %>
 </form>
+<% if (typeof filterError !== 'undefined' && filterError) { %><div class="alert alert-error" role="alert"><%= filterError %></div><% } %>
 <% const cols = def.list.map(n => def.fields.find(f => f.name === n) || { name: n, type: 'string', label: n.replace(/_/g, ' ') }); %>
 <% if (data.length && typeof propCards !== 'undefined' && propCards) { %>
 <div class="prop-grid">
@@ -47,12 +60,15 @@
 <% } else if (data.length) { %>
 <div class="table-wrap table-card">
   <table class="table responsive">
-    <thead><tr><% cols.forEach(c => { %><th scope="col" class="<%= c.type === 'money' ? 'num' : '' %>"><%= c.label %></th><% }) %></tr></thead>
+    <thead><tr><% cols.forEach(c => { %><th scope="col" class="<%= c.type === 'money' ? 'num' : '' %>"><%= c.label %></th><% }) %><% cfList.forEach(d => { %><th scope="col" class="<%= ['money', 'number'].includes(d.type) ? 'num' : '' %>"><%= d.label %></th><% }) %></tr></thead>
     <tbody>
     <% data.forEach(row => { %>
       <tr>
         <% cols.forEach((c, i) => { %>
           <td data-label="<%= c.label %>" class="<%= c.type === 'money' ? 'num' : '' %>"><% if (i === 0) { %><a class="row-link" href="/app/<%= def.name %>/<%= row.id %>"><%- cell(c, row[c.name], row) %></a><% } else { %><%- cell(c, row[c.name], row) %><% } %></td>
+        <% }) %>
+        <% cfList.forEach(d => { const t = cfText(d, cfVals.get(row.id)?.get(d.id) ?? null); %>
+          <td data-label="<%= d.label %>" class="<%= ['money', 'number'].includes(d.type) ? 'num' : '' %>"><%= t || '—' %></td>
         <% }) %>
       </tr>
     <% }) %>

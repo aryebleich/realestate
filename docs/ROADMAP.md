@@ -102,7 +102,7 @@ The owner asked us to make these calls. Each can be revisited.
 | AI assistants (leasing, maintenance, accounting) | 🟡 | Ticket triage, invoice reading, lease abstraction, report questions, leasing chat (needs the AI key); 24/7 agent mode queued |
 | Workflow automation | ✅ | Rules, approvals, tasks, webhooks |
 | App marketplace integrations | 🟡 | REST API, webhooks, AI connector (MCP); named app connectors queued |
-| Custom fields | 🟡 | Properties, units, leases, residents and vendors: 10 field types, required, private, help text, order, archive; on forms, record pages and the API. Columns, filters, search and export queued |
+| Custom fields | ✅ | Properties, units, leases, residents and vendors: 10 field types, required, private, help text, order, archive; on forms, record pages and the API; list columns, choice and yes/no filters, search (lists, global search, API) and CSV export |
 | Read-only and read-write APIs | ✅ | API tokens with read or write scope |
 
 ## Build queue
@@ -113,7 +113,7 @@ The scheduled runs take the first unfinished item:
 2. ✅ CAM / operating expense year-end reconciliation and percentage rent (sales reports, breakpoints)
 3. ✅ Certificates of insurance for tenants and vendors, with files and expiry alerts
 4. ✅ Navigation and top bar: 11 sections, favorites, global search, quick create, role switcher
-5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export follow in Phase 1)
+5. ✅ Custom fields on properties, units, leases, tenants and vendors (list columns, filters, search and export done in Phase 1)
 6. ✅ Work order photo and video attachments, tenant submission with media (cloud storage adapter and API endpoints later, with the other adapters)
 7. ✅ HOA and association violations: notices, fines, hearings, cure tracking
 8. ✅ Owner contributions and cash flow statement; customizable chart of accounts
@@ -129,7 +129,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
-| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies) |
+| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
@@ -212,7 +212,11 @@ In this order, one piece per run:
   - The overview's **Tax & insurance** box shows this year's bill, the assessed value and its change on last year, unpaid installments with **Mark paid**, and policies with **Renew** (the old policy expires, and a new one starts on its renewal date for another year, with an optional new premium). Installments and renewals show under Coming up.
   - Daily reminders cover installments the owner pays (30 and 7 days before, and when late), appeal deadlines (30 and 7 days before; needs tax adviser review), and renewals (60, 30 and 7 days before, and when lapsed).
   - All of this is part of owner's financials.
-- ⬜ Custom fields in list columns, filters, search and CSV export.
+- ✅ **Custom fields in lists and export**:
+  - Each extra field can be shown as a list column ("Show as a column in the list" in Settings → Extra fields).
+  - Choice-list and yes/no fields become filters above the list (up to three). Any field can be filtered by address with `?cf_<key>=`, in the workspace and the API.
+  - List search, global search and API `q` also look in the text of extra fields.
+  - Every workspace list has **Export CSV** with the same filters and search (up to 5,000 rows): the record's fields, a readable name next to each linked record's ID, and the extra fields. Private and owner's-financial fields that the person cannot see are left out of the columns, filters, search and file.
 - ⬜ Import properties and units from a spreadsheet (CSV with a preview, all or nothing).
 
 Behaviour changes in Phase 1:
@@ -221,3 +225,4 @@ Behaviour changes in Phase 1:
 - Opening an owner (`/app/owners/:id`) now shows the owner or entity page to admins and people with ownership access; the edit form moved to `?tab=details` (saving returns there). Owners have a new **Legal entity** section in the form, and a new nightly job (`entity_reports`) reminds admins about annual reports.
 - Property mortgage fields now follow the property's loans. With two or more active loans they show a summary and can only be changed under **Loans** (a change there is refused with a message). A new nightly job (`loan_maturity`) sends loan reminders. Records can now run a step after deletion (used to keep the summary right when a loan is deleted).
 - Property tax and insurance fields now follow the property's tax years and insurance policies. With two or more records, they show a summary and can only be changed there. With records present, Coming up lists each installment and renewal (for people who see owner's financials) instead of the single dates. Property facts links to the policies when there is more than one. A new nightly job (`tax_insurance`) sends the reminders. The property overview now shows done and error messages.
+- Searching a list (and the global search and API `q`) now also matches the text of extra fields the person may see, so a search can return more records than before. A bad filter value on a list now shows a message instead of an error page. Lists gained an **Export CSV** button.

@@ -208,16 +208,39 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     return req.def ? next() : next('route');
   });
 
-  r.get('/:resource', (req, res) => {
-    const result = R.list(req.ax, req.def.name, req.query);
+  r.get('/:resource', (req, res, next) => {
+    let result; let filterError = '';
+    try { result = R.list(req.ax, req.def.name, req.query); } catch (e) {
+      if (!(e instanceof R.ValidationError)) return next(e);
+      result = { data: [], page: 1, pages: 1, per_page: 25, total: 0 };
+      filterError = e.errors.join(' ');
+    }
     // Landlords see their properties as cards with occupancy, rent and open repairs.
     let propCards = null;
     if (req.def.name === 'properties' && result.data.length && require('../lib/reports').canReport(req.ax)) {
       const mine = result.data.map((p) => p.id).filter((pid) => canSeeHub(req.ax, pid));
       if (mine.length === result.data.length) propCards = require('../lib/property-hub').cards(mine);
     }
+    // Custom fields: chosen columns and choice / yes-no filters (lib/custom-fields).
+    const showPrivate = CF.supports(req.def.name) && R.seesPrivate(req.ax, req.def);
+    const cfCols = CF.supports(req.def.name) ? CF.listColumns(req.def.name, showPrivate) : [];
+    const cfVals = CF.valuesForMany(req.def.name, result.data.map((x) => x.id), cfCols);
+    const cfFilters = CF.supports(req.def.name) ? CF.filterable(req.def.name, showPrivate).slice(0, 3) : [];
     res.render('app/list', { title: req.def.label, def: req.def, ...result, propCards, canCreate: canCreateSomething(req.ax, req.def.name),
+      cfCols, cfVals, cfFilters, cfText: CF.display, filterError, exportHref: `/app/${req.def.name}/export.csv${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`,
       usd0: (c) => money.format(Math.round((c || 0) / 100)).replace(/\.00$/, '') });
+  });
+
+  // The list as a spreadsheet: same filters and search, only what the person may see.
+  r.get('/:resource/export.csv', (req, res, next) => {
+    let out;
+    try { out = require('../lib/list-export').exportCsv(req.ax, req.def.name, req.query); } catch (e) {
+      if (e instanceof R.ValidationError) return res.status(400).type('text/plain').send(e.errors.join(' '));
+      return next(e);
+    }
+    res.type('text/csv').set('Content-Disposition', `attachment; filename="${req.def.name}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    if (out.truncated) res.set('X-Export-Truncated', `${out.count} of ${out.total}`);
+    res.send(out.csv);
   });
 
   r.get('/:resource/new', (req, res) => {

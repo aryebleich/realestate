@@ -22,7 +22,7 @@
       <li class="<%= d.archived ? 'cf-archived' : '' %>">
         <div class="cf-row">
           <div class="cf-name"><strong><%= d.label %></strong>
-            <span class="muted small"><%= CF.TYPES[d.type] %> · <code><%= d.key %></code><%= d.required ? ' · required' : '' %><%= d.is_private ? ' · private' : '' %><%= d.archived ? ' · archived' : '' %> · <%= d.used %> <%= d.used === 1 ? 'record' : 'records' %></span>
+            <span class="muted small"><%= CF.TYPES[d.type] %> · <code><%= d.key %></code><%= d.required ? ' · required' : '' %><%= d.is_private ? ' · private' : '' %><%= d.in_list ? ' · list column' : '' %><%= d.archived ? ' · archived' : '' %> · <%= d.used %> <%= d.used === 1 ? 'record' : 'records' %></span>
             <% if (d.type === 'select') { %><span class="muted small">Choices: <%= d.options.join(', ') %></span><% } %>
           </div>
           <div class="cf-actions">
@@ -38,6 +38,7 @@
             <label>Help text<input name="help" value="<%= d.help %>" maxlength="200"></label>
             <label class="check"><input type="checkbox" name="required" value="1"<%= d.required ? ' checked' : '' %>> Required</label>
             <label class="check"><input type="checkbox" name="is_private" value="1"<%= d.is_private ? ' checked' : '' %>> Private (hidden from people who cannot see this record's private details)</label>
+            <label class="check"><input type="checkbox" name="in_list" value="1"<%= d.in_list ? ' checked' : '' %>> Show as a column in the list</label>
             <p class="muted small">The type and key stay the same so saved values keep working.</p>
             <button class="btn btn-small">Save</button>
           </form>
@@ -59,6 +60,7 @@
       <label>Help text<input name="help" maxlength="200" placeholder="Shown under the field"></label>
       <label class="check"><input type="checkbox" name="required" value="1"> Required on new records</label>
       <label class="check"><input type="checkbox" name="is_private" value="1"> Private</label>
+      <label class="check"><input type="checkbox" name="in_list" value="1"> Show as a column in the list</label>
       <button class="btn btn-small">Add field to <%= label(resource).toLowerCase() %></button>
     </form>
   </section>

@@ -139,7 +139,12 @@ Admins (and staff with Settings: edit) add their own fields under **Settings →
 - **Types:** short text, long text, number, money, date, choice list, yes/no, link, email, phone. Up to 50 per record type.
 - **Options:** required on new records, private (only admins, owners and staff whose role covers that section), help text, order (up and down), archive and restore. Archiving hides a field but keeps its values. A field's key and type are fixed once created.
 - **Where they show:** a "More details" group on the record's form and page, and `custom_fields` in the API (`{ "parking_spaces": 12 }`). Values are checked together with the record, so a bad value saves nothing. Money is stored in cents.
+- **In lists:** tick "Show as a column in the list" to add the field as a column. Choice lists and yes/no fields also become filters above the list, and any field can be filtered with `?cf_<key>=value` (in the workspace and `GET /api/v1/<type>`). Search also looks in the text of extra fields.
 - Every change is in the audit log.
+
+## Export to CSV
+
+Every workspace list has an **Export CSV** button. The file uses the same filters and search as the page (up to 5,000 rows). It holds the record's fields, a readable name next to each linked record's ID (for example the property's name), and the extra fields. Money is in dollars. It contains only what the person may see: private and owner's-financial fields hidden from them are left out, and so are their private extra fields.
 
 ## Work order photos and videos
 
