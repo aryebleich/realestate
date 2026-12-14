@@ -1,0 +1,33 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/leasing">Leasing</a></p>
+<div class="app-head"><h1>Screening agencies</h1></div>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<section class="panel">
+  <p class="muted small">The companies that run tenant screening reports for you (for example TransUnion SmartMove, or a local agency). When you deny an application or add conditions because of a report, the notice to the applicant must name the agency with its address and phone. Applicants give their Social Security number only to the agency; this app never asks for it.</p>
+  <% if (list.length) { %>
+  <ul class="plain-list agency-list"><% list.forEach(g => { %><li class="<%= g.active ? '' : 'muted' %>">
+    <strong><%= g.name %></strong><% if (g.is_default) { %> <span class="pill">default</span><% } %><% if (!g.active) { %> <span class="pill pill-pending">retired</span><% } %>
+    <span class="small"><%= g.address.replace(/\s*\n\s*/g, ', ') %> · <%= g.phone %></span>
+    <span class="small muted"><%= g.invite_url ? 'Applicant link set' : 'No applicant link: the agency emails the applicant' %></span>
+    <% if (canManage) { %><span class="agency-actions"><a class="small" href="/app/leasing/agencies?edit=<%= g.id %>#agency-form">Edit</a>
+      <form class="inline-form" method="post" action="/app/leasing/agencies/<%= g.id %>/active"><input type="hidden" name="active" value="<%= g.active ? '0' : '1' %>"><button class="link small"><%= g.active ? 'Retire' : 'Bring back' %></button></form></span><% } %>
+  </li><% }) %></ul>
+  <% } else { %><p class="muted">No agencies yet.</p><% } %>
+</section>
+<% if (canManage) { %>
+<section class="panel mt" id="agency-form">
+  <h2><%= edit ? `Edit ${edit.name}` : 'Add an agency' %></h2>
+  <form class="form form-grid" method="post" action="/app/leasing/agencies">
+    <% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+    <label>Name<input name="name" maxlength="120" required value="<%= edit ? edit.name : '' %>"></label>
+    <label>Phone<input name="phone" maxlength="40" required value="<%= edit ? edit.phone : '' %>"></label>
+    <label class="full">Mailing address <span class="muted small">(as it should appear in notices, one line each)</span><textarea name="address" rows="3" maxlength="300" required><%= edit ? edit.address : '' %></textarea></label>
+    <label>Website <span class="muted small">(optional)</span><input name="website" maxlength="500" placeholder="https://" value="<%= edit ? edit.website : '' %>"></label>
+    <label>Applicant link <span class="muted small">(optional: the page your account gives applicants)</span><input name="invite_url" maxlength="500" placeholder="https://" value="<%= edit ? edit.invite_url : '' %>"></label>
+    <label class="check full"><input type="checkbox" name="is_default" value="1" <%= edit && edit.is_default ? 'checked' : '' %>> Use by default</label>
+    <div class="form-actions"><button class="btn btn-small"><%= edit ? 'Save' : 'Add agency' %></button><% if (edit) { %> <a class="btn btn-small btn-ghost" href="/app/leasing/agencies">Cancel</a><% } %></div>
+  </form>
+</section>
+<% } else { %><p class="muted small mt">Admins and leasing staff who work on every property can change this list.</p><% } %>
+<%- include('../app/_close') %>

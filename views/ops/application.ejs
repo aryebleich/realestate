@@ -1,6 +1,7 @@
 <%- include('../app/_open') %>
 <p class="crumbs"><a href="/app/leasing">Leasing</a> · <%= property.name %></p>
 <div class="app-head"><h1><%= a.first_name %> <%= a.last_name %></h1><span class="pill pill-pending"><%= a.status %></span></div>
+<% if (sent) { %><div class="alert alert-success" role="status"><%= sent %></div><% } %>
 <div class="detail-grid">
   <section class="panel">
     <h2>Application</h2>
@@ -23,16 +24,31 @@
     <ul class="plain-list"><% evaluation.checks.forEach(c => { %><li><span class="pill <%= c.result === 'pass' ? '' : c.result === 'fail' ? 'pill-danger' : 'pill-pending' %>"><%= c.result === 'pass' ? '✓ meets' : c.result === 'fail' ? '✗ does not meet' : '? needs info' %></span> <%= c.criterion %> <span class="muted small"><%= c.detail %></span></li><% }) %></ul>
     <% if (!evaluation.checks.length) { %><p class="muted">No criteria set. <a href="/app/leasing/policy/<%= a.property_id %>">Set criteria</a>.</p><% } %>
     <% if (canManage && ['submitted', 'screening', 'review'].includes(a.status)) { %>
+    <h3 class="screen-h">Screening report</h3>
+    <% if (a.screening_requested_at) { %><p class="small">Requested <%= a.screening_requested_at.slice(0, 10) %><%= agency ? ` through ${agency.name}` : '' %><%= a.screening_status === 'requested' ? ': waiting for the report.' : '.' %></p><% } %>
+    <% if (agencies.length) { %>
+    <form class="form screen-req" method="post" action="/app/leasing/applications/<%= a.id %>/request-screening">
+      <label>Agency <select name="agency_id"><% agencies.forEach(g => { %><option value="<%= g.id %>" <%= (agency ? agency.id === g.id : g.is_default) ? 'selected' : '' %>><%= g.name %></option><% }) %></select></label>
+      <button class="btn btn-small btn-ghost"><%= a.screening_requested_at ? 'Send the request again' : 'Ask the applicant to complete screening' %></button>
+    </form>
+    <p class="muted small">The applicant gets an email with the agency's link and gives their Social Security number only to the agency.</p>
+    <% } else { %><p class="muted small">Add the screening company you use under <a href="/app/leasing/agencies">Screening agencies</a> to request reports from here. Denial notices name it.</p><% } %>
     <h3>Screening results</h3>
     <form class="form" method="post" action="/app/leasing/applications/<%= a.id %>/screening">
       <label>Credit score <input name="credit_score" inputmode="numeric" value="<%= screening.credit_score ?? '' %>"></label>
       <label>Eviction judgments in the lookback period <input name="evictions_in_lookback" inputmode="numeric" value="<%= screening.evictions_in_lookback ?? '' %>"></label>
       <label class="check"><input type="checkbox" name="income_verified" value="1" <%= screening.income_verified ? 'checked' : '' %>> Income verified (pay stubs, offer letter or bank statements)</label>
       <label class="check"><input type="checkbox" name="identity_verified" value="1" <%= screening.identity_verified ? 'checked' : '' %>> Identity verified</label>
+      <% if (agencies.length || agency) { %><label>Report from <select name="agency_id"><option value="">Not from an agency</option><% (agency && !agencies.some(g => g.id === agency.id) ? [agency, ...agencies] : agencies).forEach(g => { %><option value="<%= g.id %>" <%= agency && agency.id === g.id ? 'selected' : '' %>><%= g.name %></option><% }) %></select></label><% } %>
       <label>Screening report reference <input name="report_reference" value="<%= screening.report_reference || '' %>" maxlength="120"></label>
+      <details class="screen-score"<%= (screening.score_factors || []).length ? ' open' : '' %>><summary>Credit score details for the notice</summary>
+        <label>Score range <input name="score_range" maxlength="40" value="<%= screening.score_range || '' %>" placeholder="300 to 850"></label>
+        <label>Score date <input type="date" name="score_date" value="<%= screening.score_date || '' %>"></label>
+        <label>Key factors, one per line (up to 4, as the report lists them) <textarea name="score_factors" rows="4" maxlength="700"><%= (screening.score_factors || []).join('\n') %></textarea></label>
+      </details>
       <button class="btn btn-small">Save results</button>
     </form>
-    <p class="muted small">Get reports from a consumer reporting agency with the applicant's consent (FCRA). No provider is connected yet, so enter results here.</p>
+    <p class="muted small">Enter the results from the agency's report. If a credit score was used in a denial, the notice must give the score, its range, the date and the key factors.</p>
     <% } %>
   </section>
 </div>
@@ -45,6 +61,10 @@
     <div class="quick"><button class="btn" name="decision" value="approved">Approve</button><button class="btn btn-ghost danger" name="decision" value="denied">Deny</button></div>
   </form>
   <p class="muted small">Denials and conditional approvals send an adverse action notice with the applicant's FCRA rights.</p>
+  <details class="mt-s"><summary>See the notice a denial sends</summary>
+    <div class="alert alert-warn small" role="note"><strong>Needs attorney review.</strong> Check this notice with a lawyer before you use it: some states and cities add their own requirements (for example a copy of the report, or a chance to respond first).</div>
+    <pre class="notice-preview"><%= noticePreview %></pre>
+  </details>
 </section>
 <% } %>
 <% if (canManage && a.status === 'approved') { %>

@@ -14,6 +14,7 @@
     <h2>Online applications</h2>
     <p class="muted small">Share each property's application link. Set the written screening criteria first; the same criteria apply to every applicant.</p>
     <ul class="people"><% props.forEach(p => { %><li><strong><%= p.name %></strong> <code class="small"><%= publicBaseUrl %>/apply/<%= p.id %></code> <a class="small" href="/app/leasing/policy/<%= p.id %>">Criteria</a></li><% }) %></ul>
+    <p class="small"><a href="/app/leasing/agencies">Screening agencies</a> <span class="muted">· the companies that run screening reports</span></p>
     <h3>Tours</h3>
     <% if (tours.length) { %><ul><% tours.forEach(t => { %><li><%= t.tour_at %> · <a href="/app/prospects/<%= t.id %>"><%= t.first_name %> <%= t.last_name %></a> · <%= t.property_name %></li><% }) %></ul><% } else { %><p class="muted small">No upcoming tours. Set a tour time on a guest card.</p><% } %>
   </section>

@@ -194,6 +194,15 @@ Anyone signed in can turn on texts on their **Notifications** page (`/app/notifi
 
 Without Twilio keys people can still opt in; texts wait and nothing is sent.
 
+## Tenant screening
+
+Screening runs through a consumer reporting agency (for example TransUnion SmartMove). This app never asks for or stores Social Security numbers.
+
+- **Finding tenants → Applicants overview → Screening agencies** (`/app/leasing/agencies`) lists the agencies you use, with the address and phone that denial notices must give, and optionally the applicant link your account with them provides. Admins and leasing staff with access to every property can change it; agencies are retired, never deleted.
+- On an application, **Ask the applicant to complete screening** emails them the agency's link and moves the application to *screening*.
+- Enter the results from the report: credit score (with its range, date and up to four key factors), evictions, income and identity checks, the agency and the report reference. The criteria check updates.
+- Denials and conditional approvals send an adverse action notice that names the agency and, when a credit score was used, discloses it with its key factors. The page shows a preview. The notice wording **needs attorney review**; some states and cities add their own rules.
+
 ## Physical mail
 
 With a Lob key (`LOB_API_KEY`), staff can have letters printed and posted from the app instead of printing them themselves:

@@ -1019,3 +1019,16 @@ td.nowrap { white-space: nowrap; }
 .mail-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
 .mail-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; }
 .mail-form select { min-width: 0; max-width: 100%; padding: .2rem .4rem; font-size: .85rem; }
+/* Screening: request form, agency list, notice preview */
+.screen-req { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; }
+.screen-req label { display: grid; gap: .25rem; min-width: 0; }
+.screen-req select { max-width: 100%; }
+.screen-score { margin: .25rem 0 .5rem; }
+.screen-score summary { cursor: pointer; font-size: .9rem; }
+.screen-score[open] { display: grid; gap: .6rem; }
+.notice-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: .88rem; line-height: 1.5; padding: .9rem 1rem; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,.25)); background: var(--surface-2, transparent); max-width: 70ch; }
+.agency-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; padding: .45rem 0; }
+.agency-actions { display: inline-flex; gap: .6rem; align-items: baseline; }
+.screen-h { margin-top: 1.1rem; }
+.screen-req.form { display: flex; }
+.screen-req label { flex: 1 1 14rem; }

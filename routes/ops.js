@@ -632,6 +632,27 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     leasing.savePolicy(pid, req.body);
     res.redirect(303, `/app/leasing/policy/${pid}?saved=1`);
   }));
+  // Screening agencies (lib/screening): named in denial notices; applicants complete screening on the agency's site.
+  r.get('/leasing/agencies', staffOnly, (req, res) => {
+    const S = require('../lib/screening');
+    res.render('ops/screening-agencies', {
+      title: 'Screening agencies', list: S.agencies({ all: true }), canManage: S.canManage(req.ax), edit: S.getAgency(id(req.query.edit)),
+      done: msg(req.query.done), error: msg(req.query.error),
+    });
+  });
+  const agencyDo = (fn) => (req, res, next) => {
+    const S = require('../lib/screening');
+    if (!S.canManage(req.ax)) return next();
+    try { res.redirect(303, `/app/leasing/agencies?done=${encodeURIComponent(fn(S, req))}`); } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      res.redirect(303, `/app/leasing/agencies?error=${encodeURIComponent(e.message)}${req.body.id ? `&edit=${id(req.body.id)}` : ''}`);
+    }
+  };
+  r.post('/leasing/agencies', staffOnly, agencyDo((S, req) => `Saved ${S.saveAgency(req.body, req.body.id ? id(req.body.id) : null).name}.`));
+  r.post('/leasing/agencies/:aid/active', staffOnly, agencyDo((S, req) => {
+    const a = S.setActive(id(req.params.aid), req.body.active === '1');
+    return a.active ? `${a.name} is back on the list.` : `${a.name} retired. Applications that used it keep it.`;
+  }));
   r.get('/leasing/applications/:id', staffOnly, (req, res, next) => {
     const a = R.get(req.ax, 'applications', id(req.params.id));
     if (!a) return next();
@@ -640,8 +661,17 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       title: `Application #${a.id}`, a, unit, policy: leasing.policy(a.property_id), evaluation: a.evaluation_json ? JSON.parse(a.evaluation_json) : leasing.evaluate(a.id),
       screening: a.screening_json ? JSON.parse(a.screening_json) : {}, details: JSON.parse(a.details_json || '{}'), units: leasing.openUnits(a.property_id),
       property: db.prepare('SELECT * FROM properties WHERE id = ?').get(a.property_id), canManage: R.manages(req.ax, a.property_id),
+      agencies: require('../lib/screening').agencies(), agency: require('../lib/screening').agencyFor(a),
+      noticePreview: require('../lib/screening').adverseNotice(a, { decision: 'denied', reason: '[the reason you give]', siteName, propertyName: db.prepare('SELECT name FROM properties WHERE id = ?').get(a.property_id).name }),
+      sent: msg(req.query.sent),
     });
   });
+  r.post('/leasing/applications/:id/request-screening', staffOnly, wrap((req, res, next) => {
+    const a = R.get(req.ax, 'applications', id(req.params.id));
+    if (!a || !R.manages(req.ax, a.property_id)) return next();
+    const agency = require('../lib/screening').request(a.id, id(req.body.agency_id), req.ax, { siteName });
+    res.redirect(303, `/app/leasing/applications/${a.id}?sent=${encodeURIComponent(`Asked the applicant to complete screening with ${agency.name}.`)}`);
+  }));
   r.post('/leasing/applications/:id/:action(screening|decide|convert|unit|withdraw)', staffOnly, wrap((req, res, next) => {
     const a = R.get(req.ax, 'applications', id(req.params.id));
     if (!a || !R.manages(req.ax, a.property_id)) return next();
