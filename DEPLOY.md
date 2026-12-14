@@ -28,8 +28,9 @@ Total time: about 20 minutes.
 1. Menu ☰ → **Compute → Instances → Create instance**.
 2. **Name:** `realestate-web`
 3. **Image and shape → Change image:** *Canonical Ubuntu 24.04*.
-   **Change shape:** *Ampere → VM.Standard.A1.Flex*, 2 OCPU / 12 GB is plenty
-   (free up to 4 OCPU / 24 GB). If it says *Out of capacity*, choose
+   **Change shape:** *Ampere → VM.Standard.A1.Flex*, **1 OCPU / 6 GB** is enough
+   (the free allowance is 4 OCPU / 24 GB for *all* Ampere servers in the account
+   together, so this leaves room for other sites). If it says *Out of capacity*, choose
    *AMD → VM.Standard.E2.1.Micro* instead (also free).
 4. **Networking:** leave the defaults; make sure **Assign a public IPv4 address** is on.
 5. **Add SSH keys:** *Generate a key pair for me* → **Save private key**.
