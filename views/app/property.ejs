@@ -148,13 +148,36 @@ const sizeOf = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(
 </div>
 
 <div class="hub-grid mt">
+  <% if (hub.loans) { const L = hub.loans; %>
+  <section class="panel">
+    <div class="app-head"><h2>Loans</h2><a class="small" href="/app/loans?property_id=<%= row.id %>">All loans →</a></div>
+    <% if (!L.rows.length) { %>
+      <p class="muted small">No loans recorded. Add each mortgage or line of credit to track balances, payments and maturity dates.</p>
+    <% } else { %>
+    <dl class="money-list">
+      <dt>Owed on <%= L.active %> active loan<%= L.active === 1 ? '' : 's' %></dt><dd><%= usd0(L.balance_cents) %></dd>
+      <% if (L.payment_cents) { %><dt>Monthly payments</dt><dd><%= usd0(L.payment_cents) %><% if (L.escrow_cents) { %> + <%= usd0(L.escrow_cents) %> escrow<% } %></dd><% } %>
+      <% if (L.rate_pct !== null) { %><dt><%= L.active > 1 ? 'Average rate (by balance)' : 'Rate' %></dt><dd><%= L.rate_pct %>%</dd><% } %>
+      <% if (L.next_maturity) { %><dt>Next maturity</dt><dd><span class="pill tone-<%= L.next_maturity.days < 0 ? 'bad' : L.next_maturity.days <= 180 ? 'warn' : 'good' %>"><%= L.next_maturity.days < 0 ? 'matured' : L.next_maturity.days <= 180 ? `in ${L.next_maturity.days} days` : fmtDate(L.next_maturity.date) %></span></dd><% } %>
+    </dl>
+    <ul class="loan-list">
+      <% L.rows.forEach((l) => { %>
+      <li class="<%= l.status === 'active' ? '' : 'is-closed' %>"><div><a href="/app/loans/<%= l.id %>"><%= l.lender %></a>
+        <span class="muted small"><%= l.status === 'active' ? (l.lien_position === 1 ? 'First lien' : `Lien ${l.lien_position}`) : (l.status === 'paid_off' ? 'Paid off' : 'Refinanced') %><% if (l.rate_pct !== null) { %> · <%= l.rate_pct %>%<% } %><% if (l.maturity_on && l.status === 'active') { %> · matures <%= fmtDate(l.maturity_on) %><% } %></span></div>
+        <strong><%= l.status === 'active' && l.balance_cents !== null ? usd0(l.balance_cents) : '' %></strong></li>
+      <% }) %>
+    </ul>
+    <% } %>
+    <% if (may.financials) { %><p class="mt"><a class="btn btn-ghost btn-small" href="/app/loans/new?property_id=<%= row.id %>">+ Add loan</a></p><% } %>
+  </section>
+  <% } %>
   <section class="panel">
     <div class="app-head"><h2>Property facts</h2><a class="small" href="/app/properties/<%= row.id %>?tab=details"><%= canEdit ? 'Edit →' : 'All details →' %></a></div>
     <dl class="money-list">
       <% if (row.year_built) { %><dt>Year built</dt><dd><%= row.year_built %></dd><% } %>
       <% if (row.insurance_carrier !== undefined) { %>
         <dt>Insurance</dt><dd><%= row.insurance_carrier || '—' %><% if (row.insurance_renews_on) { %> · renews <%= fmtDate(row.insurance_renews_on) %><% } %></dd>
-        <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %></dd><% } %>
+        <% if (row.mortgage_lender !== undefined) { %><dt>Mortgage</dt><dd><% if (hub.loans && hub.loans.active > 1) { %><a href="/app/loans?property_id=<%= row.id %>"><%= hub.loans.active %> loans →</a><% } else { %><%= row.mortgage_lender || '—' %><% if (row.mortgage_rate_pct) { %> · <%= row.mortgage_rate_pct %>%<% } %><% } %></dd><% } %>
         <% if (row.hoa_name) { %><dt>HOA</dt><dd><%= row.hoa_name %></dd><% } %>
       <% } %>
       <dt>Water</dt><dd><%= payer(row.water_paid_by) %></dd>

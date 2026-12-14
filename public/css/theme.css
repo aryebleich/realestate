@@ -1050,3 +1050,10 @@ td.nowrap { white-space: nowrap; }
 .mbar-out { background: color-mix(in srgb, currentColor 35%, transparent); }
 @media (max-width: 720px) { .money-months .bar-col { display: none; } }
 .entity-notes { white-space: pre-wrap; margin-top: .5rem; }
+
+/* Loans on the property overview */
+.loan-list { list-style: none; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.loan-list li { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); }
+.loan-list li > div { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.loan-list li > strong { white-space: nowrap; }
+.loan-list li.is-closed a { opacity: .75; }

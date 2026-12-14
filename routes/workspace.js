@@ -281,9 +281,9 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   const canSeeHub = (ax, pid) => R.manages(ax, pid) || require('../lib/reports').propertyIdsFor(ax).includes(pid);
   function renderHub(req, res, row) {
     const PH = require('../lib/property-hub');
-    const hub = PH.forProperty(row);
-    const sees = Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents'].map((sec) => [sec,
+    const sees = Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'financials'].map((sec) => [sec,
       req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none']));
+    const hub = PH.forProperty(row, { financials: sees.financials });
     // Tabs keep their own address (?tab=units); a tab the person may not see falls back to the overview.
     const tabs = PH.TABS.filter(([, , sec]) => !sec || sees[sec]);
     const tab = tabs.some(([k]) => k === req.query.tab) ? req.query.tab : 'overview';
@@ -296,7 +296,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       sharedCosts: require('../lib/cam').hasSharedCostLeases(row.id),
       // What this person may see and do on the page, by section of their role.
       sees,
-      may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'properties'].map((sec) => [sec, R.manages(req.ax, row.id, sec)])),
+      may: Object.fromEntries(['accounting', 'maintenance', 'leasing', 'documents', 'properties', 'financials'].map((sec) => [sec, R.manages(req.ax, row.id, sec)])),
       canEdit: req.def.canUpdate(req.ax, row),
       saved: req.query.saved === '1',
       usd: (c) => (c === null || c === undefined ? '—' : money.format(c / 100)),

@@ -329,6 +329,14 @@ Opening an owner shows its page:
 
 A company cannot end up owning itself through its parents. Filing rules differ by state, so check them with an attorney (needs attorney review).
 
+## Loans
+
+A property can have any number of loans, such as a first mortgage, a second mortgage, a line of credit or a seller note. Each loan records its lender, loan number, type, lien position, original amount, current balance, rate, monthly payment, escrow, start date, maturity date and next rate reset. Find them under **Properties → Loans**, or in the **Loans** box on the property overview, which shows the total owed, the monthly payments, the rate averaged by balance and the next maturity.
+
+- The property's older mortgage fields stay in step with its loans. When the database was upgraded, any mortgage typed in before became the first loan.
+- Reminders go out 180, 90 and 30 days before a loan matures and once it has matured, and 60 and 14 days before a rate reset. They go to admins, the property's owners and staff whose role includes owner's financials.
+- Loans are part of owner's financials, so staff whose role leaves those out do not see them.
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).
