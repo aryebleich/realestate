@@ -50,6 +50,21 @@
     }
   }
 
+  // Copy buttons: <button data-copy="#input-id">. Falls back to selecting the text.
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      var input = document.querySelector(btn.dataset.copy);
+      if (!input) return;
+      input.select();
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, function () {});
+    });
+  });
+  document.querySelectorAll('input[data-select-all]').forEach(function (el) {
+    el.addEventListener('focus', function () { el.select(); });
+  });
+
   // Confirm before destructive admin actions
   document.querySelectorAll('form.confirm').forEach(function (form) {
     form.addEventListener('submit', function (e) {

@@ -120,7 +120,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅; now: Phase 2, calendar done; next: calendar feed and personal events)
+12. 🟡 Then the phases below, in order (Phase 1 ✅; now: Phase 2, calendar and subscription link done; next: personal events)
 
 ## Phases
 
@@ -130,7 +130,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
-| 2 | Dashboard and calendar | 🟡 (calendar) |
+| 2 | Dashboard and calendar | 🟡 (calendar, subscription link) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
@@ -246,10 +246,16 @@ In this order, one piece per run:
   - Filter by group (Leasing, Repairs & upkeep, Money, Owner's finances, HOA, To-dos) and by property. Each event opens its record, where the record's own access applies.
   - A list of the month's events with amounts sits under the grid. On phones the grid shows colored dots and the list carries the detail.
   - Today is marked using the device's date, and a page opened without a month moves to the device's month if the server's differs.
-- ⬜ **Calendar feed and personal events**: a private subscription link (iCal) for phone and desktop calendars, with a token that can be replaced; personal events and reminders.
+- ✅ **Calendar subscription link** (Calendar → "Add to your phone or computer"):
+  - A private iCalendar link for Apple Calendar, Google Calendar and Outlook, from 30 days back to 70 days ahead, as all-day events that link back to each record.
+  - One link per person. Only a hash is stored, so the link is shown once when it is made. "Make a new link" stops the old one; "Turn off" removes it. The page shows when a calendar app last checked it.
+  - Every check uses the person's current access, so a role change applies at once, and the link stops working for someone who no longer has a calendar (for example, removed from the team).
+  - Limited to 30 checks a minute per address.
+- ⬜ **Personal events and reminders**: a person's own dates on the calendar (and in the link), with an optional reminder.
 - ⬜ **Dashboard "next 7 days"**: the coming week's events on the dashboard, by role.
 - ⬜ **Dashboard choices**: pick, hide and order the dashboard boxes per person.
 
 Behaviour changes in Phase 2:
 - Home has a new **Calendar** menu item, and the workspace hub list links to it for admins, staff and owners.
 - public/js/main.js marks today's date on the calendar from the device clock, and may reload the calendar once to show the device's month (only when no month is in the address).
+- The calendar page has a new "Add to your phone or computer" box, and there is a new public address, `/feeds/calendar/<private link>.ics`, that answers only for links people have made. public/js/main.js gained Copy buttons (`data-copy`).

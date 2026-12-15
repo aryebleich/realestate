@@ -394,6 +394,11 @@ dates and to-dos.
 - Events link to their records; the calendar itself changes nothing.
 - Code: `lib/calendar.js` (`events(ax, from, to, { types, propertyId })`, up to
   100 days at a time).
+- **Subscribe:** "Add to your phone or computer" makes a private iCalendar link
+  (`/feeds/calendar/<token>.ics`) for Apple Calendar, Google Calendar or
+  Outlook: 30 days back to 70 days ahead, built with the person's current
+  access on every check. Only a hash of the link is stored, so it is shown
+  once; making a new link stops the old one. Code: `lib/calendar-feed.js`.
 
 ## Backups
 

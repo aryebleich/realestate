@@ -5,6 +5,7 @@
 //   GET|POST /sign/:token                electronic signature of a lease
 //   POST     /chat/start, /chat/:token   listing-page lead chat (JSON)
 //   GET      /feeds/ils/:token.xml       syndication feed for listing partners
+//   GET      /feeds/calendar/:token.ics  a person's private calendar subscription (lib/calendar-feed)
 //   POST     /webhooks/stripe            payment provider events (signed)
 //   POST     /webhooks/twilio            incoming texts: STOP / START / HELP (signed)
 //   POST     /mcp                        MCP server (Bearer API token)
@@ -155,6 +156,16 @@ function routes({ publicBaseUrl, siteName }) {
     const feed = marketing.feedByToken(req.params.token);
     if (!feed) return next();
     res.type('application/xml').set('Cache-Control', 'private, max-age=900').send(marketing.ilsXml(feed, publicBaseUrl));
+  });
+
+  const calLimit = limiter({ windowMs: 60_000, max: 30 });
+  r.get('/feeds/calendar/:token.ics', (req, res, next) => {
+    if (!calLimit(req.ip)) return res.status(429).set('Retry-After', '60').type('text/plain').send('Too many requests');
+    const CF = require('../lib/calendar-feed');
+    const found = CF.userFor(req.params.token);
+    if (!found) return next();
+    res.type('text/calendar; charset=utf-8').set({ 'Cache-Control': 'private, max-age=900', 'Content-Disposition': 'inline; filename="calendar.ics"', 'X-Robots-Tag': 'noindex' })
+      .send(CF.ics(found.ax, { publicBaseUrl, siteName }));
   });
 
   return r;

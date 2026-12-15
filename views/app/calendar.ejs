@@ -78,5 +78,32 @@ const MAXCHIPS = 3;
   </div>
   <% } %>
 </section>
+<section class="panel mt cal-sub" id="subscribe">
+  <div class="app-head"><h2>Add to your phone or computer</h2></div>
+  <% if (feedDone === 'new' && feedUrl) { %>
+    <div class="alert alert-success" role="status">Your private link is ready. Copy it now: for your safety it is shown only once.</div>
+    <div class="cal-sub-link">
+      <label class="sr-only" for="cal-feed-url">Private calendar link</label>
+      <input id="cal-feed-url" type="text" readonly value="<%= feedUrl %>" data-select-all spellcheck="false">
+      <button type="button" class="btn btn-small" data-copy="#cal-feed-url" hidden>Copy</button>
+    </div>
+    <ul class="small muted cal-sub-help">
+      <li><b>iPhone, iPad or Mac:</b> <a href="<%= feedUrl.replace(/^https?:/, 'webcal:') %>">open it in Calendar</a>, or in Settings → Calendar → Accounts → Add subscribed calendar.</li>
+      <li><b>Google Calendar:</b> on a computer, Other calendars → + → From URL, then paste the link.</li>
+      <li><b>Outlook:</b> Add calendar → Subscribe from web, then paste the link.</li>
+    </ul>
+  <% } else if (feed) { %>
+    <% if (feedDone === 'off') { %><div class="alert alert-success" role="status">The link is turned off.</div><% } %>
+    <p class="muted small">Your private link was made on <%= String(feed.created_at).slice(0, 10) %><%= feed.last_used_at ? `; your calendar app last checked it on ${String(feed.last_used_at).slice(0, 10)}` : '; no calendar app has used it yet' %>. For your safety the link is shown only when it is made. To add it to another device, make a new one (the old link stops working).</p>
+  <% } else { %>
+    <% if (feedDone === 'off') { %><div class="alert alert-success" role="status">The link is turned off. Calendars that used it stop updating.</div><% } %>
+    <p class="muted small">Get a private link that shows these dates in Apple Calendar, Google Calendar or Outlook, from 30 days back to 70 days ahead. It follows your role. Calendar apps check it for changes on their own schedule (Google Calendar can take up to a day).</p>
+  <% } %>
+  <p class="small muted">Anyone who has the link can see these dates, so keep it to yourself. If it is shared by mistake, make a new one.</p>
+  <div class="toolbar">
+    <form method="post" action="/app/calendar/feed"<% if (feed) { %> class="confirm" data-confirm="Make a new link? The old link stops working."<% } %>><input type="hidden" name="action" value="new"><button class="btn btn-small<%= feed ? ' btn-ghost' : '' %>" type="submit"><%= feed ? 'Make a new link' : 'Make a private link' %></button></form>
+    <% if (feed) { %><form method="post" action="/app/calendar/feed" class="confirm" data-confirm="Turn off the link? Calendars that use it stop updating."><input type="hidden" name="action" value="off"><button class="btn btn-ghost btn-small" type="submit">Turn off</button></form><% } %>
+  </div>
+</section>
 </div>
 <%- include('_close') %>

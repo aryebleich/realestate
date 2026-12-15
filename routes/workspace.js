@@ -204,7 +204,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
   });
 
   // The calendar (lib/calendar): every date the person may see, by month or as a list.
-  r.get('/calendar', (req, res, next) => {
+  const calPage = (req, res, next, extra = {}) => {
     const Cal = require('../lib/calendar');
     if (!Cal.canUse(req.ax)) return next();
     const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
@@ -225,7 +225,19 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       monthName: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1))),
       prevHref: keep({ month: shift(-1) }), nextHref: keep({ month: shift(1) }), explicitMonth: Boolean(req.query.month),
       usd0: (c) => (c === null || c === undefined ? '' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
+      feed: require('../lib/calendar-feed').status(req.ax.userId), feedUrl: '', feedDone: req.query.feed === 'off' ? 'off' : '', ...extra,
     });
+  };
+  r.get('/calendar', (req, res, next) => calPage(req, res, next));
+  // The private subscription link: made or replaced here and shown once (only its hash is kept), or turned off.
+  r.post('/calendar/feed', (req, res, next) => {
+    const Cal = require('../lib/calendar');
+    const CF = require('../lib/calendar-feed');
+    if (!Cal.canUse(req.ax)) return next();
+    if (req.body.action === 'off') { CF.remove(req.ax.userId); return res.redirect(303, '/app/calendar?feed=off#subscribe'); }
+    const token = CF.create(req.ax.userId);
+    res.set('Cache-Control', 'no-store');
+    calPage(req, res, next, { explicitMonth: true, feedUrl: `${String(publicBaseUrl || '').replace(/\/$/, '')}/feeds/calendar/${token}.ics`, feedDone: 'new' });
   });
 
   // Import properties and units from a spreadsheet (lib/csv-import): preview first, then all or nothing.

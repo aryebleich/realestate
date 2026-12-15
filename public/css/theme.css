@@ -1104,3 +1104,9 @@ td.nowrap { white-space: nowrap; }
   .cal-dot { width: .4rem; height: .4rem; }
   .cal-month { font-size: 1.05rem; min-width: 8rem; }
 }
+.cal-sub-link { display: flex; gap: .5rem; align-items: center; margin: .75rem 0; }
+.cal-sub-link input { flex: 1; min-width: 0; padding: .55rem .75rem; border-radius: 11px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+.cal-sub-help { padding-left: 1.1rem; margin: 0 0 .75rem; display: grid; gap: .3rem; }
+.cal-sub .toolbar { margin: .5rem 0 0; }
+.cal-sub .toolbar form { margin: 0; }
+.cal-sub-link input:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
