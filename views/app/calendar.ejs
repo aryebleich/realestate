@@ -1,0 +1,82 @@
+<%- include('_open') %>
+<%
+const dayFmt = (d) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const groupLabel = Object.fromEntries(groups.map((g) => [g.key, g.label]));
+const MAXCHIPS = 3;
+%>
+<div class="cal" data-cal="<%= month %>"<% if (!explicitMonth) { %> data-cal-now<% } %>>
+<header class="page-header">
+  <div>
+    <p class="page-kicker">Home</p>
+    <h1>Calendar</h1>
+    <p class="muted small">Every date in one place. You see the dates your role covers, at the properties you work on.</p>
+  </div>
+</header>
+
+<div class="cal-bar">
+  <div class="cal-nav">
+    <a class="btn btn-ghost btn-small" href="<%= prevHref %>" aria-label="Previous month">←</a>
+    <h2 class="cal-month"><%= monthName %></h2>
+    <a class="btn btn-ghost btn-small" href="<%= nextHref %>" aria-label="Next month">→</a>
+    <a class="small cal-today" href="/app/calendar<%= group || pid ? '?' + new URLSearchParams({ ...(group ? { group } : {}), ...(pid ? { property: pid } : {}) }) : '' %>">This month</a>
+  </div>
+  <form class="toolbar cal-filters" method="get">
+    <input type="hidden" name="month" value="<%= month %>">
+    <select name="group" class="autosubmit" aria-label="What to show">
+      <option value="">Everything</option>
+      <% groups.forEach(g => { %><option value="<%= g.key %>" <%= group === g.key ? 'selected' : '' %>><%= g.label %></option><% }) %>
+    </select>
+    <% if (props.length > 1) { %>
+    <select name="property" class="autosubmit" aria-label="Property">
+      <option value="">All properties</option>
+      <% props.forEach(p => { %><option value="<%= p.id %>" <%= pid === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %>
+    </select>
+    <% } %>
+    <button class="btn btn-ghost btn-small top-view-go" type="submit">Show</button>
+  </form>
+</div>
+
+<ul class="cal-legend" aria-label="Colors">
+  <% groups.forEach(g => { %><li><span class="cal-dot cg-<%= g.key %>"></span><%= g.label %></li><% }) %>
+</ul>
+
+<section class="panel cal-panel">
+  <div class="cal-grid" role="table" aria-label="<%= monthName %>">
+    <div class="cal-row cal-head" role="row"><% ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(w => { %><div role="columnheader"><%= w %></div><% }) %></div>
+    <% grid.weeks.forEach(week => { %>
+    <div class="cal-row" role="row">
+      <% week.forEach(d => { const ev = byDay.get(d.date) || []; %>
+      <div role="cell" class="cal-day<%= d.inMonth ? '' : ' is-out' %><%= ev.length ? ' has-ev' : '' %>" data-date="<%= d.date %>">
+        <% if (ev.length && d.inMonth) { %><a class="cal-num" href="#d-<%= d.date %>" aria-label="<%= dayFmt(d.date) %>: <%= ev.length %> item<%= ev.length === 1 ? '' : 's' %>"><%= d.day %></a><% } else { %><span class="cal-num"><%= d.day %></span><% } %>
+        <% if (ev.length) { %>
+        <ul class="cal-chips">
+          <% ev.slice(0, MAXCHIPS).forEach(e => { %><li><a class="cal-chip cg-<%= e.group %><%= e.done ? ' is-done' : '' %>" href="<%= e.href %>" title="<%= e.title %><%= e.sub ? ' · ' + e.sub : '' %>"><% if (e.time) { %><b><%= e.time %></b> <% } %><%= e.title %></a></li><% }) %>
+          <% if (ev.length > MAXCHIPS) { %><li><a class="cal-more" href="#d-<%= d.date %>">+<%= ev.length - MAXCHIPS %> more</a></li><% } %>
+        </ul>
+        <span class="cal-dots" aria-hidden="true"><% ev.slice(0, 4).forEach(e => { %><span class="cal-dot cg-<%= e.group %>"></span><% }) %></span>
+        <% } %>
+      </div>
+      <% }) %>
+    </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="panel mt">
+  <div class="app-head"><h2>In <%= monthName.split(' ')[0] %></h2><span class="muted small"><%= monthEvents.length %> item<%= monthEvents.length === 1 ? '' : 's' %></span></div>
+  <% if (!monthEvents.length) { %>
+    <p class="muted">Nothing this month<%= group ? ` in ${groupLabel[group].toLowerCase()}` : '' %>.</p>
+  <% } else { let last = null; %>
+  <div class="cal-agenda">
+    <% monthEvents.forEach(e => { if (e.date !== last) { if (last) { %></ul><% } last = e.date; %>
+      <h3 class="cal-agenda-day" id="d-<%= e.date %>" data-date="<%= e.date %>"><%= dayFmt(e.date) %></h3><ul class="loan-list cal-agenda-list">
+    <% } %>
+      <li><div><a href="<%= e.href %>"><span class="cal-dot cg-<%= e.group %>"></span><% if (e.time) { %><%= e.time %> · <% } %><%= e.title %></a>
+        <span class="muted small"><%= [e.sub].filter(Boolean).join(' · ') %></span></div>
+        <strong><%= e.amount_cents ? usd0(e.amount_cents) : '' %></strong></li>
+    <% }) %></ul>
+  </div>
+  <% } %>
+</section>
+</div>
+<%- include('_close') %>

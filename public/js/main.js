@@ -39,6 +39,17 @@
     });
   }
 
+  // Calendar: mark today by the device's own date (the server's clock is not the person's).
+  var cal = document.querySelector('[data-cal]');
+  if (cal) {
+    var n = new Date(), today = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    document.querySelectorAll('[data-date="' + today + '"]').forEach(function (el) { el.classList.add('is-today'); });
+    var now = document.querySelector('[data-cal-now]');
+    if (now && !new URLSearchParams(location.search).get('month') && today.slice(0, 7) !== cal.dataset.cal) {
+      location.replace(location.pathname + '?' + new URLSearchParams(Object.assign(Object.fromEntries(new URLSearchParams(location.search)), { month: today.slice(0, 7) })));
+    }
+  }
+
   // Confirm before destructive admin actions
   document.querySelectorAll('form.confirm').forEach(function (form) {
     form.addEventListener('submit', function (e) {

@@ -378,6 +378,23 @@ Reminders go to admins, the property's owners and staff whose role includes owne
 
 The property's older single tax and insurance fields stay in step with these records. Any values typed in before were moved into first records.
 
+## Calendar
+
+`/app/calendar` (Home → Calendar) shows every date in one month grid with a
+list underneath: lease starts and ends, lease deadlines, tours, inspections,
+scheduled upkeep, repair visits and due dates, move-out cleanup, bills due,
+late-rent follow-ups, property tax installments and appeal deadlines,
+insurance renewals, loan maturities and rate resets, annual reports, HOA cure
+dates and to-dos.
+
+- Each kind follows a staff role section, and only properties the person works
+  on are shown. Owners see their own properties. Residents and vendors have no
+  calendar.
+- Filter by group and by property; `?month=YYYY-MM` picks the month.
+- Events link to their records; the calendar itself changes nothing.
+- Code: `lib/calendar.js` (`events(ax, from, to, { types, propertyId })`, up to
+  100 days at a time).
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).

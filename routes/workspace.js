@@ -203,6 +203,31 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, svg: cc ? require('../lib/dashboard-svg') : null });
   });
 
+  // The calendar (lib/calendar): every date the person may see, by month or as a list.
+  r.get('/calendar', (req, res, next) => {
+    const Cal = require('../lib/calendar');
+    if (!Cal.canUse(req.ax)) return next();
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : new Date().toISOString().slice(0, 7);
+    const grid = Cal.monthGrid(month);
+    const groups = Cal.groupsFor(req.ax);
+    const group = groups.some((g) => g.key === req.query.group) ? req.query.group : '';
+    const props = Cal.propertiesFor(req.ax);
+    const pid = props.some((p) => p.id === Number(req.query.property)) ? Number(req.query.property) : null;
+    const types = group ? Cal.typesFor(req.ax).filter((t) => t.group === group).map((t) => t.key) : null;
+    const list = Cal.events(req.ax, grid.from, grid.to, { types, propertyId: pid });
+    const byDay = new Map();
+    for (const e of list) { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); }
+    const [y, m] = month.split('-').map(Number);
+    const shift = (n) => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+    const keep = (extra) => `?${new URLSearchParams({ ...(group ? { group } : {}), ...(pid ? { property: pid } : {}), ...extra })}`;
+    res.render('app/calendar', {
+      title: 'Calendar', month, grid, byDay, groups, group, props, pid, monthEvents: list.filter((e) => e.date.slice(0, 7) === month),
+      monthName: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1))),
+      prevHref: keep({ month: shift(-1) }), nextHref: keep({ month: shift(1) }), explicitMonth: Boolean(req.query.month),
+      usd0: (c) => (c === null || c === undefined ? '' : money.format(Math.round(c / 100)).replace(/\.00$/, '')),
+    });
+  });
+
   // Import properties and units from a spreadsheet (lib/csv-import): preview first, then all or nothing.
   const CI = require('../lib/csv-import');
   const importTypes = (ax) => CI.TYPES.filter((n) => canCreateSomething(ax, n) || (n === 'units' && R.list(ax, 'properties', {}, { max: 1 }).data.some((p) => R.manages(ax, p.id, 'properties'))));
