@@ -1,0 +1,64 @@
+<%- include('_open') %>
+<p class="crumbs"><a href="/app/<%= type %>"><%= labelOf(type) %></a></p>
+<div class="app-head"><h1>Import from a spreadsheet</h1></div>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<% if (done) { %>
+<section class="panel">
+  <div class="alert alert-success" role="status">Imported: <%= done.created %> added<%= done.updated ? `, ${done.updated} updated` : '' %>.</div>
+  <p><a class="btn btn-small" href="/app/<%= type %>">Open <%= labelOf(type).toLowerCase() %></a> <a class="btn btn-small btn-ghost" href="/app/import?type=<%= type %>">Import another file</a></p>
+</section>
+<% } else if (preview) { const ok = !preview.errorCount; %>
+<section class="panel">
+  <div class="app-head"><h2>Check before importing</h2><span class="muted small"><%= batch ? batch.file_name : '' %> · <%= preview.rows.length %> row<%= preview.rows.length === 1 ? '' : 's' %></span></div>
+  <% if (ok) { %>
+    <p><strong><%= preview.created %></strong> <%= labelOf(type).toLowerCase() %> will be added<%= preview.updated ? `, ${preview.updated} updated` : '' %>. Nothing is saved until you press Import.</p>
+  <% } else { %>
+    <div class="alert alert-error" role="alert"><%= preview.errorCount %> row<%= preview.errorCount === 1 ? ' has' : 's have' %> problems. Nothing will be imported until every row is right: fix the file and upload it again.</div>
+  <% } %>
+  <p class="muted small">Columns used: <%= preview.columns.join(', ') %>.<% if (preview.ignored.length) { %> Not recognised, so skipped: <%= preview.ignored.join(', ') %>.<% } %></p>
+  <div class="table-wrap table-card">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Row</th><th scope="col">Record</th><th scope="col">Will be</th><th scope="col">Problems</th></tr></thead>
+      <tbody>
+      <% const shown = preview.errorCount ? preview.rows.filter(r => r.errors.length).concat(preview.rows.filter(r => !r.errors.length)) : preview.rows; %>
+      <% shown.slice(0, 200).forEach(r => { %>
+        <tr>
+          <td data-label="Row"><%= r.line %></td>
+          <td data-label="Record"><%= r.label %><% if (r.id) { %> <span class="muted small">ID <%= r.id %></span><% } %></td>
+          <td data-label="Will be"><span class="pill tone-<%= r.action === 'error' ? 'bad' : r.action === 'update' ? 'warn' : 'good' %>"><%= r.action === 'error' ? 'not imported' : r.action === 'update' ? (ok ? 'updated' : 'ready to update') : (ok ? 'added' : 'ready') %></span></td>
+          <td data-label="Problems"><% if (r.errors.length) { %><ul class="import-errors"><% r.errors.forEach(e => { %><li><%= e %></li><% }) %></ul><% } else { %><span class="muted">—</span><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (shown.length > 200) { %><p class="muted small">Showing 200 of <%= shown.length %> rows<%= preview.errorCount ? ', rows with problems first' : '' %>.</p><% } %>
+  <div class="form-actions mt">
+    <% if (ok && batch) { %><form method="post" action="/app/import/<%= batch.id %>/commit" class="inline-form"><button class="btn btn-small btn-glow">Import <%= preview.rows.length %> row<%= preview.rows.length === 1 ? '' : 's' %></button></form><% } %>
+    <a class="btn btn-small btn-ghost" href="/app/import?type=<%= type %>">Start over</a>
+  </div>
+</section>
+<% } else { %>
+<section class="panel">
+  <p class="muted">Add many <%= types.length > 1 ? 'properties or units' : labelOf(types[0]).toLowerCase() %> at once from a CSV file (Excel, Numbers and Google Sheets save one with <em>Save as / Download → CSV</em>). You will see every row checked before anything is saved, and the file is imported only if every row is right.</p>
+  <form class="form form-grid" method="post" action="/app/import" enctype="multipart/form-data">
+    <label>What to import
+      <select name="type"><% types.forEach(t => { %><option value="<%= t %>" <%= t === type ? 'selected' : '' %>><%= labelOf(t) %></option><% }) %></select></label>
+    <label>CSV file<input type="file" name="file" accept=".csv,text/csv"></label>
+    <label class="full">Or paste the rows <span class="muted small">(first line: column names)</span><textarea name="csv" rows="6" spellcheck="false" placeholder="Name,Type,Address,City,State"></textarea></label>
+    <div class="form-actions"><button class="btn btn-small">Check the file</button></div>
+  </form>
+</section>
+<section class="panel mt">
+  <h2>How the columns work</h2>
+  <ul class="plain-list import-help">
+    <li>Use the column names from the template, or from <strong>Export CSV</strong> on the list: <% types.forEach((t, i) => { %><a href="/app/import/template.csv?type=<%= t %>"><%= labelOf(t).toLowerCase() %> template</a><%= i < types.length - 1 ? ' · ' : '' %><% }) %>. Upper or lower case does not matter, and extra fields use their own names.</li>
+    <li>Units name their property in a <strong>Property</strong> column (its exact name) or a <strong>Property ID</strong> column. Import the properties first.</li>
+    <li>A row with an <strong>ID</strong> updates that record; a row without one adds a new record. Blank cells are skipped, so an update keeps what is already there.</li>
+    <li>Money in dollars (<code>1,350.00</code> or <code>$1350</code>), dates as <code>2027-03-01</code> or <code>3/1/2027</code>, yes / no as Yes or No.</li>
+    <li>Up to <%= maxRows.toLocaleString('en-US') %> rows and 2 MB per file. Records that already exist (same unit number at the property, or same property name and address) are flagged, so a file is never imported twice by mistake.</li>
+  </ul>
+</section>
+<% } %>
+<%- include('_close') %>

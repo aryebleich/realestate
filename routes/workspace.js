@@ -203,6 +203,55 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, svg: cc ? require('../lib/dashboard-svg') : null });
   });
 
+  // Import properties and units from a spreadsheet (lib/csv-import): preview first, then all or nothing.
+  const CI = require('../lib/csv-import');
+  const importTypes = (ax) => CI.TYPES.filter((n) => canCreateSomething(ax, n) || (n === 'units' && R.list(ax, 'properties', {}, { max: 1 }).data.some((p) => R.manages(ax, p.id, 'properties'))));
+  const csvUpload = require('multer')({ storage: require('multer').memoryStorage(), limits: { fileSize: CI.MAX_BYTES, fieldSize: CI.MAX_BYTES, files: 1 } }).single('file');
+  const importPage = (req, res, extra = {}) => {
+    const types = importTypes(req.ax);
+    if (!types.length) return res.status(404).render('error', { title: 'Not found', message: 'This page does not exist.' });
+    const type = types.includes(extra.type || req.query.type) ? (extra.type || req.query.type) : types[0];
+    res.status(extra.status || 200).render('app/import', { title: 'Import from a spreadsheet', types, type, preview: null, batch: null, error: '', done: null, maxRows: CI.MAX_ROWS,
+      labelOf: (n) => R.getDef(n).label, ...extra, type });
+  };
+  r.get('/import', (req, res) => importPage(req, res));
+  r.get('/import/template.csv', (req, res, next) => {
+    const types = importTypes(req.ax);
+    const type = types.includes(req.query.type) ? req.query.type : null;
+    if (!type) return next();
+    res.type('text/csv').set('Content-Disposition', `attachment; filename="${type}-import-template.csv"`).send(CI.template(req.ax, type));
+  });
+  r.post('/import', (req, res, next) => csvUpload(req, res, (err) => {
+    const type = String(req.body && req.body.type || '');
+    if (err) return importPage(req, res, { type, status: 400, error: err.code === 'LIMIT_FILE_SIZE' ? 'The file is larger than 2 MB. Split it into smaller files.' : 'The upload could not be read. Try again.' });
+    if (!importTypes(req.ax).includes(type)) return importPage(req, res, { status: 403, error: 'You cannot add records of this type.' });
+    const text = req.file ? req.file.buffer.toString('utf8') : String(req.body.csv || '');
+    if (!text.trim()) return importPage(req, res, { type, status: 400, error: 'Choose a CSV file, or paste the rows into the box.' });
+    try {
+      const preview = CI.run(req.ax, type, text);
+      const batch = CI.saveBatch(req.ax.userId, type, req.file ? req.file.originalname : 'pasted rows', text, preview.rows.length);
+      importPage(req, res, { type, preview, batch: CI.getBatch(batch, req.ax.userId) });
+    } catch (e) {
+      if (e.status !== 400) return next(e);
+      importPage(req, res, { type, status: 400, error: e.message });
+    }
+  }));
+  r.post('/import/:bid(\\d+)/commit', (req, res, next) => {
+    const batch = CI.getBatch(Number(req.params.bid), req.ax.userId);
+    if (!batch) return next();
+    if (batch.status === 'imported') return importPage(req, res, { type: batch.resource, batch, done: { created: batch.created_count, updated: batch.updated_count } });
+    if (!importTypes(req.ax).includes(batch.resource)) return importPage(req, res, { status: 403, error: 'You cannot add records of this type.' });
+    try {
+      const result = CI.run(req.ax, batch.resource, batch.csv_text, { commit: true });
+      if (!result.committed) return importPage(req, res, { type: batch.resource, status: 400, preview: result, batch, error: 'Nothing was imported: some rows have problems. Fix them in the file and upload it again.' });
+      CI.markImported(batch.id, result.created, result.updated);
+      importPage(req, res, { type: batch.resource, batch: CI.getBatch(batch.id, req.ax.userId), done: { created: result.created, updated: result.updated } });
+    } catch (e) {
+      if (e.status !== 400) return next(e);
+      importPage(req, res, { type: batch.resource, status: 400, error: e.message });
+    }
+  });
+
   r.param('resource', (req, res, next, name) => {
     req.def = R.getDef(name);
     return req.def ? next() : next('route');

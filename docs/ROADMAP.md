@@ -120,7 +120,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (now: Phase 1, see its detail)
+12. 🟡 Then the phases below, in order (Phase 1 ✅; now: Phase 2)
 
 ## Phases
 
@@ -129,7 +129,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
-| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | 🟡 (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export) |
+| 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ⬜ |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
@@ -217,7 +217,15 @@ In this order, one piece per run:
   - Choice-list and yes/no fields become filters above the list (up to three). Any field can be filtered by address with `?cf_<key>=`, in the workspace and the API.
   - List search, global search and API `q` also look in the text of extra fields.
   - Every workspace list has **Export CSV** with the same filters and search (up to 5,000 rows): the record's fields, a readable name next to each linked record's ID, and the extra fields. Private and owner's-financial fields that the person cannot see are left out of the columns, filters, search and file.
-- ⬜ Import properties and units from a spreadsheet (CSV with a preview, all or nothing).
+- ✅ **Import properties and units from a spreadsheet** (`/app/import`):
+  - Upload a CSV, or paste the rows.
+  - Every row is checked and shown before anything is saved, and the file is imported only if every row is right.
+  - Columns match the names Export CSV writes, the field keys and extra-field names. Units find their property by name or ID, and buildings and floor plans by name.
+  - Money can be written in dollars, dates as YYYY-MM-DD or M/D/YYYY, and choices as written ("Single family").
+  - A row with an ID updates that record, and blank cells keep the current value. Rows without one are added.
+  - Duplicates in the file and records that already exist are flagged, so a file is never imported twice. Pressing Import again does nothing.
+  - There is a template download for each type. Limits: 2,000 rows and 2 MB per file. Each import is recorded, and the file itself is cleared once imported (unused previews after two days).
+  - Only people who can add properties or units get the page, and every row is checked with their own access.
 
 Behaviour changes in Phase 1:
 - Property documents (list, upload, delete) moved from the bottom of the property overview to the new **Documents** tab; the overview's Property facts box links to it with the file count, and uploads and deletes return to that tab. The overview keeps everything else it had. The details page (`?tab=details`) now shows the same tab bar.
@@ -226,3 +234,4 @@ Behaviour changes in Phase 1:
 - Property mortgage fields now follow the property's loans. With two or more active loans they show a summary and can only be changed under **Loans** (a change there is refused with a message). A new nightly job (`loan_maturity`) sends loan reminders. Records can now run a step after deletion (used to keep the summary right when a loan is deleted).
 - Property tax and insurance fields now follow the property's tax years and insurance policies. With two or more records, they show a summary and can only be changed there. With records present, Coming up lists each installment and renewal (for people who see owner's financials) instead of the single dates. Property facts links to the policies when there is more than one. A new nightly job (`tax_insurance`) sends the reminders. The property overview now shows done and error messages.
 - Searching a list (and the global search and API `q`) now also matches the text of extra fields the person may see, so a search can return more records than before. A bad filter value on a list now shows a message instead of an error page. Lists gained an **Export CSV** button.
+- The properties and units lists gained an **Import CSV** button for people who can add them. A new nightly job (`import_cleanup`) removes import previews that were never imported.

@@ -18,6 +18,7 @@
   </div>
   <div class="page-actions">
     <% if (typeof exportHref !== 'undefined' && total) { %><a class="btn btn-ghost btn-small" href="<%= exportHref %>" download>Export CSV</a><% } %>
+    <% if (canCreate && ['properties', 'units'].includes(def.name)) { %><a class="btn btn-ghost btn-small" href="/app/import?type=<%= def.name %>">Import CSV</a><% } %>
     <% if (canCreate) { %><a class="btn btn-glow btn-small" href="/app/<%= def.name %>/new"><%- include('../partials/icon', { name: 'plus' }) %> New <%= one %></a><% } %>
   </div>
 </header>

@@ -146,6 +146,20 @@ Admins (and staff with Settings: edit) add their own fields under **Settings →
 
 Every workspace list has an **Export CSV** button. The file uses the same filters and search as the page (up to 5,000 rows). It holds the record's fields, a readable name next to each linked record's ID (for example the property's name), and the extra fields. Money is in dollars. It contains only what the person may see: private and owner's-financial fields hidden from them are left out, and so are their private extra fields.
 
+## Import properties and units
+
+Use **Import CSV** on the properties or units list (`/app/import`):
+1. Upload a CSV file, or paste the rows. Excel, Numbers and Google Sheets can all save as CSV.
+2. Check the preview: every row shows whether it will be added or updated, with any problems. Nothing is saved yet.
+3. Press **Import**. The file goes in only if every row is right; otherwise nothing is saved.
+
+How the columns work:
+- Column names follow the template (download it from the import page) or the list's **Export CSV**, so you can export, edit in a spreadsheet, and import back.
+- Units name their property in a **Property** column (its exact name) or a **Property ID** column, so import the properties first.
+- A row with an **ID** updates that record. Blank cells keep what is there.
+- Records that already exist are flagged, so the same file is never imported twice.
+- Up to 2,000 rows and 2 MB per file.
+
 ## Work order photos and videos
 
 Each work order has a **Photos & videos** panel, grouped by stage: Reported, Before, During, After.

@@ -1057,3 +1057,8 @@ td.nowrap { white-space: nowrap; }
 .loan-list li > div { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
 .loan-list li > strong { white-space: nowrap; }
 .loan-list li.is-closed a { opacity: .75; }
+
+/* CSV import */
+.import-errors { margin: 0; padding-left: 1.1rem; color: var(--err-ink, #b42318); }
+.import-errors li + li { margin-top: .2rem; }
+.import-help li { margin-bottom: .5rem; line-height: 1.5; }
