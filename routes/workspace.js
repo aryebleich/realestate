@@ -19,7 +19,7 @@ const NAV = [
   ['Leasing', ['prospects', 'applications', 'leases', 'residents', 'insurance_policies']],
   ['Maintenance', ['work_orders', 'vendors', 'bids', 'pm_schedules', 'inspections', 'turn_tasks']],
   ['Finance', ['payments', 'charges', 'bills', 'projects', 'bank_accounts', 'budgets', 'gl_accounts']],
-  ['Communication', ['announcements', 'tasks']],
+  ['Communication', ['announcements', 'tasks', 'my_events']],
   ['Settings', ['workflow_rules', 'jurisdiction_rules']],
 ];
 
@@ -626,6 +626,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
 
 function canCreateSomething(ax, name) {
   if (name === 'applications') return false; // applicants use the public form
+  if (name === 'my_events') return require('../lib/calendar').canUse(ax); // everyone with a calendar, for themselves
   if (ax.isAdmin) return true;
   ax = R.gate(ax, R.getDef(name)?.section, 'edit');
   if (['properties', 'owners', 'residents', 'vendors'].includes(name)) return ax.roles.has('property_manager');

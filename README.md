@@ -399,6 +399,10 @@ dates and to-dos.
   Outlook: 30 days back to 70 days ahead, built with the person's current
   access on every check. Only a hash of the link is stored, so it is shown
   once; making a new link stops the old one. Code: `lib/calendar-feed.js`.
+- **My events** (`/app/my_events`): a person's own dates, seen only by them, on
+  their calendar and in their link, with an optional reminder (on the day, 1 or
+  2 days, or a week before) sent by the nightly `my_event_reminders` job.
+  Code: the `my_events` resource and `lib/my-events.js`.
 
 ## Backups
 

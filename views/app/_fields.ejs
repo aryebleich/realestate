@@ -18,7 +18,7 @@
       <textarea name="<%= f.name %>" rows="4"><%= v %></textarea>
     <% } else { %>
       <input name="<%= f.name %>" value="<%= v %>" <%= f.required ? 'required' : '' %>
-        type="<%= f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : ['int', 'decimal'].includes(f.type) ? 'number' : 'text' %>"
+        type="<%= f.input === 'time' ? 'time' : f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : ['int', 'decimal'].includes(f.type) ? 'number' : 'text' %>"
         <%= f.type === 'money' ? 'inputmode=decimal placeholder=0.00' : '' %>
         <%= f.type === 'decimal' ? 'step=any min=0' : '' %>
         <%= f.max && ['string', 'email'].includes(f.type) ? 'maxlength=' + f.max : '' %>>

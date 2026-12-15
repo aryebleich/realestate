@@ -1065,7 +1065,7 @@ td.nowrap { white-space: nowrap; }
 
 /* Calendar */
 .cg-leasing { --c: #2f80ed; } .cg-repairs { --c: #e07a16; } .cg-money { --c: #12a37a; }
-.cg-owner { --c: #8b5cf6; } .cg-compliance { --c: #d6455d; } .cg-tasks { --c: #64748b; }
+.cg-owner { --c: #8b5cf6; } .cg-compliance { --c: #d6455d; } .cg-tasks { --c: #64748b; } .cg-mine { --c: #0891b2; }
 .cal-bar { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
 .cal-nav { display: flex; align-items: center; gap: .5rem; }
 .cal-month { margin: 0 .25rem; font-size: 1.25rem; min-width: 9.5rem; text-align: center; }
