@@ -31,7 +31,7 @@ function homeData(ax) {
   const reports = require('../lib/reports');
   const insights = require('../lib/insights');
   const staff = ax.isAdmin || ax.roles.has('property_manager');
-  const out = { staff, canReport: reports.canReport(ax), kpis: null, attention: [], ending: [], recentWork: [], recentPay: [], setup: null };
+  const out = { staff, canReport: reports.canReport(ax), week: null, kpis: null, attention: [], ending: [], recentWork: [], recentPay: [], setup: null };
   const total = (n) => R.list(ax, n, { per_page: 1 }).total;
   if (out.canReport) {
     out.kpis = reports.kpis(ax);
@@ -43,6 +43,18 @@ function homeData(ax) {
       FROM leases l JOIN units u ON u.id = l.unit_id JOIN properties p ON p.id = u.property_id
       WHERE u.property_id IN (${ph}) AND l.status IN ('active', 'notice') AND l.end_date BETWEEN date('now') AND date('now', '+60 days')
       ORDER BY l.end_date LIMIT 5`).all(...ids);
+  }
+  // Next 7 days (lib/calendar). The server's day may not be the person's: a day either side is sent,
+  // and public/js/main.js shows the 7 days from the device's today.
+  const Cal = require('../lib/calendar');
+  if (Cal.canUse(ax)) {
+    const day = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const list = Cal.events(ax, day(-1), day(8));
+    out.week = { from: day(0), to: day(6), days: [] };
+    for (let n = -1; n <= 8; n += 1) {
+      const date = day(n);
+      out.week.days.push({ date, events: list.filter((e) => e.date === date) });
+    }
   }
   if (staff || ax.roles.size) {
     out.recentWork = R.list(ax, 'work_orders', { per_page: 5 }).data;

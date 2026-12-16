@@ -1110,3 +1110,14 @@ td.nowrap { white-space: nowrap; }
 .cal-sub .toolbar { margin: .5rem 0 0; }
 .cal-sub .toolbar form { margin: 0; }
 .cal-sub-link input:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
+.week-panel { margin-bottom: 1.25rem; }
+.week-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem 1.25rem; }
+.week-day[hidden] { display: none; }
+.week-date { font-size: .85rem; margin: 0 0 .35rem; color: var(--muted); font-weight: 600; letter-spacing: .01em; }
+.week-date span:not(:empty) { color: var(--brand); }
+.week-events { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.week-events > li { display: flex; gap: .5rem; align-items: flex-start; min-width: 0; }
+.week-events > li > div { display: grid; min-width: 0; flex: 1; }
+.week-events > li > div a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-events .cal-dot { margin-top: .45rem; }
+.week-empty { margin: 0; }

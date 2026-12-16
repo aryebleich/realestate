@@ -50,6 +50,23 @@
     }
   }
 
+  // Dashboard "Next 7 days": the 7 days from the device's today (the server sends a day either side).
+  var week = document.querySelector('[data-week]');
+  if (week) {
+    var d0 = new Date(), iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    var from = iso(d0), d6 = new Date(d0); d6.setDate(d6.getDate() + 6); var to = iso(d6), d1 = new Date(d0); d1.setDate(d1.getDate() + 1); var tomorrow = iso(d1);
+    var shown = 0;
+    week.querySelectorAll('[data-week-day]').forEach(function (li) {
+      var day = li.dataset.weekDay, on = day >= from && day <= to && li.dataset.count !== '0';
+      li.hidden = !on; if (on) shown += 1;
+    });
+    week.querySelectorAll('[data-rel-day]').forEach(function (el) {
+      var day = el.dataset.relDay;
+      el.textContent = day === from ? 'Today · ' : day === tomorrow ? 'Tomorrow · ' : '';
+    });
+    var empty = week.querySelector('.week-empty'); if (empty) empty.hidden = shown > 0;
+  }
+
   // Copy buttons: <button data-copy="#input-id">. Falls back to selecting the text.
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.hidden = false;

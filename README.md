@@ -403,6 +403,8 @@ dates and to-dos.
   their calendar and in their link, with an optional reminder (on the day, 1 or
   2 days, or a week before) sent by the nightly `my_event_reminders` job.
   Code: the `my_events` resource and `lib/my-events.js`.
+- **Next 7 days** on the dashboard: the coming week from the same calendar, by
+  day, following the device's date.
 
 ## Backups
 

@@ -120,7 +120,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅; now: Phase 2, calendar, subscription link and personal events done; next: dashboard "next 7 days")
+12. 🟡 Then the phases below, in order (Phase 1 ✅; now: Phase 2, calendar, subscription link, personal events and next 7 days done; next: dashboard choices)
 
 ## Phases
 
@@ -130,7 +130,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 |---|---|---|
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
-| 2 | Dashboard and calendar | 🟡 (calendar, subscription link, personal events) |
+| 2 | Dashboard and calendar | 🟡 (calendar, subscription link, personal events, next 7 days on the dashboard) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
@@ -256,7 +256,7 @@ In this order, one piece per run:
   - Seen only by the person who made them (admins included), on their calendar (a "My events" color and filter) and in their subscription link (an event over several days is one entry there).
   - Reminder choices: on the day, 1 or 2 days before, or a week before. The nightly job sends one notification (and an email when email is set up) that names the date. Changing the date or the reminder lets it go again. Past events are never reminded.
   - Available to everyone with a calendar (admins, staff and owners). Residents and vendors have none.
-- ⬜ **Dashboard "next 7 days"**: the coming week's events on the dashboard, by role.
+- ✅ **Dashboard "Next 7 days"**: a box near the top of the dashboard with the coming week from the calendar, by day (up to five a day, with "+N more" to the calendar), for everyone with a calendar: the dates their role covers at their properties, and their own events. Days follow the device's date ("Today", "Tomorrow"): the server sends a day either side and the page picks the seven.
 - ⬜ **Dashboard choices**: pick, hide and order the dashboard boxes per person.
 
 Behaviour changes in Phase 2:
@@ -264,3 +264,4 @@ Behaviour changes in Phase 2:
 - public/js/main.js marks today's date on the calendar from the device clock, and may reload the calendar once to show the device's month (only when no month is in the address).
 - The calendar page has a new "Add to your phone or computer" box, and there is a new public address, `/feeds/calendar/<private link>.ics`, that answers only for links people have made. public/js/main.js gained Copy buttons (`data-copy`).
 - Home has a new **My events** menu item, the calendar has an **+ Add event** button and a "My events" filter, and a new nightly job (`my_event_reminders`) sends event reminders. Forms can show a time picker for time fields.
+- The dashboard shows a new **Next 7 days** box (above the portfolio figures) for admins, staff and owners; everything it had before stays.
