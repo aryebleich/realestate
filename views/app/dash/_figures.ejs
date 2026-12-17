@@ -1,0 +1,19 @@
+<% if (cc) { %>
+<%- include('../_command') %>
+<% } else { %>
+<div class="stat-grid stat-grid-3">
+  <%- include('../../partials/stat', { icon: 'building', label: 'Properties', value: overview.properties, sub: overview.units + ' units', href: '/app/properties' }) %>
+  <%- include('../../partials/stat', { icon: 'gauge', label: 'Occupancy', value: overview.occupancy_pct === null ? '—' : overview.occupancy_pct + '%', pct: overview.occupancy_pct, sub: overview.occupied + ' of ' + overview.units + ' occupied', tone: overview.occupancy_pct === null ? '' : overview.occupancy_pct >= 93 ? 'good' : overview.occupancy_pct >= 85 ? 'warn' : 'bad' }) %>
+  <%- include('../../partials/stat', { icon: 'dollar', label: 'Collected this month', value: usd(overview.collected_this_month_cents), href: '/app/payments', sub: usd(overview.collected_last_month_cents) + ' last month' }) %>
+  <% if (k) { %>
+    <%- include('../../partials/stat', { icon: 'alert', label: 'Past due', value: usd(k.delinquent_cents), sub: k.delinquent_leases + (k.delinquent_leases === 1 ? ' lease' : ' leases'), href: '/app/accounting', tone: k.delinquent_cents > 0 ? 'bad' : 'good' }) %>
+  <% } else { %>
+    <%- include('../../partials/stat', { icon: 'file', label: 'Active leases', value: overview.active_leases, href: '/app/leases?status=active' }) %>
+  <% } %>
+  <%- include('../../partials/stat', { icon: 'wrench', label: 'Open work orders', value: overview.open_work_orders, sub: k && k.emergencies ? k.emergencies + ' emergency' : (k && k.avg_days_to_complete !== null ? k.avg_days_to_complete + ' days avg to close' : ''), href: '/app/work_orders', tone: k && k.emergencies ? 'bad' : '' }) %>
+  <% if (k) { %>
+    <%- include('../../partials/stat', { icon: 'calendar', label: 'Leases ending', value: k.expiring_60, sub: 'in the next 60 days', href: '/app/leases?status=active', tone: k.expiring_60 ? 'warn' : '' }) %>
+  <% } %>
+</div>
+
+<% } %>

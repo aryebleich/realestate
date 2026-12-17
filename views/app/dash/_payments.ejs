@@ -1,0 +1,8 @@
+<section class="panel">
+  <div class="app-head"><h2>Recent payments</h2><a class="small" href="/app/payments">View all →</a></div>
+  <% if (home.recentPay.length) { %>
+    <ul class="feed">
+      <% home.recentPay.forEach(p => { %><li><span class="feed-icon"><%- include('../../partials/icon', { name: 'receipt' }) %></span><div><a href="/app/payments/<%= p.id %>"><strong><%= usd(p.amount_cents) %></strong></a><span class="muted small"><%= fmtDate(p.received_on) %> · <%= String(p.method || '').toUpperCase() %> · <%= p.status %></span></div></li><% }) %>
+    </ul>
+  <% } else { %><div class="empty-mini"><%- include('../../partials/icon', { name: 'receipt' }) %><p>No payments recorded yet.</p></div><% } %>
+</section>

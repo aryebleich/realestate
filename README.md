@@ -405,6 +405,8 @@ dates and to-dos.
   Code: the `my_events` resource and `lib/my-events.js`.
 - **Next 7 days** on the dashboard: the coming week from the same calendar, by
   day, following the device's date.
+- **Dashboard choices** (`/app/my-dashboard`): each person shows, hides and
+  orders their dashboard boxes (`lib/dashboard-prefs.js`).
 
 ## Backups
 

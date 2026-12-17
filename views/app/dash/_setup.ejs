@@ -1,0 +1,13 @@
+<% if (home.setup) { %>
+<section class="panel setup-panel">
+  <div class="app-head">
+    <div><h2>Set up your portfolio</h2><p class="muted small"><%= home.setup.done %> of <%= home.setup.steps.length %> done</p></div>
+    <span class="meter setup-meter" role="img" aria-label="Setup <%= Math.round(home.setup.done / home.setup.steps.length * 100) %>% complete"><span class="meter-fill" data-pct="<%= Math.round(home.setup.done / home.setup.steps.length * 100) %>"></span></span>
+  </div>
+  <ol class="setup-steps">
+    <% home.setup.steps.forEach(([label, href, done], i) => { %>
+      <li class="<%= done ? 'done' : '' %>"><a href="<%= href %>"><span class="step-mark"><% if (done) { %><%- include('../../partials/icon', { name: 'check' }) %><% } else { %><%= i + 1 %><% } %></span><span><%= label %></span><% if (!done) { %><span class="step-go">→</span><% } %></a></li>
+    <% }) %>
+  </ol>
+</section>
+<% } %>

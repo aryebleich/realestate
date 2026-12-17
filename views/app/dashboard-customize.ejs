@@ -1,0 +1,30 @@
+<%- include('_open') %>
+<header class="page-header">
+  <div>
+    <p class="page-kicker"><a href="/app">← Dashboard</a></p>
+    <h1>Choose what the dashboard shows</h1>
+    <p class="muted small">Tick the boxes to show and move them up or down. Only boxes that fit your role are listed. These choices are yours alone.</p>
+  </div>
+</header>
+<% if (saved) { %><div class="alert alert-success" role="status">Saved. <a href="/app">Open the dashboard</a></div><% } %>
+<% if (wasReset) { %><div class="alert alert-success" role="status">Back to the standard dashboard.</div><% } %>
+<section class="panel">
+  <form method="post" action="/app/my-dashboard" class="dash-pick">
+    <ol class="dash-pick-list">
+      <% rows.forEach((b, i) => { %>
+      <li id="box-<%= b.key %>">
+        <label class="check"><input type="checkbox" name="show" value="<%= b.key %>" <%= b.shown ? 'checked' : '' %>> <span><strong><%= b.label %></strong><span class="muted small"><%= b.hint %></span></span></label>
+        <span class="dash-move">
+          <button class="btn btn-ghost btn-small" type="submit" name="move" value="<%= b.key %>:up" aria-label="Move <%= b.label %> up" <%= i === 0 ? 'disabled' : '' %>>↑</button>
+          <button class="btn btn-ghost btn-small" type="submit" name="move" value="<%= b.key %>:down" aria-label="Move <%= b.label %> down" <%= i === rows.length - 1 ? 'disabled' : '' %>>↓</button>
+        </span>
+      </li>
+      <% }) %>
+    </ol>
+    <div class="toolbar">
+      <button class="btn" type="submit">Save</button>
+      <button class="btn btn-ghost" type="submit" name="reset" value="1">Back to the standard dashboard</button>
+    </div>
+  </form>
+</section>
+<%- include('_close') %>

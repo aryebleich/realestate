@@ -1121,3 +1121,10 @@ td.nowrap { white-space: nowrap; }
 .week-events > li > div a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week-events .cal-dot { margin-top: .45rem; }
 .week-empty { margin: 0; }
+.dash-pick-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.dash-pick-list > li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.dash-pick-list .check { display: flex; gap: .65rem; align-items: flex-start; margin: 0; }
+.dash-pick-list .check > span { display: grid; gap: .1rem; }
+.dash-move { display: flex; gap: .35rem; flex: none; }
+.dash-move .btn { min-width: 2.4rem; justify-content: center; }
+.dash-customize { margin: 1rem 0 0; text-align: right; }

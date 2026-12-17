@@ -1,0 +1,8 @@
+<section class="panel">
+  <div class="app-head"><h2>Recent work orders</h2><a class="small" href="/app/work_orders">View all →</a></div>
+  <% if (home.recentWork.length) { %>
+    <ul class="feed">
+      <% home.recentWork.forEach(w => { %><li><span class="feed-icon"><%- include('../../partials/icon', { name: 'wrench' }) %></span><div><a href="/app/work_orders/<%= w.id %>"><strong><%= w.title %></strong></a><span class="muted small"><span class="pill <%= woTone(w) %>"><%= String(w.status).replace(/_/g, ' ') %></span> <%= w.priority && w.priority !== 'normal' ? '· ' + w.priority : '' %></span></div></li><% }) %>
+    </ul>
+  <% } else { %><div class="empty-mini"><%- include('../../partials/icon', { name: 'wrench' }) %><p>No work orders yet.</p></div><% } %>
+</section>

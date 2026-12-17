@@ -212,7 +212,33 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     const home = homeData(req.ax);
     // Staff, owners and admins get the portfolio command center (filters: segment, state, search, sort, page).
     const cc = home.canReport ? require('../lib/portfolio').build(req.ax, req.query) : null;
-    res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, svg: cc ? require('../lib/dashboard-svg') : null });
+    const dash = require('../lib/dashboard-prefs').layout(req.ax.userId, home, cc);
+    res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, dash, svg: cc ? require('../lib/dashboard-svg') : null });
+  });
+
+  // Dashboard choices (lib/dashboard-prefs): which boxes show, and their order. Only boxes that apply are listed.
+  const dashBoxes = (ax) => { const home = homeData(ax); return require('../lib/dashboard-prefs').available(home, home.canReport); };
+  r.get('/my-dashboard', (req, res) => {
+    const DP = require('../lib/dashboard-prefs');
+    const can = dashBoxes(req.ax);
+    const p = DP.get(req.ax.userId);
+    res.render('app/dashboard-customize', { title: 'Choose what the dashboard shows', rows: p.order.filter((k) => can.includes(k)).map((k) => ({ key: k, ...DP.LABEL[k], shown: !p.hidden.includes(k) })),
+      saved: req.query.saved === '1', wasReset: req.query.reset === '1' });
+  });
+  r.post('/my-dashboard', (req, res) => {
+    const DP = require('../lib/dashboard-prefs');
+    if (req.body.reset) { DP.reset(req.ax.userId); return res.redirect(303, '/app/my-dashboard?reset=1'); }
+    const can = dashBoxes(req.ax);
+    const list = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String);
+    const p = DP.get(req.ax.userId);
+    const shown = list(req.body.show);
+    // Boxes on this form follow the checkboxes; boxes that do not apply to the person keep their saved choice.
+    const hidden = [...p.hidden.filter((k) => !can.includes(k)), ...can.filter((k) => !shown.includes(k))];
+    let order = p.order;
+    const [key, dir] = String(req.body.move || '').split(':');
+    if (key && ['up', 'down'].includes(dir)) order = DP.move(order, key, dir, can);
+    DP.save(req.ax.userId, { order, hidden });
+    res.redirect(303, `/app/my-dashboard?saved=1${key ? `#box-${encodeURIComponent(key)}` : ''}`);
   });
 
   // The calendar (lib/calendar): every date the person may see, by month or as a list.

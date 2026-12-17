@@ -1,0 +1,20 @@
+<% if (home.week) { const W = home.week; const wkFmt = (d) => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+   const shown = W.days.filter((d) => d.date >= W.from && d.date <= W.to); const any = shown.some((d) => d.events.length); %>
+<section class="panel week-panel" data-week>
+  <div class="app-head"><h2>Next 7 days</h2><a class="small" href="/app/calendar">Calendar →</a></div>
+  <p class="muted week-empty"<%= any ? ' hidden' : '' %>>Nothing on the calendar for the next 7 days.</p>
+  <ol class="week-days">
+    <% W.days.forEach(d => { const hide = d.date < W.from || d.date > W.to || !d.events.length; %>
+    <li class="week-day" data-week-day="<%= d.date %>" data-count="<%= d.events.length %>"<%= hide ? ' hidden' : '' %>>
+      <h3 class="week-date"><span data-rel-day="<%= d.date %>"></span><%= wkFmt(d.date) %></h3>
+      <ul class="week-events">
+        <% d.events.slice(0, 5).forEach(e => { %>
+        <li><span class="cal-dot cg-<%= e.group %>" aria-hidden="true"></span><div><a href="<%= e.href %>"><% if (e.time) { %><%= e.time %> · <% } %><%= e.title %></a><% if (e.sub) { %><span class="muted small"><%= e.sub %></span><% } %></div><% if (e.amount_cents) { %><strong class="small"><%= usd(e.amount_cents) %></strong><% } %></li>
+        <% }) %>
+        <% if (d.events.length > 5) { %><li class="week-more"><a class="small" href="/app/calendar?month=<%= d.date.slice(0, 7) %>#d-<%= d.date %>">+<%= d.events.length - 5 %> more</a></li><% } %>
+      </ul>
+    </li>
+    <% }) %>
+  </ol>
+</section>
+<% } %>

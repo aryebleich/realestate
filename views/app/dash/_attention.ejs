@@ -1,0 +1,8 @@
+<section class="panel">
+  <div class="app-head"><h2>Needs attention</h2><a class="small" href="/app/insights">All insights →</a></div>
+  <% if (home.attention.length) { %>
+    <ul class="feed">
+      <% home.attention.forEach(i => { %><li><span class="feed-dot sev-<%= i.severity %>" aria-hidden="true"></span><div><strong><%= i.title %></strong><% if (i.detail) { %><span class="muted small"><%= i.detail %></span><% } %></div></li><% }) %>
+    </ul>
+  <% } else { %><div class="empty-mini"><%- include('../../partials/icon', { name: 'check' }) %><p>All clear. Nothing is flagged right now.</p></div><% } %>
+</section>

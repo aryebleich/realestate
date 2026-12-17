@@ -1,0 +1,8 @@
+<section class="panel">
+  <div class="app-head"><h2>Leases ending soon</h2><a class="small" href="/app/leases?status=active">All leases →</a></div>
+  <% if (home.ending.length) { %>
+    <ul class="feed">
+      <% home.ending.forEach(l => { const d = daysUntil(l.end_date); %><li><span class="date-chip"><%= fmtDate(l.end_date) %></span><div><a href="/app/leases/<%= l.id %>"><strong><%= l.property_name %> · Unit <%= l.unit_number %></strong></a><span class="muted small"><%= l.resident || 'No resident on file' %> · <%= d === 0 ? 'ends today' : 'in ' + d + (d === 1 ? ' day' : ' days') %></span></div></li><% }) %>
+    </ul>
+  <% } else { %><div class="empty-mini"><%- include('../../partials/icon', { name: 'calendar' }) %><p>No leases end in the next 60 days.</p></div><% } %>
+</section>
