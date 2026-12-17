@@ -408,6 +408,10 @@ dates and to-dos.
 - **Dashboard choices** (`/app/my-dashboard`): each person shows, hides and
   orders their dashboard boxes (`lib/dashboard-prefs.js`).
 
+## Lease renewals
+
+On a lease, **Offer a renewal** opens a filled-in offer (next dates, same rent, 30 days to answer). Send it to notify the tenants, then record their answer: accepting makes the new lease as a draft with the same people and deposit and ends the current lease the day before; declining marks the current lease as under notice. Unanswered offers expire overnight. Notice periods and rent caps depend on state and city law (needs attorney review).
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).

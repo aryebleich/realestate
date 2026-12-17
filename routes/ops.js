@@ -183,6 +183,16 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const links = Buffer.from(JSON.stringify(out.links.map((l) => ({ name: l.name, role: l.role, url: `${publicBaseUrl}/sign/${l.token}` })))).toString('base64url');
     res.redirect(303, `/app/leases/${lease.id}/ledger?links=${links}`);
   }));
+  // Lease renewal offers (lib/renewals): send, record the answer, withdraw.
+  r.post('/lease_renewals/:id/:act(send|accept|decline|withdraw)', wrap((req, res, next) => {
+    const RN = require('../lib/renewals');
+    const rid = id(req.params.id);
+    const note = String(req.body.note || '');
+    const out = req.params.act === 'send' ? RN.send(req.ax, rid) : req.params.act === 'accept' ? RN.accept(req.ax, rid, { note })
+      : req.params.act === 'decline' ? RN.decline(req.ax, rid, { note }) : RN.withdraw(req.ax, rid);
+    if (!out) return next();
+    res.redirect(303, `/app/lease_renewals/${rid}?done=${req.params.act}`);
+  }));
   r.post('/leases/:id/abstract', upload.single('file'), wrap(async (req, res, next) => {
     const lease = R.get(req.ax, 'leases', id(req.params.id));
     if (!lease || !R.manages(req.ax, accounting.leaseContext(lease.id).property_id)) return next();

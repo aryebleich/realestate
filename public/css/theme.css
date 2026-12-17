@@ -506,6 +506,7 @@ a.stat { transition: transform .2s ease, box-shadow .25s ease, border-color .25s
 .facts-list dt::first-letter { text-transform: uppercase; }
 .facts-list dd { font-weight: 550; }
 .facts-list { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+@media (max-width: 640px) { .facts-list { grid-template-columns: fit-content(45%) minmax(0, 1fr); } }
 .facts-list dt, .facts-list dd { min-width: 0; overflow-wrap: anywhere; }
 .facts-list dd .pill { white-space: normal; max-width: 100%; }
 .form label { text-transform: none; }

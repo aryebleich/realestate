@@ -16,7 +16,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 // Order and grouping of the workspace navigation.
 const NAV = [
   ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans', 'owners', 'assets']],
-  ['Leasing', ['prospects', 'applications', 'leases', 'residents', 'insurance_policies']],
+  ['Leasing', ['prospects', 'applications', 'leases', 'lease_renewals', 'residents', 'insurance_policies']],
   ['Maintenance', ['work_orders', 'vendors', 'bids', 'pm_schedules', 'inspections', 'turn_tasks']],
   ['Finance', ['payments', 'charges', 'bills', 'projects', 'bank_accounts', 'budgets', 'gl_accounts']],
   ['Communication', ['announcements', 'tasks', 'my_events']],
@@ -564,6 +564,8 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
         || req.ax.isAdmin || ownsProperty(req.ax, row.id) || req.ax.level(sec) !== 'none') : null,
       audit: R.auditTrail(req.ax, def.name, row.id),
       leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
+      renewal: def.name === 'leases' && R.list(req.ax, 'lease_renewals', { per_page: 1 }).total >= 0 && R.manages(req.ax, def.propertyOf(row), 'leasing')
+        ? { open: require('../lib/renewals').forLease(row.id).find((x) => ['draft', 'offered'].includes(x.status)) || null, suggest: require('../lib/renewals').suggest(row) } : null,
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
       managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
       canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,

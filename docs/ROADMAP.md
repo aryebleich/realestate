@@ -65,6 +65,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Showings and guest cards | 🟡 | Guest cards ✅; showing scheduling queued (Phase 12) |
 | Online applications | ✅ | With status page |
 | Lease generation, templates, e-signature | ✅ | Built-in e-signature with audit trail |
+| Lease renewals | 🟡 | Staff offers, send and record the answer ✅; tenant answers in the portal queued (Phase 3) |
 
 ### Screening & risk
 | Feature | Status | Notes |
@@ -120,7 +121,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, tenant answers to renewal offers in the portal)
 
 ## Phases
 
@@ -131,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
-| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign) |
+| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign, renewal offers) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
@@ -266,3 +267,23 @@ Behaviour changes in Phase 2:
 - Home has a new **My events** menu item, the calendar has an **+ Add event** button and a "My events" filter, and a new nightly job (`my_event_reminders`) sends event reminders. Forms can show a time picker for time fields.
 - The dashboard shows a new **Next 7 days** box (above the portfolio figures) for admins, staff and owners; everything it had before stays.
 - The dashboard's boxes are now separate pieces drawn in each person's chosen order (standard order unchanged: set up, next 7 days, portfolio figures, then the two-column boxes). A link at the foot opens the new choices page. Switching back to "all views" now clears only the view choice instead of the whole preferences row, so dashboard choices are kept.
+
+### Phase 3 detail
+
+In this order, one piece per run:
+
+- ✅ **Lease renewal offers, staff side** (Finding tenants → Lease renewals, and "Offer a renewal" on a lease):
+  - An offer has new start and end dates (blank end = month-to-month), new monthly rent, an "offer good until" date and a note to the tenant. The button fills in the day after the current lease ends, 12 months, the same rent and 30 days to answer.
+  - One open offer per lease, only for active leases or leases under notice. Drafts can be edited or deleted; once sent an offer is fixed.
+  - Send: the tenants on the lease get a notification (and email when set up). Staff then record the answer: **Tenant accepted** makes the new lease as a draft (same unit, deposit carried over, same people) and sets the current lease to end the day before; **Tenant declined** marks the current lease as under notice. **Withdraw** cancels it. A nightly job marks unanswered offers expired.
+  - Residents see sent offers for their own leases; drafts stay with staff. Only staff with the leasing section (and admins) can make or answer offers.
+  - Notice periods for a rent increase and any rent caps depend on state and city law: marked "needs attorney review" on the offer page.
+- ⬜ **Tenant answers in the portal**: accept or decline from the resident portal, then e-sign the new lease.
+- ⬜ **Move-in checklist**: keys, meter readings, condition photos, first payment.
+- ⬜ **Move-out**: notice, inspection, deposit return statement (needs attorney review).
+
+Behaviour changes in Phase 3:
+- Finding tenants has a new **Lease renewals** menu item, and the lease page has an **Offer a renewal** button (or the open offer's status) and a Lease renewals list.
+- New nightly job `renewal_expiry` marks unanswered offers past their date as expired.
+- Recording "Tenant declined" changes the current lease's status to notice; "Tenant accepted" may set the current lease's end date.
+- Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.
