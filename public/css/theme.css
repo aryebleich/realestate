@@ -134,11 +134,11 @@ h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); }
 
 /* ---------- forms ---------- */
 .form input:not([type=checkbox]):not([type=radio]), .form select, .form textarea,
-.inline-form select, .inline-form input, .inline-search input, .inline-search select, .save-search input, .save-search select, .chat-form input, .roi-input,
+.inline-form select, .inline-form input, .inline-search input, .inline-search select, .save-search input, .save-search select, .chat-form input, .renewal-card input:not([type=checkbox]), .roi-input,
 .cc-filters select, .cc-filters input {
   border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); transition: border-color .2s, box-shadow .2s;
 }
-.form input:focus, .form select:focus, .form textarea:focus, .cc-filters select:focus, .cc-filters input:focus, .inline-form input:focus, .inline-form select:focus, .chat-form input:focus, .inline-search input:focus {
+.form input:focus, .form select:focus, .form textarea:focus, .cc-filters select:focus, .cc-filters input:focus, .inline-form input:focus, .inline-form select:focus, .chat-form input:focus, .renewal-card input:not([type=checkbox]):focus, .inline-search input:focus {
   outline: none; border-color: var(--brand); box-shadow: var(--ring), 0 0 18px rgba(20, 184, 166, .2);
 }
 .roi-input:focus-within { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
@@ -1129,3 +1129,14 @@ td.nowrap { white-space: nowrap; }
 .dash-move { display: flex; gap: .35rem; flex: none; }
 .dash-move .btn { min-width: 2.4rem; justify-content: center; }
 .dash-customize { margin: 1rem 0 0; text-align: right; }
+
+/* Lease renewal offer in the tenant portal */
+.renewal-offer { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
+.renewal-card + .renewal-card { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.renewal-card form { display: grid; gap: .75rem; margin-top: 1rem; }
+.renewal-card label { display: grid; gap: .3rem; font-size: .92rem; }
+.renewal-card label.check { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.45; }
+.renewal-card label.check input { margin-top: .2rem; flex: none; }
+.renewal-card .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+.renewal-card .pre-wrap { white-space: pre-wrap; }
+.renewal-card input:not([type=checkbox]) { min-height: 2.6rem; padding: .5rem .75rem; font: inherit; max-width: 36rem; width: 100%; }

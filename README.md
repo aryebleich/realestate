@@ -410,7 +410,7 @@ dates and to-dos.
 
 ## Lease renewals
 
-On a lease, **Offer a renewal** opens a filled-in offer (next dates, same rent, 30 days to answer). Send it to notify the tenants, then record their answer: accepting makes the new lease as a draft with the same people and deposit and ends the current lease the day before; declining marks the current lease as under notice. Unanswered offers expire overnight. Notice periods and rent caps depend on state and city law (needs attorney review).
+On a lease, **Offer a renewal** opens a filled-in offer (next dates, same rent, 30 days to answer). Send it to notify the tenants, then record their answer: accepting makes the new lease as a draft with the same people and deposit and ends the current lease the day before; declining marks the current lease as under notice. Tenants can also answer in **My portal**: accepting (with a ticked confirmation) makes the new lease and emails everyone on it a link to e-sign; declining marks the current lease as moving out, and the staff member who made the offer is told. Unanswered offers expire overnight. Notice periods and rent caps depend on state and city law (needs attorney review).
 
 ## Backups
 

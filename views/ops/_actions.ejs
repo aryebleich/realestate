@@ -21,6 +21,7 @@
       <form class="inline-form" method="post" action="/app/lease_renewals/<%= row.id %>/accept"><input name="note" placeholder="Note (optional)" maxlength="300" aria-label="Note"><button class="btn btn-small">Tenant accepted</button><button class="btn btn-small btn-ghost" formaction="/app/lease_renewals/<%= row.id %>/decline">Tenant declined</button></form>
       <form class="inline-form confirm" method="post" action="/app/lease_renewals/<%= row.id %>/withdraw" data-confirm="Withdraw this offer?"><button class="link danger">Withdraw</button></form>
     <% } %>
+    <% if (row.status === 'offered') { %><span class="muted small">The tenant can also answer in their portal until <%= row.offer_expires_on || 'you withdraw it' %>.</span><% } %>
     <span class="muted small">Notice periods for a rent increase and any rent caps depend on state and city law (needs attorney review).</span>
   </div>
 <% } else if (n === 'leases') { %>

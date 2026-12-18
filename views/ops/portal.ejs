@@ -2,6 +2,30 @@
 <h1>My portal</h1>
 <% if (paid) { %><div class="alert alert-success">Thank you. Your payment is processing; it shows here once the payment provider confirms it.</div><% } %>
 <% if (cancelled) { %><div class="alert alert-error">Payment cancelled. Nothing was charged.</div><% } %>
+<% if (resident && (resident.renewals.length || renewalMsg || renewalError)) { %>
+<section class="panel mb renewal-offer" id="renewal">
+  <h2>Lease renewal</h2>
+  <% if (renewalMsg) { %><div class="alert alert-success" role="status"><%= renewalMsg %></div><% } %>
+  <% if (renewalError) { %><div class="alert alert-error" role="alert"><%= renewalError %></div><% } %>
+  <% resident.renewals.forEach(o => { const diff = o.rent_cents - o.lease.rent_cents; %>
+  <div class="renewal-card">
+    <p><strong><%= o.lease.property_name %> · unit <%= o.lease.unit_number %></strong></p>
+    <dl class="facts-list">
+      <dt>New lease</dt><dd><%= o.start_date %> to <%= o.end_date || 'month-to-month' %></dd>
+      <dt>Monthly rent</dt><dd><span class="num"><%= usd(o.rent_cents) %></span> <span class="muted small">(now <%= usd(o.lease.rent_cents) %><%= diff ? (diff > 0 ? ', up ' : ', down ') + usd(Math.abs(diff)) : ', no change' %>)</span></dd>
+      <% if (o.offer_expires_on) { %><dt>Answer by</dt><dd><%= o.offer_expires_on %></dd><% } %>
+      <% if (o.message) { %><dt>Message</dt><dd class="pre-wrap"><%= o.message %></dd><% } %>
+    </dl>
+    <form class="stack-form" method="post" action="/app/portal/renewals/<%= o.id %>/accept">
+      <label class="check"><input type="checkbox" name="agree" value="1" required> I want to renew on these terms. I will sign the new lease electronically.</label>
+      <label>Note to your property manager (optional) <input name="note" maxlength="300"></label>
+      <div class="btn-row"><button class="btn">Accept the renewal</button><button class="btn btn-ghost" formaction="/app/portal/renewals/<%= o.id %>/decline" formnovalidate>No thanks, I'm moving out</button></div>
+    </form>
+    <p class="muted small">Your current lease stays as it is until the new lease is signed by everyone. Declining means you plan to move out when your current lease ends.</p>
+  </div>
+  <% }) %>
+</section>
+<% } %>
 <% leases.forEach(l => { %>
 <section class="panel">
   <div class="app-head"><h2><%= l.property_name %> · unit <%= l.unit_number %></h2><div class="kpi"><strong><%= usd(Math.max(0, l.balance)) %></strong><span><%= l.balance < 0 ? 'credit ' + usd(-l.balance) : 'balance due' %></span></div></div>

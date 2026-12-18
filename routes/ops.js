@@ -995,6 +995,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       planRequests: require('../lib/collections').requestableFor(ax.userId),
       letters: require('../lib/collections').lettersForResident(ax.userId),
       autopay: require('../lib/autopay').forResident(ax.userId),
+      renewals: require('../lib/renewals').openForResident(ax.userId).map((o) => ({ ...o, lease: leases.find((l) => l.id === o.lease_id) })).filter((o) => o.lease),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
     const vendor = ax.roles.has('vendor') ? {
@@ -1008,7 +1009,21 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     }
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
-    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '' });
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '', renewalMsg: ({ accepted: 'Thanks: you accepted the renewal. Your new lease is on its way for e-signature; watch your email for the link.', accepted_draft: 'Thanks: you accepted the renewal. Your property manager will send the new lease for e-signature.', declined: 'Thanks for letting us know. Your property manager will be in touch about moving out.' })[req.query.renewal] || '', renewalError: typeof req.query.renewal_error === 'string' ? req.query.renewal_error.slice(0, 300) : '' });
+  });
+  // A tenant answers a lease renewal offer (lib/renewals.tenantAnswer).
+  r.post('/portal/renewals/:id/:act(accept|decline)', (req, res, next) => {
+    const back = (q) => res.redirect(303, `/app/portal?${q}#renewal`);
+    try {
+      if (req.params.act === 'accept' && req.body.agree !== '1') return back(`renewal_error=${encodeURIComponent('Tick the box to confirm you want to renew on these terms.')}`);
+      const out = require('../lib/renewals').tenantAnswer(req.ax.userId, id(req.params.id), req.params.act, { note: String(req.body.note || ''), siteName });
+      if (!out) return next();
+      for (const l of out.links || []) require('../lib/mailer').queue({ to: l.email, kind: 'signature_request', subject: 'Please sign your renewed lease', body: `Hi ${l.name},\n\nThe renewed lease is ready to review and sign:\n${publicBaseUrl}/sign/${l.token}\n\nThe link is personal; do not forward it.` });
+      back(`renewal=${req.params.act === 'decline' ? 'declined' : out.links ? 'accepted' : 'accepted_draft'}`);
+    } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      back(`renewal_error=${encodeURIComponent(e.message.slice(0, 300))}`);
+    }
   });
   // 1099s for vendors: consent to electronic delivery, and copies sent to them (lib/tax1099).
   r.post('/portal/tax-consent', wrap((req, res, next) => {

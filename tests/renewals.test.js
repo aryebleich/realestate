@@ -127,3 +127,64 @@ test('pages: offer from the lease, send and accept with buttons', async () => {
   // Maintenance staff get no buttons that work.
   assert.notEqual((await client(srv.base, maintU.token)(`/app/lease_renewals/${rid}/withdraw`, { method: 'POST', form: {} })).status, 303);
 });
+
+test('portal: the tenant sees a sent offer, accepts it and the new lease goes out for e-signature', async () => {
+  const l = newLease(inDays(50));
+  R.addLeaseResident(adm, l.id, { resident_id: tenantU.residentId, role: 'primary' });
+  const o = R.create(adm, 'lease_renewals', { lease_id: l.id, start_date: inDays(51), rent_cents: 155000, offer_expires_on: inDays(10), message: 'Hope you stay' });
+  const t = client(srv.base, tenantU.token);
+  assert.doesNotMatch((await t('/app/portal')).text, /Accept the renewal/, 'drafts are not shown');
+  RN.send(adm, o.id);
+  const portal = (await t('/app/portal')).text;
+  assert.match(portal, /Accept the renewal/);
+  assert.match(portal, /up \$50\.00/);
+  // Someone who is not on the lease cannot answer it.
+  const other = makeUser('Olly'); R.grantRole(other.user.id, 'resident');
+  assert.equal((await client(srv.base, other.token)(`/app/portal/renewals/${o.id}/accept`, { method: 'POST', form: { agree: '1' } })).status, 404);
+  // The box must be ticked.
+  const noTick = await t(`/app/portal/renewals/${o.id}/accept`, { method: 'POST', form: {} });
+  assert.match(decodeURIComponent(noTick.headers.get('location')), /Tick the box/);
+  assert.equal(db.prepare('SELECT status FROM lease_renewals WHERE id = ?').get(o.id).status, 'offered');
+  const res = await t(`/app/portal/renewals/${o.id}/accept`, { method: 'POST', form: { agree: '1', note: 'Happy to stay' } });
+  assert.equal(res.status, 303);
+  const r = db.prepare('SELECT * FROM lease_renewals WHERE id = ?').get(o.id);
+  assert.equal(r.status, 'accepted');
+  assert.equal(r.response_note, 'Happy to stay');
+  const fresh = db.prepare('SELECT * FROM leases WHERE id = ?').get(r.new_lease_id);
+  assert.equal(fresh.created_by, tenantU.user.id, 'recorded as the tenant\'s action');
+  const adminEmail = db.prepare('SELECT email FROM users WHERE id = ?').get(admin.user.id).email;
+  if (adminEmail) {
+    assert.match(res.headers.get('location'), /renewal=accepted(#|$)/);
+    assert.equal(fresh.status, 'pending_signature');
+    const req = db.prepare("SELECT id FROM signature_requests WHERE entity_type = 'lease' AND entity_id = ? AND status = 'pending'").get(fresh.id);
+    const roles = db.prepare('SELECT role FROM signature_signers WHERE request_id = ? ORDER BY role').all(req.id).map((s) => s.role);
+    assert.deepEqual(roles, ['landlord', 'resident']);
+    assert.ok(db.prepare("SELECT 1 FROM email_outbox WHERE kind = 'signature_request' AND to_email = 'toni@example.com'").get(), 'the tenant is emailed a signing link');
+  } else {
+    assert.match(res.headers.get('location'), /renewal=accepted_draft/);
+  }
+  const staffNote = db.prepare("SELECT title FROM notifications WHERE user_id = ? AND kind = 'renewal_answer'").get(admin.user.id);
+  assert.match(staffNote.title, /Renewal accepted/);
+  assert.match((await t('/app/portal?renewal=accepted')).text, /you accepted the renewal/);
+  // Answering twice is refused.
+  const again = await t(`/app/portal/renewals/${o.id}/accept`, { method: 'POST', form: { agree: '1' } });
+  assert.match(decodeURIComponent(again.headers.get('location')), /no longer open/);
+  R.update(adm, 'leases', l.id, { status: 'ended' });
+});
+
+test('portal: declining marks moving out; an expired offer cannot be answered', async () => {
+  const l = newLease(inDays(70));
+  R.addLeaseResident(adm, l.id, { resident_id: tenantU.residentId, role: 'primary' });
+  const o = R.create(adm, 'lease_renewals', { lease_id: l.id, start_date: inDays(71), rent_cents: 150000, offer_expires_on: inDays(5) });
+  RN.send(adm, o.id);
+  db.prepare('UPDATE lease_renewals SET offer_expires_on = ? WHERE id = ?').run(inDays(-1), o.id);
+  assert.throws(() => RN.tenantAnswer(tenantU.user.id, o.id, 'decline'), /expired/);
+  db.prepare('UPDATE lease_renewals SET offer_expires_on = ? WHERE id = ?').run(inDays(5), o.id);
+  const t = client(srv.base, tenantU.token);
+  const res = await t(`/app/portal/renewals/${o.id}/decline`, { method: 'POST', form: { note: 'Moving away' } });
+  assert.match(res.headers.get('location'), /renewal=declined/);
+  assert.equal(db.prepare('SELECT status FROM lease_renewals WHERE id = ?').get(o.id).status, 'declined');
+  assert.equal(leaseRow(l.id).status, 'notice');
+  assert.match(db.prepare("SELECT title FROM notifications WHERE user_id = ? AND kind = 'renewal_answer' ORDER BY id DESC").get(admin.user.id).title, /declined/);
+  R.update(adm, 'leases', l.id, { status: 'ended' });
+});

@@ -65,7 +65,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Showings and guest cards | 🟡 | Guest cards ✅; showing scheduling queued (Phase 12) |
 | Online applications | ✅ | With status page |
 | Lease generation, templates, e-signature | ✅ | Built-in e-signature with audit trail |
-| Lease renewals | 🟡 | Staff offers, send and record the answer ✅; tenant answers in the portal queued (Phase 3) |
+| Lease renewals | ✅ | Staff offers and sends; the tenant accepts or declines in the portal; the new lease goes out for e-signature |
 
 ### Screening & risk
 | Feature | Status | Notes |
@@ -121,7 +121,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, tenant answers to renewal offers in the portal)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, move-in checklist)
 
 ## Phases
 
@@ -278,7 +278,11 @@ In this order, one piece per run:
   - Send: the tenants on the lease get a notification (and email when set up). Staff then record the answer: **Tenant accepted** makes the new lease as a draft (same unit, deposit carried over, same people) and sets the current lease to end the day before; **Tenant declined** marks the current lease as under notice. **Withdraw** cancels it. A nightly job marks unanswered offers expired.
   - Residents see sent offers for their own leases; drafts stay with staff. Only staff with the leasing section (and admins) can make or answer offers.
   - Notice periods for a rent increase and any rent caps depend on state and city law: marked "needs attorney review" on the offer page.
-- ⬜ **Tenant answers in the portal**: accept or decline from the resident portal, then e-sign the new lease.
+- ✅ **Tenant answers in the portal** (My portal → "Lease renewal"):
+  - A primary tenant or co-tenant sees each sent offer that has not expired: new dates, new rent next to the current rent and the change, the answer-by date and the note. Drafts, other people's offers and expired offers are not shown and cannot be answered.
+  - **Accept** needs a ticked "I want to renew on these terms" box. It makes the new lease (recorded as the tenant's action), ends the current lease the day before, and sends the new lease for e-signature to everyone on it plus the staff member who made the offer, by email. If it cannot be sent (no email on file) the new lease stays a draft and staff are told to send it.
+  - **Decline** marks the current lease as moving out. Either way the staff member who made the offer gets a notification (and email).
+  - The current lease stays as it is until the new one is signed by everyone.
 - ⬜ **Move-in checklist**: keys, meter readings, condition photos, first payment.
 - ⬜ **Move-out**: notice, inspection, deposit return statement (needs attorney review).
 
@@ -286,4 +290,5 @@ Behaviour changes in Phase 3:
 - Finding tenants has a new **Lease renewals** menu item, and the lease page has an **Offer a renewal** button (or the open offer's status) and a Lease renewals list.
 - New nightly job `renewal_expiry` marks unanswered offers past their date as expired.
 - Recording "Tenant declined" changes the current lease's status to notice; "Tenant accepted" may set the current lease's end date.
+- The resident portal shows a new "Lease renewal" box at the top when an offer is waiting, and tenants can answer it there (a new address, `/app/portal/renewals/<id>/accept|decline`). The staff offer page says the tenant can also answer in the portal.
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.
