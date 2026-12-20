@@ -416,6 +416,10 @@ On a lease, **Offer a renewal** opens a filled-in offer (next dates, same rent, 
 
 Completed move-in and move-out inspections show up in the tenant's portal to review and sign, with a note for anything they disagree with. A move-out checklist shows each item's move-in condition beside it. After move-out, **Deposit return** on the lease starts an itemized statement: damaged items from the move-out inspection are offered as deductions, finalizing applies the deposit to what is owed and tells the tenant, and recording the refund takes it out of cash. Every step posts a balanced ledger entry and can be voided. Deduction rules and return deadlines depend on state and city law (needs attorney review).
 
+## For landlords page and cost of vacancy
+
+`/solutions` lists the ten problems landlords name most (late rent, empty units, screening, repairs, deposits, turnover, bookkeeping, surprise bills, deadlines, profitability) and where each is handled in the workspace; the list lives in `lib/solutions.js`. Empty units show what they cost: the rent lost since the last lease ended and the cost per day, from the market rent (or the last rent), on the dashboard and the make-ready board.
+
 ## Backups
 
 **Settings → Backups** (`/app/settings/backups`, admins only). Every night the app copies the whole database (a consistent snapshot, safe while it runs), opens the copy and runs SQLite's integrity check, and compresses it. It keeps the newest 7 daily copies, one a week for 4 weeks and one a month for 6 months, copies made by hand for 30 days (up to 10), and the newest 5 copies taken automatically before a database update. On the 1st of each month the newest copy is unpacked and checked again (a restore test); a failure shows on the page and in the job list. Admins can **Back up now**, **Check** any copy, and **Download** one (it holds everyone's data: keep it safe).

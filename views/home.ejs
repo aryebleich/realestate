@@ -91,6 +91,14 @@
 </section>
 <% } %>
 
+<% if (typeof pains !== 'undefined' && pains.length) { %>
+<section class="container section pain-teaser">
+  <p class="eyebrow">For landlords</p>
+  <h2 class="section-title">The headaches we take off your plate</h2>
+  <ul class="pain-chips"><% pains.forEach((p, i) => { %><li><a href="/solutions#<%= p.key %>"><span><%= i + 1 %></span><%= p.title %></a></li><% }) %></ul>
+  <p><a class="btn btn-ghost" href="/solutions">See how we handle each one</a></p>
+</section>
+<% } %>
 <section class="container section">
   <p class="eyebrow">Built for every role</p>
   <h2>One sign-in, the right view for each person</h2>

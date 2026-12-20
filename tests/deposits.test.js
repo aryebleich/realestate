@@ -158,3 +158,21 @@ test('when deductions are more than the deposit, the rest stays owed', () => {
   const other = R.create(adm, 'inspections', { property_id: P.id, unit_id: U2.id, kind: 'move_out', scheduled_on: day(-1) });
   assert.throws(() => R.create(adm, 'deposit_statements', { lease_id: lease.id, inspection_id: other.id }), /move-out inspection/);
 });
+
+test('cost of vacancy: days empty times daily rent, on the board and the dashboard', async () => {
+  const M = require('../lib/maintenance');
+  const U3 = R.create(adm, 'units', { property_id: P.id, unit_number: '9', status: 'vacant', market_rent_cents: 182500 });
+  R.create(adm, 'leases', { unit_id: U3.id, status: 'ended', start_date: day(-400), end_date: day(-11), rent_cents: 170000 });
+  const v = M.vacancyCost(db.prepare('SELECT * FROM units WHERE id = ?').get(U3.id));
+  assert.equal(v.days, 10);
+  assert.equal(v.daily_cents, 6000, '$1,825 a month is $60 a day');
+  assert.equal(v.lost_cents, 60000);
+  assert.equal(M.vacancyCost({ ...db.prepare('SELECT * FROM units WHERE id = ?').get(U3.id), status: 'occupied' }), null);
+  const sum = M.vacancySummary([P.id]);
+  assert.ok(sum.units >= 1 && sum.lost_cents >= 60000);
+  const c = client(srv.base, admin.token);
+  assert.match((await c('/app/maintenance')).text, /\$600\.00<\/strong> rent lost/);
+  assert.match((await c('/app')).text, /rent lost so far on/);
+  // Maintenance staff at the property see the board figure too; residents never do.
+  assert.doesNotMatch((await client(srv.base, tenantU.token)('/app')).text, /rent lost so far/);
+});

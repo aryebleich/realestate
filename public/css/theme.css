@@ -1155,3 +1155,30 @@ td.nowrap { white-space: nowrap; }
 .cond-damaged { color: var(--err-ink); font-weight: 600; }
 .renewal-card textarea { min-height: 4.5rem; padding: .5rem .75rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; max-width: 36rem; }
 .insp-table input, .insp-table select { max-width: 100%; min-width: 0; }
+
+/* Cost of vacancy on the make-ready board */
+.vacancy-total { margin: .2rem 0 1rem; padding: .7rem .9rem; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); }
+.vacancy-cost { margin: .2rem 0 .5rem; color: var(--warn-ink); }
+
+/* Landlord problems we solve (/solutions) and the homepage teaser */
+.solutions h1 { max-width: 22ch; }
+.pain-index { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 2rem; }
+.pain-index a, .pain-chips a { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: .92rem; text-decoration: none; }
+.pain-index span, .pain-chips span { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; border-radius: 50%; background: color-mix(in srgb, var(--brand) 16%, transparent); color: var(--brand); font-size: .78rem; font-weight: 700; }
+.pain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.1rem; }
+.pain { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; padding: 1.4rem; border: 1px solid var(--line); border-radius: 18px; background: var(--card); scroll-margin-top: 5rem; }
+.pain-num { width: 2.6rem; height: 2.6rem; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 1.15rem; color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.pain h2 { margin: 0 0 .35rem; font-size: 1.3rem; }
+.pain h3 { margin: 1rem 0 .4rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--brand); }
+.pain-what { margin: 0; color: var(--muted); }
+.pain-fixes { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
+.pain-where { margin: .9rem 0 0; font-size: .92rem; }
+.pain-cta { margin-top: 2rem; }
+.pain-chips { list-style: none; padding: 0; margin: 1rem 0 1.4rem; display: flex; flex-wrap: wrap; gap: .55rem; }
+@media (hover: hover) and (pointer: fine) {
+  .pain-index a:hover, .pain-chips a:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
+}
+@media (max-width: 640px) {
+  .pain { grid-template-columns: minmax(0, 1fr); padding: 1.1rem; gap: .6rem; }
+  .pain-num { width: 2.2rem; height: 2.2rem; font-size: 1rem; }
+}

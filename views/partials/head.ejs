@@ -6,7 +6,7 @@
   <title><%= title %> · <%= siteName %></title>
   <meta name="description" content="<%= siteName %> — listings, property management and investment analysis.">
   <link rel="stylesheet" href="/css/style.css?v=9">
-  <link rel="stylesheet" href="/css/theme.css?v=52">
+  <link rel="stylesheet" href="/css/theme.css?v=53">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -24,6 +24,7 @@
       <a href="/listings?deal_type=rent" class="<%= path === '/listings' && query.deal_type === 'rent' ? 'active' : '' %>">Rent</a>
       <a href="/listings" class="<%= path === '/listings' && !query.deal_type ? 'active' : '' %>">All properties</a>
       <% if (typeof mlsEnabled !== 'undefined' && mlsEnabled) { %><a href="/mls" class="<%= path.startsWith('/mls') ? 'active' : '' %>">MLS</a><% } %>
+      <a href="/solutions" class="<%= path === '/solutions' ? 'active' : '' %>">For landlords</a>
       <a href="/roi" class="<%= path === '/roi' ? 'active' : '' %>">ROI</a>
       <a href="/about" class="<%= path === '/about' ? 'active' : '' %>">About</a>
       <a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a>

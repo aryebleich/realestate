@@ -106,6 +106,23 @@ The owner asked us to make these calls. Each can be revisited.
 | Custom fields | ✅ | Properties, units, leases, residents and vendors: 10 field types, required, private, help text, order, archive; on forms, record pages and the API; list columns, choice and yes/no filters, search (lists, global search, API) and CSV export |
 | Read-only and read-write APIs | ✅ | API tokens with read or write scope |
 
+## Landlord pain points (owner's request, 20 December 2026)
+
+The ten problems landlords name most, and what answers each. They are on the public page `/solutions` (lib/solutions.js), linked from the header ("For landlords"), the footer and the homepage.
+
+| # | Problem | What answers it | Status |
+|---|---|---|---|
+| 1 | Chasing late rent | Reminders, online payment and autopay, automatic late fees, tenant-requested payment plans, collection letters (attorney review) | ✅ |
+| 2 | Empty units bleeding money | Cost of vacancy (rent lost so far and per day) on the dashboard and make-ready board, make-ready checklists, listings feed, rent suggestions, leasing pipeline | ✅ |
+| 3 | Placing the wrong tenant | Written screening criteria, income rule, screening agency requests, adverse action notices | ✅ (direct agency results need a partner) |
+| 4 | Repair requests at all hours | Portal requests with photos and video, urgency triage, bids, vendor portal, preventive maintenance, repeat repairs | ✅ (24/7 after-hours intake queued) |
+| 5 | Security deposit disputes | Tenant-signed move-in and move-out reports, move-in beside move-out, itemized deposit statement in the books | ✅ |
+| 6 | Good tenants leaving | Leases ending on the dashboard and calendar, renewal offers, tenant answers in the portal, e-sign | ✅ |
+| 7 | Bookkeeping and tax season | Double-entry ledger, bank feeds, reconciliation, owner statements, cash flow, 1099 preparation | 🟡 (separate books per LLC queued in Phase 4) |
+| 8 | Surprise bills | Property tax installments and appeal deadlines, policy renewals, loan maturities, phone calendar | ✅ |
+| 9 | Missed deadlines and paperwork | Critical lease dates, insurance certificates with expiry alerts, change history, attorney-review flags | ✅ |
+| 10 | Not knowing which property makes money | Portfolio dashboard, budget against actual, income statements, ROI calculator | ✅ |
+
 ## Build queue
 
 The scheduled runs take the first unfinished item:
@@ -303,4 +320,6 @@ Behaviour changes in Phase 3:
 - Tenants see a new "Condition reports and deposit" box in the portal when a move-in or move-out report or a deposit statement exists, with new portal addresses for them. Residents could already open move-in and move-out inspections; now they can sign them.
 - Tenants has a new **Deposit returns** menu item, and the lease page has a **Deposit return** button for current and ended leases (Money section only).
 - Inspection checklists show the tenant's signature, a move-out checklist shows the move-in condition beside each item, and the checklist table now stacks on phones.
+- The public site has a new **For landlords** page (`/solutions`) with the ten problems above, a header link to it, a footer link and a short list on the homepage. Nothing was removed from those pages.
+- The dashboard shows a line with the rent lost on empty units and their cost per day (admins, staff and owners, only when a unit is empty after a lease ended), and the make-ready board shows the same per unit and in total.
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.

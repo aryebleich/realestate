@@ -213,7 +213,10 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     // Staff, owners and admins get the portfolio command center (filters: segment, state, search, sort, page).
     const cc = home.canReport ? require('../lib/portfolio').build(req.ax, req.query) : null;
     const dash = require('../lib/dashboard-prefs').layout(req.ax.userId, home, cc);
-    res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, dash, svg: cc ? require('../lib/dashboard-svg') : null });
+    // Cost of empty units at the properties this person sees (admins, staff, owners).
+    const vacancy = req.ax.isAdmin || req.ax.staff || req.ax.roles.has('owner')
+      ? require('../lib/maintenance').vacancySummary(R.list(req.ax, 'properties', {}, { max: 5000 }).data.map((p) => p.id)) : null;
+    res.render('app/overview', { title: 'Dashboard', overview: R.overview(req.ax), home, cc, dash, vacancy, svg: cc ? require('../lib/dashboard-svg') : null });
   });
 
   // Dashboard choices (lib/dashboard-prefs): which boxes show, and their order. Only boxes that apply are listed.

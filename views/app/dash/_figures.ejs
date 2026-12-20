@@ -1,3 +1,6 @@
+<% if (typeof vacancy !== 'undefined' && vacancy && vacancy.units) { %>
+<p class="vacancy-total dash-vacancy"><strong><%= usd(vacancy.lost_cents) %></strong> rent lost so far on <%= vacancy.units %> empty unit<%= vacancy.units === 1 ? '' : 's' %>; they cost <strong><%= usd(vacancy.daily_cents) %></strong> a day. <a href="/app/maintenance#board">Make-ready board</a> · <a href="/app/marketing">Advertise</a></p>
+<% } %>
 <% if (cc) { %>
 <%- include('../_command') %>
 <% } else { %>

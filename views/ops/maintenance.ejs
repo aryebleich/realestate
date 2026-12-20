@@ -13,9 +13,13 @@
 </section>
 <section class="panel mt" id="board">
   <h2>Make-ready board</h2>
+  <% const vac = board.map(u => u.vacancy).filter(Boolean); if (vac.length) { const lost = vac.reduce((s, v) => s + v.lost_cents, 0), perDay = vac.reduce((s, v) => s + v.daily_cents, 0); %>
+  <p class="vacancy-total"><strong><%= usd(lost) %></strong> rent lost so far on <%= vac.length %> empty unit<%= vac.length === 1 ? '' : 's' %>, and <strong><%= usd(perDay) %></strong> more every day they stay empty.</p>
+  <% } %>
   <% if (board.length) { %><div class="board"><% board.forEach(u => { %><article class="board-card <%= u.late ? 'late' : '' %>">
     <h3><%= u.property_name %> · <%= u.unit_number %></h3>
     <p class="small muted"><%= u.status.replace('_', ' ') %><%= u.move_out ? ' · out ' + u.move_out : '' %><%= u.next_move_in ? ' · next move-in ' + u.next_move_in : '' %><%= u.late ? ' · late' : '' %></p>
+    <% if (u.vacancy) { %><p class="vacancy-cost small">Empty <%= u.vacancy.days %> day<%= u.vacancy.days === 1 ? '' : 's' %> · <strong><%= usd(u.vacancy.lost_cents) %></strong> rent lost · <%= usd(u.vacancy.daily_cents) %> a day</p><% } %>
     <% if (u.tasks.length) { %><span class="meter" aria-label="<%= u.pct %>% done"><span class="meter-fill" data-pct="<%= u.pct %>"></span></span>
     <ul class="tasks"><% u.tasks.forEach(t => { %><li><form class="inline-form" method="post" action="/app/maintenance/turn-task/<%= t.id %>"><select name="status" aria-label="<%= t.title %>" class="autosubmit"><% ['todo', 'doing', 'done'].forEach(s => { %><option <%= t.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select> <span class="task-title <%= t.status === 'done' ? 'muted' : '' %>"><%= t.title %><% if (t.due_on) { %> <span class="small muted"><%= t.due_on.slice(5) %></span><% } %></span><noscript><button class="link">Save</button></noscript></form></li><% }) %></ul>
     <% } else { %><form class="inline-form" method="post" action="/app/maintenance/turn/<%= u.id %>"><input type="date" name="due_on" aria-label="Ready by"><button class="btn btn-small">Start turn</button></form><% } %>

@@ -158,6 +158,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
       title: 'Find your next home',
       featured: store.featuredListings(6),
       cities: store.cities(),
+      pains: require('./lib/solutions').PAINS,
       roi: Roi.calculate({}),
       stats: store.db.prepare(`SELECT
         (SELECT COUNT(*) FROM listings WHERE status = 'active') AS listings,
@@ -204,6 +205,7 @@ function createApp(config = configFromEnv(), { googleClient } = {}) {
   });
 
   app.get('/about', (req, res) => res.render('about', { title: 'About us' }));
+  app.get('/solutions', (req, res) => res.render('solutions', { title: 'Landlord problems we solve', pains: require('./lib/solutions').PAINS }));
   app.get('/contact', (req, res) =>
     res.render('contact', {
       title: 'Contact us', sent: req.query.sent === '1', errors: [],

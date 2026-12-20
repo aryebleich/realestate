@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+<section class="container section solutions">
+  <p class="eyebrow">For landlords</p>
+  <h1>Ten landlord headaches, and what we do about them</h1>
+  <p class="lead section-lead">These are the problems owners and managers bring up again and again. Each one below says what goes wrong and which parts of <%= siteName %> handle it, with where to find them once you sign in.</p>
+  <nav class="pain-index" aria-label="The ten problems">
+    <% pains.forEach((p, i) => { %><a href="#<%= p.key %>"><span><%= i + 1 %></span><%= p.title %></a><% }) %>
+  </nav>
+  <ol class="pain-list">
+    <% pains.forEach((p, i) => { %>
+    <li class="pain" id="<%= p.key %>">
+      <div class="pain-num" aria-hidden="true"><%= i + 1 %></div>
+      <div class="pain-body">
+        <h2><%= p.title %></h2>
+        <p class="pain-what"><%= p.pain %></p>
+        <h3>What we do</h3>
+        <ul class="pain-fixes"><% p.fixes.forEach(f => { %><li><%= f %></li><% }) %></ul>
+        <p class="pain-where">Find it in <a href="<%= p.href %>"><%= p.where %></a></p>
+      </div>
+    </li>
+    <% }) %>
+  </ol>
+  <div class="pain-cta panel">
+    <h2>See it with your own properties</h2>
+    <p>Create an account, add a property, and the dashboard starts filling in.</p>
+    <p><a class="btn" href="/signup">Create an account</a> <a class="btn btn-ghost" href="/roi">Try the ROI calculator</a> <a class="btn btn-ghost" href="/contact">Ask a question</a></p>
+    <p class="muted small">Outside services such as online payments, screening agencies, text messages and bank feeds switch on when you connect your accounts with them.</p>
+  </div>
+</section>
+<%- include('partials/foot') %>
