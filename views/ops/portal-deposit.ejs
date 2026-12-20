@@ -1,0 +1,23 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/portal#move-reports">My portal</a></p>
+<h1><%= title %></h1>
+<p class="muted"><%= st.property_name %> · unit <%= st.unit_number %><%= st.move_out_on ? ' · moved out ' + st.move_out_on : '' %> · sent <%= (st.finalized_at || '').slice(0, 10) %></p>
+<section class="panel deposit-panel">
+  <div class="deposit-sum">
+    <div><span>Deposit held</span><strong class="num"><%= usd(F.held) %></strong></div>
+    <div><span>Unpaid rent and charges</span><strong class="num"><%= usd(F.unpaid) %></strong></div>
+    <div><span>Deductions</span><strong class="num"><%= usd(F.deductions) %></strong></div>
+    <div class="deposit-result"><span><%= F.owed > 0 ? 'You still owe' : 'Refund to you' %></span><strong class="num"><%= usd(F.owed > 0 ? F.owed : F.refund) %></strong></div>
+  </div>
+  <h2>Deductions</h2>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>What</th><th class="num">Amount</th></tr></thead><tbody>
+    <% F.items.forEach(d => { %><tr><td data-label="What"><%= d.description %></td><td data-label="Amount" class="num"><%= usd(d.amount_cents) %></td></tr><% }) %>
+    <% if (!F.items.length) { %><tr><td colspan="2" class="muted">No deductions.</td></tr><% } %>
+  </tbody></table></div>
+  <% if (st.status === 'refunded') { %><p>Your refund of <strong><%= usd(st.refund_cents) %></strong> was paid on <%= st.refund_paid_on %><%= st.refund_method ? ' by ' + ({ check: 'check', ach: 'bank transfer', cash: 'cash', other: 'other' })[st.refund_method] : '' %><%= st.refund_reference ? ' (' + st.refund_reference + ')' : '' %>.</p>
+  <% } else if (st.refund_cents > 0) { %><p>Your refund of <strong><%= usd(st.refund_cents) %></strong> is on its way<%= st.forwarding_address ? ' to the forwarding address you gave' : '' %>.</p><% } %>
+  <% if (F.owed > 0) { %><p>The deposit did not cover everything: <strong><%= usd(F.owed) %></strong> is still owed. It shows on your account.</p><% } %>
+  <p class="small">Questions about a deduction? Message the office from your portal.</p>
+  <p class="muted small"><%= note %></p>
+</section>
+<%- include('../app/_close') %>

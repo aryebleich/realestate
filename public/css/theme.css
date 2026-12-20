@@ -1140,3 +1140,18 @@ td.nowrap { white-space: nowrap; }
 .renewal-card .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; }
 .renewal-card .pre-wrap { white-space: pre-wrap; }
 .renewal-card input:not([type=checkbox]) { min-height: 2.6rem; padding: .5rem .75rem; font: inherit; max-width: 36rem; width: 100%; }
+
+/* Deposit return statement (staff and portal) */
+.deposit-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: .75rem; margin: .5rem 0 1rem; }
+.deposit-sum > div { display: grid; gap: .2rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.deposit-sum span { font-size: .82rem; color: var(--muted); }
+.deposit-sum strong { font-size: 1.2rem; text-align: left; }
+.deposit-sum .deposit-result { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.deposit-panel .inline-form { flex-wrap: wrap; gap: .5rem; align-items: center; }
+.deposit-panel .deposit-add input:not(.num-input) { flex: 1 1 220px; min-width: 0; }
+.deposit-suggest { padding: .55rem 0; border-top: 1px solid var(--line); }
+.deposit-suggest > span { flex: 1 1 260px; min-width: 0; font-size: .92rem; }
+.cond-poor { color: var(--warn-ink); font-weight: 600; }
+.cond-damaged { color: var(--err-ink); font-weight: 600; }
+.renewal-card textarea { min-height: 4.5rem; padding: .5rem .75rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; max-width: 36rem; }
+.insp-table input, .insp-table select { max-width: 100%; min-width: 0; }

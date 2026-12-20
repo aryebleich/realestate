@@ -95,6 +95,15 @@
   <p class="muted small">Pay as usual from your account; payments count toward the plan. Questions? Message the office.</p>
 </section>
 <% }) %>
+<% if (resident.reports.length || resident.deposits.length) { %>
+<section class="panel mt" id="move-reports">
+  <h2>Condition reports and deposit</h2>
+  <ul class="plain-list">
+    <% resident.deposits.forEach(d => { %><li><a href="/app/portal/deposit/<%= d.id %>">Security deposit statement</a> · <%= d.property_name %> unit <%= d.unit_number %> · <%= d.owed_cents > 0 ? 'you owe ' + usd(d.owed_cents) : 'refund ' + usd(d.refund_cents) %><%= d.status === 'refunded' ? ' (paid ' + d.refund_paid_on + ')' : '' %></li><% }) %>
+    <% resident.reports.forEach(i => { %><li><a href="/app/portal/inspections/<%= i.id %>"><%= i.kind === 'move_in' ? 'Move-in' : 'Move-out' %> condition report</a> · <%= i.property_name %> unit <%= i.unit_number %> · <%= i.scheduled_on %> <% if (i.tenant_signed_at) { %><span class="pill pill-active">Signed</span><% } else { %><span class="pill pill-pending">Please review and sign</span><% } %></li><% }) %>
+  </ul>
+</section>
+<% } %>
 <% if (resident.letters.length) { %>
 <section class="panel mt" id="letters">
   <h2>Letters about your account</h2>

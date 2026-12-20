@@ -1,13 +1,16 @@
 <%- include('../app/_open') %>
 <p class="crumbs"><a href="/app/inspections/<%= insp.id %>">Inspection #<%= insp.id %></a></p>
 <h1><%= (insp.kind || 'Inspection').replace('_', ' ') %> checklist</h1>
+<% if (before) { %><p class="small">Compared with the <a href="/app/inspections/<%= before.id %>/checklist">move-in inspection of <%= before.completed_on || before.scheduled_on %></a>: items that got worse are marked.</p><% } %>
+<% if (['move_in', 'move_out'].includes(insp.kind)) { %><div class="panel subtle small"><% if (insp.tenant_signed_at) { %>Signed by the tenant (<strong><%= insp.tenant_signed_name %></strong>) on <%= insp.tenant_signed_at.slice(0, 10) %>.<% if (insp.tenant_note) { %> Their note: <span class="pre-wrap"><%= insp.tenant_note %></span><% } %><% } else if (insp.status === 'completed') { %>Waiting for the tenant to review and sign this report in their portal.<% } else { %>Once you mark this inspection completed, the tenant can review and sign it in their portal.<% } %></div><% } %>
 <% if (saved !== '') { %><div class="alert alert-success">Saved<%= Number(saved) ? `; ${saved} work order(s) created` : '' %>.</div><% } %>
 <form method="post" class="panel">
-  <% let area = null; items.forEach(it => { if (it.area !== area) { if (area !== null) { %></tbody></table><% } area = it.area; %><h2><%= area %></h2><table class="table"><thead><tr><th>Item</th><th>Condition</th><th>Notes</th></tr></thead><tbody><% } %>
-  <tr><td><%= it.item %><% if (it.work_order_id) { %> <a class="small" href="/app/work_orders/<%= it.work_order_id %>">WO #<%= it.work_order_id %></a><% } %></td>
-    <td><select name="c_<%= it.id %>" aria-label="<%= it.item %> condition" <%= canManage ? '' : 'disabled' %>><% ['na', 'good', 'fair', 'poor', 'damaged'].forEach(c => { %><option value="<%= c %>" <%= it.condition === c ? 'selected' : '' %>><%= c === 'na' ? 'n/a' : c %></option><% }) %></select></td>
-    <td><input name="n_<%= it.id %>" value="<%= it.notes %>" maxlength="500" aria-label="<%= it.item %> notes" <%= canManage ? '' : 'disabled' %>></td></tr>
-  <% }) %><% if (area !== null) { %></tbody></table><% } %>
+  <% let area = null; items.forEach(it => { if (it.area !== area) { if (area !== null) { %></tbody></table></div><% } area = it.area; %><h2><%= area %></h2><div class="table-wrap"><table class="table responsive insp-table"><thead><tr><th>Item</th><% if (before) { %><th>At move-in</th><% } %><th>Condition</th><th>Notes</th></tr></thead><tbody><% } %>
+  <tr><td data-label="Item"><%= it.item %><% if (it.work_order_id) { %> <a class="small" href="/app/work_orders/<%= it.work_order_id %>">WO #<%= it.work_order_id %></a><% } %></td>
+    <% if (before) { const rank = { good: 0, fair: 1, poor: 2, damaged: 3 }; const was = it.move_in ? it.move_in.condition : null; const worse = was && rank[was] !== undefined && rank[it.condition] !== undefined && rank[it.condition] > rank[was]; %><td data-label="At move-in" class="<%= worse ? 'cond-damaged' : '' %>"><%= was ? (was === 'na' ? 'n/a' : was) : '—' %><%= worse ? ' · worse now' : '' %><%= it.move_in && it.move_in.notes ? ' · ' + it.move_in.notes : '' %></td><% } %>
+    <td data-label="Condition"><select name="c_<%= it.id %>" aria-label="<%= it.item %> condition" <%= canManage ? '' : 'disabled' %>><% ['na', 'good', 'fair', 'poor', 'damaged'].forEach(c => { %><option value="<%= c %>" <%= it.condition === c ? 'selected' : '' %>><%= c === 'na' ? 'n/a' : c %></option><% }) %></select></td>
+    <td data-label="Notes"><input name="n_<%= it.id %>" value="<%= it.notes %>" maxlength="500" aria-label="<%= it.item %> notes" <%= canManage ? '' : 'disabled' %>></td></tr>
+  <% }) %><% if (area !== null) { %></tbody></table></div><% } %>
   <% if (!items.length) { %><p class="muted">No checklist items.</p><% } %>
   <% if (canManage) { %>
   <label class="check"><input type="checkbox" name="create_work_orders" value="1" checked> Create work orders for items marked poor or damaged</label>

@@ -132,7 +132,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
-| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign, renewal offers) |
+| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign, renewals, signed condition reports, deposit returns) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
@@ -283,12 +283,24 @@ In this order, one piece per run:
   - **Accept** needs a ticked "I want to renew on these terms" box. It makes the new lease (recorded as the tenant's action), ends the current lease the day before, and sends the new lease for e-signature to everyone on it plus the staff member who made the offer, by email. If it cannot be sent (no email on file) the new lease stays a draft and staff are told to send it.
   - **Decline** marks the current lease as moving out. Either way the staff member who made the offer gets a notification (and email).
   - The current lease stays as it is until the new one is signed by everyone.
-- ⬜ **Move-in checklist**: keys, meter readings, condition photos, first payment.
-- ⬜ **Move-out**: notice, inspection, deposit return statement (needs attorney review).
+- ✅ **Condition reports signed by the tenant** (My portal → "Condition reports and deposit"):
+  - A completed move-in or move-out inspection of the tenant's unit appears in their portal. They check every item, write what they disagree with, and sign by typing their name. The note and signature stay with the report and the staff member who made the inspection is notified.
+  - The staff checklist shows whether the tenant signed, and a move-out checklist shows each item's move-in condition beside it, marking items that got worse.
+- ✅ **Security deposit return** (Tenants → Deposit returns, and "Deposit return" on a lease):
+  - One statement per tenancy, tied to the move-out inspection. The deposit held is read from the ledger, including deposits carried over from renewed leases.
+  - Items marked poor or damaged at move-out are offered as deductions with their move-in condition shown (normal wear and tear is not deducted); other deductions can be added.
+  - Finalize posts each deduction as a charge, applies the deposit to everything owed (unpaid rent and the deductions), and notifies the tenant, who sees the itemized statement in the portal. Anything the deposit did not cover stays on their balance.
+  - "Record the refund as paid" (date, check or bank transfer, reference) takes the refund out of deposits held and out of cash. Void reverses every posting. Every step is a balanced ledger entry.
+  - Money section only (accountants, property managers, admins). The page says that allowed deductions, the return deadline, interest and delivery depend on state and city law (needs attorney review).
+- ⬜ **Move-in checklist**: keys handed over, meter readings, condition photos, first payment.
+- ⬜ **Move-out notice**: the tenant gives notice in the portal with a forwarding address.
 
 Behaviour changes in Phase 3:
 - Finding tenants has a new **Lease renewals** menu item, and the lease page has an **Offer a renewal** button (or the open offer's status) and a Lease renewals list.
 - New nightly job `renewal_expiry` marks unanswered offers past their date as expired.
 - Recording "Tenant declined" changes the current lease's status to notice; "Tenant accepted" may set the current lease's end date.
 - The resident portal shows a new "Lease renewal" box at the top when an offer is waiting, and tenants can answer it there (a new address, `/app/portal/renewals/<id>/accept|decline`). The staff offer page says the tenant can also answer in the portal.
+- Tenants see a new "Condition reports and deposit" box in the portal when a move-in or move-out report or a deposit statement exists, with new portal addresses for them. Residents could already open move-in and move-out inspections; now they can sign them.
+- Tenants has a new **Deposit returns** menu item, and the lease page has a **Deposit return** button for current and ended leases (Money section only).
+- Inspection checklists show the tenant's signature, a move-out checklist shows the move-in condition beside each item, and the checklist table now stacks on phones.
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.

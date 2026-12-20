@@ -26,7 +26,61 @@
   </div>
 <% } else if (n === 'leases') { %>
   <% const rnw = typeof renewal !== 'undefined' ? renewal : null; const open = rnw && rnw.open; const sug = rnw ? rnw.suggest : null; %>
-  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leases/<%= row.id %>/ledger">Ledger &amp; charges</a> <a class="btn btn-small btn-ghost" href="/app/leases/<%= row.id %>/terms">Terms: rent schedule, recurring charges &amp; dates</a> <a class="btn btn-small btn-ghost" href="/app/leases/<%= row.id %>/insurance">Insurance certificates</a><% if (canManage && ['draft', 'pending_signature'].includes(row.status)) { %><form class="inline-form" method="post" action="/app/leases/<%= row.id %>/sign"><button class="btn btn-small btn-ghost">Send for e-signature</button></form><% } %><% if (open) { %> <a class="btn btn-small" href="/app/lease_renewals/<%= open.id %>">Renewal offer (<%= open.status %>)</a><% } else if (sug && canManage && ['active', 'notice'].includes(row.status)) { %> <a class="btn btn-small btn-ghost" href="/app/lease_renewals/new?<%= new URLSearchParams({ lease_id: row.id, start_date: sug.start_date, end_date: sug.end_date, rent_cents: (sug.rent_cents / 100).toFixed(2), offer_expires_on: sug.offer_expires_on }) %>">Offer a renewal</a><% } %></div>
+  <div class="panel subtle actions"><a class="btn btn-small" href="/app/leases/<%= row.id %>/ledger">Ledger &amp; charges</a> <a class="btn btn-small btn-ghost" href="/app/leases/<%= row.id %>/terms">Terms: rent schedule, recurring charges &amp; dates</a> <a class="btn btn-small btn-ghost" href="/app/leases/<%= row.id %>/insurance">Insurance certificates</a><% if (canManage && ['draft', 'pending_signature'].includes(row.status)) { %><form class="inline-form" method="post" action="/app/leases/<%= row.id %>/sign"><button class="btn btn-small btn-ghost">Send for e-signature</button></form><% } %><% if (open) { %> <a class="btn btn-small" href="/app/lease_renewals/<%= open.id %>">Renewal offer (<%= open.status %>)</a><% } else if (sug && canManage && ['active', 'notice'].includes(row.status)) { %> <a class="btn btn-small btn-ghost" href="/app/lease_renewals/new?<%= new URLSearchParams({ lease_id: row.id, start_date: sug.start_date, end_date: sug.end_date, rent_cents: (sug.rent_cents / 100).toFixed(2), offer_expires_on: sug.offer_expires_on }) %>">Offer a renewal</a><% } %><% const dep = typeof deposit !== 'undefined' ? deposit : null; if (dep && dep.open) { %> <a class="btn btn-small" href="/app/deposit_statements/<%= dep.open.id %>">Deposit statement (<%= dep.open.status %>)</a><% } else if (dep) { %> <a class="btn btn-small btn-ghost" href="/app/deposit_statements/new?<%= new URLSearchParams(Object.assign({ lease_id: row.id }, dep.moveOutId ? { inspection_id: dep.moveOutId } : {}, row.end_date ? { move_out_on: row.end_date } : {})) %>">Deposit return</a><% } %></div>
+<% } else if (n === 'deposit_statements') { %>
+  <% const dep = typeof deposit !== 'undefined' ? deposit : null; if (dep) { const F = dep.figures; const usd = dep.usd; const edit = dep.canMoney && row.status === 'draft'; %>
+  <% const depMsg = { final: 'Finalized: the deductions and the deposit are posted to the ledger, and the tenant was notified.', refund: 'Refund recorded.', void: 'Voided: every posting was reversed.', added: 'Deduction added.', removed: 'Deduction removed.' }[typeof query !== 'undefined' && query ? query.done : '']; %>
+  <% if (depMsg) { %><div class="alert alert-success" role="status"><%= depMsg %></div><% } %>
+  <section class="panel deposit-panel">
+    <div class="app-head"><h2>Deposit return</h2><span class="pill"><%= row.status %></span></div>
+    <div class="deposit-sum">
+      <div><span>Deposit held</span><strong class="num"><%= usd(F.held) %></strong></div>
+      <div><span>Unpaid rent and charges</span><strong class="num"><%= usd(F.unpaid) %></strong></div>
+      <div><span>Deductions</span><strong class="num"><%= usd(F.deductions) %></strong></div>
+      <div class="deposit-result"><span><%= F.owed > 0 ? 'Tenant still owes' : 'Refund to the tenant' %></span><strong class="num"><%= usd(F.owed > 0 ? F.owed : F.refund) %></strong></div>
+    </div>
+    <h3>Deductions</h3>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>What</th><th class="num">Amount</th><% if (edit) { %><th></th><% } %></tr></thead><tbody>
+      <% F.items.forEach(d => { %><tr><td data-label="What"><%= d.description %></td><td data-label="Amount" class="num"><%= usd(d.amount_cents) %></td><% if (edit) { %><td><form class="inline-form" method="post" action="/app/deposit_statements/<%= row.id %>/deductions/<%= d.id %>/remove"><button class="link danger">Remove</button></form></td><% } %></tr><% }) %>
+      <% if (!F.items.length) { %><tr><td colspan="3" class="muted">No deductions.</td></tr><% } %>
+    </tbody></table></div>
+    <% if (edit) { %>
+      <% if (dep.suggestions.length) { %>
+      <h3>From the move-out inspection</h3>
+      <p class="muted small">Items marked poor or damaged. Compare with move-in: normal wear and tear is not deducted.</p>
+      <% dep.suggestions.forEach(s => { %>
+        <form class="inline-form deposit-suggest" method="post" action="/app/deposit_statements/<%= row.id %>/deductions">
+          <input type="hidden" name="inspection_item_id" value="<%= s.id %>"><input type="hidden" name="description" value="<%= s.area %>: <%= s.item %> (<%= s.condition %>)<%= s.notes ? ' · ' + s.notes : '' %>">
+          <span><strong><%= s.area %>: <%= s.item %></strong> · now <%= s.condition %><%= s.move_in ? ', at move-in ' + (s.move_in.condition === 'na' ? 'n/a' : s.move_in.condition) : ', no move-in record' %><%= s.notes ? ' · ' + s.notes : '' %></span>
+          <input name="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount for <%= s.item %>" class="num-input" required><button class="btn btn-small btn-ghost">Add</button>
+        </form>
+      <% }) %>
+      <% } %>
+      <h3>Add a deduction</h3>
+      <form class="inline-form deposit-add" method="post" action="/app/deposit_statements/<%= row.id %>/deductions">
+        <input name="description" placeholder="What (for example: carpet cleaning, broken blind)" maxlength="300" aria-label="What" required>
+        <input name="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount" class="num-input" required>
+        <button class="btn btn-small btn-ghost">Add</button>
+      </form>
+      <form class="inline-form confirm mt" method="post" action="/app/deposit_statements/<%= row.id %>/finalize" data-confirm="Finalize? The deductions and the deposit are posted to the ledger and the tenant is notified.">
+        <button class="btn">Finalize and send to the tenant</button>
+      </form>
+    <% } %>
+    <% if (dep.canMoney && row.status === 'final' && row.refund_cents > 0) { %>
+      <h3>Record the refund as paid</h3>
+      <form class="inline-form deposit-add" method="post" action="/app/deposit_statements/<%= row.id %>/refund">
+        <label>Paid on <input type="date" name="paid_on" required></label>
+        <label>Method <select name="method"><% dep.methods.forEach(m => { %><option value="<%= m %>"><%= { check: 'Check', ach: 'Bank transfer', cash: 'Cash', other: 'Other' }[m] %></option><% }) %></select></label>
+        <input name="reference" placeholder="Check number or reference" maxlength="120" aria-label="Reference">
+        <button class="btn btn-small"><%= 'Record ' + usd(row.refund_cents) + ' paid' %></button>
+      </form>
+    <% } %>
+    <% if (dep.canMoney && ['final', 'refunded'].includes(row.status)) { %>
+      <form class="inline-form confirm mt" method="post" action="/app/deposit_statements/<%= row.id %>/void" data-confirm="Void this statement? Every posting is reversed."><button class="link danger">Void the statement</button></form>
+    <% } %>
+    <p class="muted small mt"><%= dep.note %></p>
+  </section>
+  <% } %>
 <% } else if (n === 'vendors') { %>
   <div class="panel subtle actions"><a class="btn btn-small" href="/app/vendors/<%= row.id %>/insurance">Insurance certificates</a></div>
 <% } else if (n === 'work_orders' && staff) { %>

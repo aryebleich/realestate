@@ -16,7 +16,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 // Order and grouping of the workspace navigation.
 const NAV = [
   ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans', 'owners', 'assets']],
-  ['Leasing', ['prospects', 'applications', 'leases', 'lease_renewals', 'residents', 'insurance_policies']],
+  ['Leasing', ['prospects', 'applications', 'leases', 'lease_renewals', 'residents', 'insurance_policies', 'deposit_statements']],
   ['Maintenance', ['work_orders', 'vendors', 'bids', 'pm_schedules', 'inspections', 'turn_tasks']],
   ['Finance', ['payments', 'charges', 'bills', 'projects', 'bank_accounts', 'budgets', 'gl_accounts']],
   ['Communication', ['announcements', 'tasks', 'my_events']],
@@ -544,6 +544,20 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     };
   }
 
+  // Deposit return data for a lease page (button) and a deposit statement page (figures, deductions, suggestions).
+  function depositInfo(ax, def, row) {
+    if (!['leases', 'deposit_statements'].includes(def.name)) return null;
+    const D = require('../lib/deposits');
+    const pid = def.propertyOf(row);
+    const canMoney = R.manages(ax, pid, 'accounting');
+    if (def.name === 'leases') {
+      if (!canMoney || !['active', 'notice', 'ended'].includes(row.status)) return null;
+      const mo = store.db.prepare("SELECT id FROM inspections WHERE unit_id = ? AND kind = 'move_out' ORDER BY scheduled_on DESC, id DESC LIMIT 1").get(row.unit_id);
+      return { open: D.forLease(row.id) || null, held: Math.max(0, D.held(row.id)), moveOutId: mo ? mo.id : null };
+    }
+    return { canMoney, figures: D.figures(row), suggestions: D.suggestions(row), note: D.LEGAL_NOTE, methods: D.REFUND_METHODS, usd: D.usd };
+  }
+
   function renderDetail(req, res, row, { errors = [], values = null, status = 200 }) {
     const def = req.def;
     const editable = def.canUpdate(req.ax, row) ? R.writableFields(req.ax, def, row) : [];
@@ -566,6 +580,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       leaseResidents: def.name === 'leases' ? R.leaseResidents(req.ax, row.id) : null,
       renewal: def.name === 'leases' && R.list(req.ax, 'lease_renewals', { per_page: 1 }).total >= 0 && R.manages(req.ax, def.propertyOf(row), 'leasing')
         ? { open: require('../lib/renewals').forLease(row.id).find((x) => ['draft', 'offered'].includes(x.status)) || null, suggest: require('../lib/renewals').suggest(row) } : null,
+      deposit: depositInfo(req.ax, def, row),
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
       managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
       canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,

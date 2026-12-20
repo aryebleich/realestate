@@ -183,6 +183,36 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const links = Buffer.from(JSON.stringify(out.links.map((l) => ({ name: l.name, role: l.role, url: `${publicBaseUrl}/sign/${l.token}` })))).toString('base64url');
     res.redirect(303, `/app/leases/${lease.id}/ledger?links=${links}`);
   }));
+  // Security deposit statements (lib/deposits): deductions, finalize, refund paid, void. Accounting section.
+  const depositFor = (req) => {
+    const st = R.get(req.ax, 'deposit_statements', id(req.params.id));
+    if (!st) return null;
+    if (!R.manages(req.ax, R.getDef('deposit_statements').propertyOf(st), 'accounting')) throw Object.assign(new Error('You cannot change deposit returns at this property.'), { status: 403 });
+    return st;
+  };
+  const depositBack = (res, sid, done) => res.redirect(303, `/app/deposit_statements/${sid}?done=${done}`);
+  r.post('/deposit_statements/:id/deductions', wrap((req, res, next) => {
+    const st = depositFor(req); if (!st) return next();
+    const D = require('../lib/deposits');
+    const itemId = Number(req.body.inspection_item_id) || null;
+    if (itemId && !D.suggestions(st).some((s) => s.id === itemId)) throw Object.assign(new Error('That inspection item is not on this move-out inspection.'), { status: 400 });
+    D.addDeduction(st.id, { description: req.body.description, amount_cents: R.dollarsToCents(req.body.amount), inspection_item_id: itemId });
+    depositBack(res, st.id, 'added');
+  }));
+  r.post('/deposit_statements/:id/deductions/:did/remove', wrap((req, res, next) => {
+    const st = depositFor(req); if (!st) return next();
+    require('../lib/deposits').removeDeduction(st.id, id(req.params.did));
+    depositBack(res, st.id, 'removed');
+  }));
+  r.post('/deposit_statements/:id/:act(finalize|refund|void)', wrap((req, res, next) => {
+    const st = depositFor(req); if (!st) return next();
+    const D = require('../lib/deposits');
+    const act = req.params.act;
+    if (act === 'finalize') D.finalize(st.id, req.ax.userId);
+    else if (act === 'refund') D.payRefund(st.id, { paid_on: req.body.paid_on, method: req.body.method, reference: req.body.reference }, req.ax.userId);
+    else D.voidStatement(st.id, req.ax.userId);
+    depositBack(res, st.id, act === 'finalize' ? 'final' : act);
+  }));
   // Lease renewal offers (lib/renewals): send, record the answer, withdraw.
   r.post('/lease_renewals/:id/:act(send|accept|decline|withdraw)', wrap((req, res, next) => {
     const RN = require('../lib/renewals');
@@ -790,7 +820,8 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
   r.get('/inspections/:id/checklist', (req, res, next) => {
     const insp = R.get(req.ax, 'inspections', id(req.params.id));
     if (!insp) return next();
-    res.render('ops/inspection', { title: `Inspection #${insp.id}`, insp, items: maintenance.inspectionItems(insp.id), canManage: R.manages(req.ax, insp.property_id), saved: req.query.saved || '' });
+    const before = require('../lib/deposits').moveInFor(insp);
+    res.render('ops/inspection', { title: `Inspection #${insp.id}`, insp, items: maintenance.inspectionItems(insp.id).map((it) => ({ ...it, move_in: before ? before.at(it) : null })), before: before ? before.inspection : null, canManage: R.manages(req.ax, insp.property_id), saved: req.query.saved || '' });
   });
   r.post('/inspections/:id/checklist', wrap((req, res, next) => {
     const insp = R.get(req.ax, 'inspections', id(req.params.id));
@@ -995,6 +1026,8 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       planRequests: require('../lib/collections').requestableFor(ax.userId),
       letters: require('../lib/collections').lettersForResident(ax.userId),
       autopay: require('../lib/autopay').forResident(ax.userId),
+      reports: require('../lib/deposits').reportsForResident(ax.userId),
+      deposits: require('../lib/deposits').forResident(ax.userId),
       renewals: require('../lib/renewals').openForResident(ax.userId).map((o) => ({ ...o, lease: leases.find((l) => l.id === o.lease_id) })).filter((o) => o.lease),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
@@ -1010,6 +1043,32 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
     res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '', renewalMsg: ({ accepted: 'Thanks: you accepted the renewal. Your new lease is on its way for e-signature; watch your email for the link.', accepted_draft: 'Thanks: you accepted the renewal. Your property manager will send the new lease for e-signature.', declined: 'Thanks for letting us know. Your property manager will be in touch about moving out.' })[req.query.renewal] || '', renewalError: typeof req.query.renewal_error === 'string' ? req.query.renewal_error.slice(0, 300) : '' });
+  });
+  // Condition reports the tenant reviews and signs, and their deposit statement (lib/deposits).
+  r.get('/portal/inspections/:id', (req, res, next) => {
+    const D = require('../lib/deposits');
+    const insp = D.reportsForResident(req.ax.userId).find((i) => i.id === id(req.params.id));
+    if (!insp) return next();
+    const before = D.moveInFor(insp);
+    const items = maintenance.inspectionItems(insp.id).map((it) => ({ ...it, move_in: before ? before.at(it) : null }));
+    res.render('ops/portal-report', { title: `${insp.kind === 'move_in' ? 'Move-in' : 'Move-out'} condition report`, insp, items, hasBefore: Boolean(before), error: typeof req.query.error === 'string' ? req.query.error.slice(0, 300) : '', signed: req.query.signed === '1' });
+  });
+  r.post('/portal/inspections/:id/sign', (req, res, next) => {
+    const iid = id(req.params.id);
+    try {
+      const out = require('../lib/deposits').signReport(req.ax.userId, iid, { signed_name: req.body.signed_name, note: req.body.note });
+      if (!out) return next();
+      res.redirect(303, `/app/portal/inspections/${iid}?signed=1`);
+    } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      res.redirect(303, `/app/portal/inspections/${iid}?error=${encodeURIComponent(e.message.slice(0, 300))}`);
+    }
+  });
+  r.get('/portal/deposit/:id', (req, res, next) => {
+    const D = require('../lib/deposits');
+    const st = D.forResident(req.ax.userId).find((s) => s.id === id(req.params.id));
+    if (!st) return next();
+    res.render('ops/portal-deposit', { title: 'Security deposit statement', st, F: D.figures(st), note: D.LEGAL_NOTE });
   });
   // A tenant answers a lease renewal offer (lib/renewals.tenantAnswer).
   r.post('/portal/renewals/:id/:act(accept|decline)', (req, res, next) => {

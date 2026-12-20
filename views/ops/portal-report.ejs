@@ -1,0 +1,27 @@
+<%- include('../app/_open') %>
+<p class="crumbs"><a href="/app/portal#move-reports">My portal</a></p>
+<h1><%= title %></h1>
+<p class="muted"><%= insp.property_name %> · unit <%= insp.unit_number %> · inspected <%= insp.completed_on || insp.scheduled_on %><%= insp.inspector ? ' by ' + insp.inspector : '' %></p>
+<% if (signed) { %><div class="alert alert-success" role="status">Thanks: you signed this report. The office was notified<%= insp.tenant_note ? ' and has your note' : '' %>.</div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<% if (insp.summary) { %><section class="panel"><h2>Summary</h2><p class="pre-wrap"><%= insp.summary %></p></section><% } %>
+<section class="panel mt report-items">
+  <% let area = null; items.forEach(it => { if (it.area !== area) { if (area !== null) { %></tbody></table></div><% } area = it.area; %><h2><%= area %></h2><div class="table-wrap"><table class="table responsive"><thead><tr><th>Item</th><% if (hasBefore) { %><th>At move-in</th><% } %><th>Condition</th><th>Notes</th></tr></thead><tbody><% } %>
+  <tr><td data-label="Item"><%= it.item %></td><% if (hasBefore) { %><td data-label="At move-in"><%= it.move_in ? (it.move_in.condition === 'na' ? 'n/a' : it.move_in.condition) : '—' %></td><% } %><td data-label="Condition"><span class="cond cond-<%= it.condition %>"><%= it.condition === 'na' ? 'n/a' : it.condition %></span></td><td data-label="Notes"><%= it.notes || '—' %></td></tr>
+  <% }) %><% if (area !== null) { %></tbody></table></div><% } %>
+</section>
+<section class="panel mt renewal-card" id="sign">
+  <h2>Your signature</h2>
+  <% if (insp.tenant_signed_at) { %>
+    <p>Signed by <strong><%= insp.tenant_signed_name %></strong> on <%= insp.tenant_signed_at.slice(0, 10) %>.</p>
+    <% if (insp.tenant_note) { %><p class="small">Your note: <span class="pre-wrap"><%= insp.tenant_note %></span></p><% } %>
+  <% } else { %>
+    <p class="small">Check each item. If you disagree with anything, say so in the note before you sign: it is kept with the report. Signing confirms you reviewed the report, with your note.</p>
+    <form method="post" action="/app/portal/inspections/<%= insp.id %>/sign">
+      <label>Anything you disagree with (optional) <textarea name="note" rows="3" maxlength="2000"></textarea></label>
+      <label>Type your full name to sign <input name="signed_name" required maxlength="120" autocomplete="name"></label>
+      <div class="btn-row"><button class="btn">Sign the report</button></div>
+    </form>
+  <% } %>
+</section>
+<%- include('../app/_close') %>
