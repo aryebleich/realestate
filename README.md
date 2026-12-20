@@ -412,6 +412,10 @@ dates and to-dos.
 
 On a lease, **Offer a renewal** opens a filled-in offer (next dates, same rent, 30 days to answer). Send it to notify the tenants, then record their answer: accepting makes the new lease as a draft with the same people and deposit and ends the current lease the day before; declining marks the current lease as under notice. Tenants can also answer in **My portal**: accepting (with a ticked confirmation) makes the new lease and emails everyone on it a link to e-sign; declining marks the current lease as moving out, and the staff member who made the offer is told. Unanswered offers expire overnight. Notice periods and rent caps depend on state and city law (needs attorney review).
 
+## Move-in checklist
+
+Each lease has a move-in checklist. The system ticks what it can see for itself (lease signed, portal accounts, deposit and first payment paid, renters insurance, a move-in inspection signed by the tenant), and staff record keys handed over, meter readings, utilities and welcome information. "Mark moved in" records the date and marks the unit occupied. Tenants see what is left for them in the portal, and the applicants overview lists move-ins in the next 30 days.
+
 ## Move-out and security deposits
 
 Completed move-in and move-out inspections show up in the tenant's portal to review and sign, with a note for anything they disagree with. A move-out checklist shows each item's move-in condition beside it. After move-out, **Deposit return** on the lease starts an itemized statement: damaged items from the move-out inspection are offered as deductions, finalizing applies the deposit to what is owed and tells the tenant, and recording the refund takes it out of cash. Every step posts a balanced ledger entry and can be voided. Deduction rules and return deadlines depend on state and city law (needs attorney review).

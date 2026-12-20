@@ -1182,3 +1182,19 @@ td.nowrap { white-space: nowrap; }
   .pain { grid-template-columns: minmax(0, 1fr); padding: 1.1rem; gap: .6rem; }
   .pain-num { width: 2.2rem; height: 2.2rem; font-size: 1rem; }
 }
+
+/* Move-in checklist */
+.movein .meter { margin: .3rem 0 1rem; }
+.movein-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.movein-list > li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--line); }
+.movein-mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .85rem; font-weight: 800; color: #fff; }
+.movein-list > li.is-done .movein-mark { background: var(--brand); border-color: var(--brand); }
+.movein-form { display: grid; gap: .8rem; }
+.movein-form h2 { margin: .4rem 0 0; font-size: 1.1rem; }
+.movein-form label { display: grid; gap: .3rem; font-size: .92rem; }
+.movein-form label.check { display: flex; align-items: flex-start; gap: .55rem; }
+.movein-form label.check input { margin-top: .2rem; flex: none; }
+.movein-form input:not([type=checkbox]) { min-height: 2.6rem; padding: .5rem .75rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; max-width: 36rem; }
+.movein-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.movein-form .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+@media (max-width: 640px) { .movein-list > li { grid-template-columns: 1.8rem minmax(0, 1fr); } .movein-act { grid-column: 2; } }

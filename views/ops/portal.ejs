@@ -2,6 +2,17 @@
 <h1>My portal</h1>
 <% if (paid) { %><div class="alert alert-success">Thank you. Your payment is processing; it shows here once the payment provider confirms it.</div><% } %>
 <% if (cancelled) { %><div class="alert alert-error">Payment cancelled. Nothing was charged.</div><% } %>
+<% if (resident && resident.moveIns.length) { %>
+<section class="panel mb movein" id="move-in">
+  <h2>Getting ready to move in</h2>
+  <% resident.moveIns.forEach(m => { %>
+  <p><strong><%= m.ctx.property_name %> · unit <%= m.ctx.unit_number %></strong> · starts <%= m.lease.start_date %> · <%= m.done %> of <%= m.total %> done</p>
+  <ol class="movein-list">
+    <% m.items.forEach(i => { %><li class="<%= i.done ? 'is-done' : '' %>"><span class="movein-mark" aria-hidden="true"><%= i.done ? '✓' : '' %></span><div><strong><%= i.label %></strong><br><span class="small <%= i.done ? 'muted' : '' %>"><%= i.done ? i.detail : (i.who === 'tenant' ? i.detail : 'The office is taking care of this') %></span></div><% if (i.action && !i.done && (i.key !== 'money' || stripe)) { %><div class="movein-act"><a class="btn btn-small" href="<%= i.key === 'money' ? '#lease-' + m.lease.id : i.action.href %>"><%= i.key === 'money' ? 'Pay now' : i.action.label %></a></div><% } else if (i.key === 'money' && !i.done && !stripe) { %><div class="movein-act small muted">Pay the office the usual way</div><% } %></li><% }) %>
+  </ol>
+  <% }) %>
+</section>
+<% } %>
 <% if (resident && (resident.renewals.length || renewalMsg || renewalError)) { %>
 <section class="panel mb renewal-offer" id="renewal">
   <h2>Lease renewal</h2>
@@ -27,7 +38,7 @@
 </section>
 <% } %>
 <% leases.forEach(l => { %>
-<section class="panel">
+<section class="panel" id="lease-<%= l.id %>">
   <div class="app-head"><h2><%= l.property_name %> · unit <%= l.unit_number %></h2><div class="kpi"><strong><%= usd(Math.max(0, l.balance)) %></strong><span><%= l.balance < 0 ? 'credit ' + usd(-l.balance) : 'balance due' %></span></div></div>
   <p class="small muted">Lease <%= l.start_date %> to <%= l.end_date || 'month-to-month' %> · rent <%= usd(l.rent_cents) %> due on day <%= l.rent_due_day %> · <%= l.status.replace('_', ' ') %></p>
   <% if (l.signature && l.signature.status === 'pending') { %><div class="alert alert-error small">Your lease is waiting for signatures (<%= l.signature.signers.filter(s => s.signed_at).length %> of <%= l.signature.signers.length %> signed). Use the personal link we emailed you.</div><% } %>

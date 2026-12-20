@@ -213,6 +213,32 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     else D.voidStatement(st.id, req.ax.userId);
     depositBack(res, st.id, act === 'finalize' ? 'final' : act);
   }));
+  // Move-in checklist (lib/move-in): leasing section; the page reads, managers change.
+  const moveInLease = (req, manage) => {
+    const found = leaseFor(req);
+    if (!found) return null;
+    const can = R.manages(req.ax, found.ctx.property_id, 'leasing');
+    if (manage ? !can : !(can || isStaff(req.ax))) return null;
+    return { ...found, can };
+  };
+  r.get('/leases/:id/move-in', (req, res, next) => {
+    const f = moveInLease(req, false); if (!f) return next();
+    const MI = require('../lib/move-in');
+    res.render('ops/lease-move-in', { title: `Move-in · ${f.ctx.property_name} unit ${f.ctx.unit_number}`, c: MI.check(f.lease.id), canEdit: f.can, note: MI.LEGAL_NOTE,
+      done: typeof req.query.done === 'string' ? req.query.done : '', error: typeof req.query.error === 'string' ? req.query.error.slice(0, 400) : '' });
+  });
+  const moveInAct = (fn, done) => (req, res, next) => {
+    const f = moveInLease(req, true); if (!f) return next();
+    const back = (q) => res.redirect(303, `/app/leases/${f.lease.id}/move-in?${q}`);
+    try { fn(f, req); back(`done=${done}`); } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      back(`error=${encodeURIComponent(e.message.slice(0, 400))}`);
+    }
+  };
+  r.post('/leases/:id/move-in', moveInAct((f, req) => require('../lib/move-in').save(f.lease.id, req.body, req.ax.userId), 'saved'));
+  r.post('/leases/:id/move-in/inspection', moveInAct((f, req) => require('../lib/move-in').scheduleInspection(req.ax, f.lease.id), 'inspection'));
+  r.post('/leases/:id/move-in/complete', moveInAct((f, req) => require('../lib/move-in').complete(f.lease.id, { moved_in_on: req.body.moved_in_on, anyway: req.body.anyway === '1' }, req.ax.userId), 'moved_in'));
+  r.post('/leases/:id/move-in/reopen', moveInAct((f, req) => require('../lib/move-in').reopen(f.lease.id, req.ax.userId), 'reopened'));
   // Lease renewal offers (lib/renewals): send, record the answer, withdraw.
   r.post('/lease_renewals/:id/:act(send|accept|decline|withdraw)', wrap((req, res, next) => {
     const RN = require('../lib/renewals');
@@ -658,7 +684,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       apps: db.prepare(`SELECT a.*, p.name AS property_name, u.unit_number FROM applications a JOIN properties p ON p.id = a.property_id LEFT JOIN units u ON u.id = a.unit_id
         WHERE a.property_id IN (${ph}) AND a.status IN ('submitted', 'screening', 'review', 'approved') ORDER BY a.id DESC LIMIT 100`).all(...ids),
       tours: db.prepare(`SELECT pr.*, p.name AS property_name FROM prospects pr JOIN properties p ON p.id = pr.property_id WHERE pr.property_id IN (${ph}) AND pr.tour_at >= datetime('now', '-1 day') ORDER BY pr.tour_at LIMIT 50`).all(...ids),
-      forecast: marketing.vacancyForecast(ids), publicBaseUrl,
+      forecast: marketing.vacancyForecast(ids), publicBaseUrl, moveIns: require('../lib/move-in').upcoming(ids),
     });
   });
   r.get('/leasing/policy/:pid', staffOnly, (req, res, next) => {
@@ -1026,6 +1052,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       planRequests: require('../lib/collections').requestableFor(ax.userId),
       letters: require('../lib/collections').lettersForResident(ax.userId),
       autopay: require('../lib/autopay').forResident(ax.userId),
+      moveIns: require('../lib/move-in').forResident(ax.userId),
       reports: require('../lib/deposits').reportsForResident(ax.userId),
       deposits: require('../lib/deposits').forResident(ax.userId),
       renewals: require('../lib/renewals').openForResident(ax.userId).map((o) => ({ ...o, lease: leases.find((l) => l.id === o.lease_id) })).filter((o) => o.lease),

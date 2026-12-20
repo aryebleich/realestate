@@ -138,7 +138,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, move-in checklist)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, move-out notice from the portal)
 
 ## Phases
 
@@ -309,7 +309,12 @@ In this order, one piece per run:
   - Finalize posts each deduction as a charge, applies the deposit to everything owed (unpaid rent and the deductions), and notifies the tenant, who sees the itemized statement in the portal. Anything the deposit did not cover stays on their balance.
   - "Record the refund as paid" (date, check or bank transfer, reference) takes the refund out of deposits held and out of cash. Void reverses every posting. Every step is a balanced ledger entry.
   - Money section only (accountants, property managers, admins). The page says that allowed deductions, the return deadline, interest and delivery depend on state and city law (needs attorney review).
-- ⬜ **Move-in checklist**: keys handed over, meter readings, condition photos, first payment.
+- ✅ **Move-in checklist** (`/app/leases/<id>/move-in`, "Move-in checklist" on the lease, "Upcoming move-ins" on the applicants overview):
+  - Nine items. Five are read from the records so they cannot drift: lease signed by everyone, tenants have portal accounts, the deposit is billed and everything due by move-in is paid, renters insurance on file, move-in inspection done and signed by the tenant (one click schedules it for the start date with the standard checklist).
+  - Four are recorded by staff: keys, fobs, mailbox keys and remotes handed over (with the date), meter readings (electric, gas, water), utilities in the tenant's name, welcome information shared.
+  - "Mark moved in" records the date, marks the unit occupied once that date has come and sends the tenants a welcome note. If items are missing staff must tick "anyway"; it can be undone.
+  - Tenants see "Getting ready to move in" in the portal with their items (pay, add insurance, sign the move-in report); staff items show as "the office is taking care of this".
+  - Leasing section only. The page says that requiring renters insurance and the notices due at move-in depend on state and city law (needs attorney review).
 - ⬜ **Move-out notice**: the tenant gives notice in the portal with a forwarding address.
 
 Behaviour changes in Phase 3:
@@ -320,6 +325,7 @@ Behaviour changes in Phase 3:
 - Tenants see a new "Condition reports and deposit" box in the portal when a move-in or move-out report or a deposit statement exists, with new portal addresses for them. Residents could already open move-in and move-out inspections; now they can sign them.
 - Tenants has a new **Deposit returns** menu item, and the lease page has a **Deposit return** button for current and ended leases (Money section only).
 - Inspection checklists show the tenant's signature, a move-out checklist shows the move-in condition beside each item, and the checklist table now stacks on phones.
+- Leases have a new **Move-in checklist** page (link on the lease for draft, signing, active and notice leases), the applicants overview has an **Upcoming move-ins** list, and the portal shows a **Getting ready to move in** box before the tenant is marked moved in. Marking moved in sets the unit to occupied.
 - The public site has a new **For landlords** page (`/solutions`) with the ten problems above, a header link to it, a footer link and a short list on the homepage. Nothing was removed from those pages.
 - The dashboard shows a line with the rent lost on empty units and their cost per day (admins, staff and owners, only when a unit is empty after a lease ended), and the make-ready board shows the same per unit and in total.
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.

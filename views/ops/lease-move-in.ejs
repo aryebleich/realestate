@@ -1,0 +1,69 @@
+<%- include('../app/_open') %>
+<% const L = c.lease, X = c.ctx, M = c.row || {}; const todayIso = new Date().toISOString().slice(0, 10); %>
+<p class="crumbs"><a href="/app/leases/<%= L.id %>">← Lease #<%= L.id %></a> · <a href="/app/properties/<%= X.property_id %>"><%= X.property_name %></a> · Unit <%= X.unit_number %></p>
+<h1>Move-in checklist</h1>
+<p class="muted">Lease starts <%= L.start_date %> · <%= L.status.replace('_', ' ') %></p>
+<% const msg = { saved: 'Saved.', inspection: 'The move-in inspection is scheduled for the start date. Open it from the checklist below.', moved_in: 'Marked moved in. The tenants got a welcome note.', reopened: 'Moved-in mark removed.' }[done]; %>
+<% if (msg) { %><div class="alert alert-success" role="status"><%= msg %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+<section class="panel movein">
+  <div class="app-head"><h2><%= c.movedIn ? 'Moved in on ' + M.moved_in_on : c.done + ' of ' + c.total + ' done' %></h2><% if (c.movedIn) { %><span class="pill pill-active">Moved in</span><% } else if (c.ready) { %><span class="pill pill-active">Ready</span><% } %></div>
+  <span class="meter" aria-label="<%= Math.round(c.done / c.total * 100) %>% done"><span class="meter-fill" data-pct="<%= Math.round(c.done / c.total * 100) %>"></span></span>
+  <ol class="movein-list">
+    <% c.items.forEach(i => { %>
+    <li class="<%= i.done ? 'is-done' : '' %>">
+      <span class="movein-mark" aria-hidden="true"><%= i.done ? '✓' : '' %></span>
+      <div><strong><%= i.label %></strong> <span class="muted small"><%= i.who === 'tenant' && !i.done ? '· tenant' : '' %></span><br><span class="small <%= i.done ? 'muted' : '' %>"><%= i.detail %></span></div>
+      <% if (i.action && !i.done) { %><div class="movein-act"><% if (i.action.post) { %><% if (canEdit) { %><form class="inline-form" method="post" action="<%= i.action.post %>"><button class="btn btn-small btn-ghost"><%= i.action.label %></button></form><% } %><% } else if (!i.action.tenantHref) { %><a class="btn btn-small btn-ghost" href="<%= i.action.href %>"><%= i.action.label %></a><% } %></div><% } %>
+    </li>
+    <% }) %>
+  </ol>
+</section>
+
+<% if (canEdit && !c.movedIn) { %>
+<form class="panel mt movein-form" method="post" action="/app/leases/<%= L.id %>/move-in">
+  <h2>Keys and access</h2>
+  <div class="movein-grid">
+    <label>Keys <input name="keys_count" inputmode="numeric" value="<%= M.keys_count ?? '' %>" maxlength="3"></label>
+    <label>Fobs or cards <input name="fobs_count" inputmode="numeric" value="<%= M.fobs_count ?? '' %>" maxlength="3"></label>
+    <label>Mailbox keys <input name="mailbox_keys" inputmode="numeric" value="<%= M.mailbox_keys ?? '' %>" maxlength="3"></label>
+    <label>Garage or gate remotes <input name="remotes_count" inputmode="numeric" value="<%= M.remotes_count ?? '' %>" maxlength="3"></label>
+    <label>Handed over on <input type="date" name="keys_handed_on" value="<%= M.keys_handed_on || '' %>"></label>
+  </div>
+  <label>Access notes (door codes are better shared in person) <input name="access_notes" value="<%= M.access_notes || '' %>" maxlength="1000"></label>
+  <h2>Meter readings</h2>
+  <div class="movein-grid">
+    <label>Read on <input type="date" name="meter_read_on" value="<%= M.meter_read_on || '' %>"></label>
+    <label>Electric <input name="electric_reading" value="<%= M.electric_reading || '' %>" maxlength="60"></label>
+    <label>Gas <input name="gas_reading" value="<%= M.gas_reading || '' %>" maxlength="60"></label>
+    <label>Water <input name="water_reading" value="<%= M.water_reading || '' %>" maxlength="60"></label>
+  </div>
+  <h2>Utilities and welcome</h2>
+  <input type="hidden" name="has_utilities_done" value="1"><input type="hidden" name="has_welcome_done" value="1">
+  <label class="check"><input type="checkbox" name="utilities_done" value="1" <%= M.utilities_done ? 'checked' : '' %>> Utilities are in the tenant’s name</label>
+  <label>Utility notes <input name="utilities_notes" value="<%= M.utilities_notes || '' %>" maxlength="1000"></label>
+  <label class="check"><input type="checkbox" name="welcome_done" value="1" <%= M.welcome_done ? 'checked' : '' %>> Welcome information shared (contacts, trash days, how to request repairs)</label>
+  <div class="btn-row"><button class="btn">Save</button></div>
+</form>
+
+<form class="panel mt movein-form confirm" method="post" action="/app/leases/<%= L.id %>/move-in/complete" data-confirm="Mark the tenant moved in?">
+  <h2>Mark moved in</h2>
+  <p class="small muted">Records the date, marks the unit occupied once that date has come, and sends the tenants a welcome note.</p>
+  <label>Moved in on <input type="date" name="moved_in_on" value="<%= L.start_date <= todayIso ? todayIso : L.start_date %>" required></label>
+  <% if (!c.ready) { %><label class="check"><input type="checkbox" name="anyway" value="1"> Mark moved in anyway (<%= c.total - c.done %> item<%= c.total - c.done === 1 ? '' : 's' %> not done)</label><% } %>
+  <div class="btn-row"><button class="btn">Mark moved in</button></div>
+</form>
+<% } else if (c.movedIn) { %>
+<section class="panel mt">
+  <h2>Handed over</h2>
+  <dl class="facts-list">
+    <dt>Keys</dt><dd><%= M.keys_count ?? 0 %></dd><dt>Fobs or cards</dt><dd><%= M.fobs_count ?? 0 %></dd><dt>Mailbox keys</dt><dd><%= M.mailbox_keys ?? 0 %></dd><dt>Remotes</dt><dd><%= M.remotes_count ?? 0 %></dd>
+    <dt>Meter readings</dt><dd><%= [M.electric_reading && 'electric ' + M.electric_reading, M.gas_reading && 'gas ' + M.gas_reading, M.water_reading && 'water ' + M.water_reading].filter(Boolean).join(' · ') || '—' %><%= M.meter_read_on ? ' (' + M.meter_read_on + ')' : '' %></dd>
+    <% if (M.access_notes) { %><dt>Access notes</dt><dd><%= M.access_notes %></dd><% } %>
+  </dl>
+  <% if (canEdit) { %><form class="inline-form confirm" method="post" action="/app/leases/<%= L.id %>/move-in/reopen" data-confirm="Remove the moved-in mark?"><button class="link danger">Undo "moved in"</button></form><% } %>
+</section>
+<% } %>
+<p class="muted small mt"><%= note %></p>
+<%- include('../app/_close') %>

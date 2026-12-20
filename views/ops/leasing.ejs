@@ -19,6 +19,12 @@
     <% if (tours.length) { %><ul><% tours.forEach(t => { %><li><%= t.tour_at %> · <a href="/app/prospects/<%= t.id %>"><%= t.first_name %> <%= t.last_name %></a> · <%= t.property_name %></li><% }) %></ul><% } else { %><p class="muted small">No upcoming tours. Set a tour time on a guest card.</p><% } %>
   </section>
 </div>
+<section class="panel mt" id="move-ins">
+  <h2>Upcoming move-ins <span class="muted small">next 30 days</span></h2>
+  <% if (moveIns.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Unit</th><th>Starts</th><th>Checklist</th><th>Still to do</th></tr></thead><tbody>
+  <% moveIns.forEach(m => { const left = m.items.filter(i => !i.done); %><tr><td data-label="Unit"><a href="/app/leases/<%= m.lease.id %>/move-in"><%= m.ctx.property_name %> · <%= m.ctx.unit_number %></a></td><td data-label="Starts"><%= m.lease.start_date %></td><td data-label="Checklist"><%= m.done %> of <%= m.total %></td><td data-label="Still to do" class="small"><%= left.length ? left.slice(0, 3).map(i => i.label).join('; ') + (left.length > 3 ? '; +' + (left.length - 3) + ' more' : '') : 'Ready' %></td></tr><% }) %>
+  </tbody></table></div><% } else { %><p class="muted">No move-ins in the next 30 days.</p><% } %>
+</section>
 <section class="panel mt">
   <h2>Applications to review</h2>
   <% if (apps.length) { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Applicant</th><th>Property</th><th>Unit</th><th>Status</th><th>Received</th></tr></thead><tbody>
