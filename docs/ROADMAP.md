@@ -33,7 +33,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Double-entry general ledger | ✅ | Every charge, payment, bill and distribution posts a balanced entry; tests check the books balance |
 | Customizable chart of accounts | ✅ | Chart page with balances; add, rename, renumber, sub-accounts (3 levels), turn off, delete unused; numbering by type; CSV export and all-or-nothing import; change history |
 | Accounts payable / receivable | ✅ | Bills with approvals and payment; receivables aging |
-| Corporate accounting & budgeting | 🟡 | Budget vs actual exists; separate books per LLC are queued (Phase 4) |
+| Corporate accounting & budgeting | ✅ | Budget vs actual; separate books per LLC (income statement, balance sheet, trial balance, general ledger export) with consolidation of holding companies (new) |
 | Bank feeds & reconciliation | ✅ | CSV import, auto-matching, reconciliation, and a live bank feed (Plaid adapter: hosted bank sign-in, nightly sync, reconnect). Off until Plaid keys are set |
 | Online rent: eCheck, ACH, credit, debit | ✅ | Stripe adapter: card and bank (ACH) checkout, and ACH autopay (tenant picks the day and a limit; failures notify and pause after two). Off until Stripe keys are set |
 | Automated late fees, recurring transactions | ✅ | Late fees by rule with state caps; recurring charges (new) |
@@ -118,7 +118,7 @@ The ten problems landlords name most, and what answers each. They are on the pub
 | 4 | Repair requests at all hours | Portal requests with photos and video, urgency triage, bids, vendor portal, preventive maintenance, repeat repairs | ✅ (24/7 after-hours intake queued) |
 | 5 | Security deposit disputes | Tenant-signed move-in and move-out reports, move-in beside move-out, itemized deposit statement in the books | ✅ |
 | 6 | Good tenants leaving | Leases ending on the dashboard and calendar, renewal offers, tenant answers in the portal, e-sign | ✅ |
-| 7 | Bookkeeping and tax season | Double-entry ledger, bank feeds, reconciliation, owner statements, cash flow, 1099 preparation | 🟡 (separate books per LLC queued in Phase 4) |
+| 7 | Bookkeeping and tax season | Double-entry ledger, bank feeds, reconciliation, owner statements, cash flow, 1099 preparation | ✅ (separate books per LLC added in Phase 4) |
 | 8 | Surprise bills | Property tax installments and appeal deadlines, policy renewals, loan maturities, phone calendar | ✅ |
 | 9 | Missed deadlines and paperwork | Critical lease dates, insurance certificates with expiry alerts, change history, attorney-review flags | ✅ |
 | 10 | Not knowing which property makes money | Portfolio dashboard, budget against actual, income statements, ROI calculator | ✅ |
@@ -138,7 +138,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, separate books per legal entity (LLC))
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, exports to QuickBooks Online and Xero as files)
 
 ## Phases
 
@@ -150,7 +150,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | ✅ (existing pipeline, e-sign, commercial lease types, renewals, move-in checklist, signed condition reports, move-out notices, deposit returns) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -336,3 +336,19 @@ Behaviour changes in Phase 3:
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.
 - Tenants has a new **Move-out notices** menu item. The resident portal has a new **Moving out?** box for current leases (new addresses `/app/portal/move-out/...`), and the lease page shows a **Move-out notice** button when one is open. A tenant's notice changes the lease status to notice (withdrawing it changes it back); acknowledging can change the lease end date and schedules a move-out inspection.
 - The lease's **Deposit return** button now fills in the move-out date and forwarding address from an open move-out notice (before, it used the lease end date and no address).
+
+### Phase 4 detail
+
+In this order, one piece per run:
+
+- ✅ **Separate books per legal entity** (Money → Books by entity, and "Books" on an owner's page):
+  - Every property's books are kept by one owner, usually its LLC ("books kept by" on the property form, Ownership & value). It must be one of the property's owners. Existing properties were filled in where the answer was clear (the only owner, or one holding more than half); adding the only owner to a property fills it in too.
+  - Each entity's books: income statement for any dates, balance sheet (with retained earnings from earlier years and this year's earnings, so it always balances) and trial balance as of the end date, with CSV downloads of each and of the general ledger. Amounts are shown in the entity's currency.
+  - A holding company can be shown with the entities below it (consolidated); entities in another currency are listed but never added.
+  - The overview lists every set of books with income, expenses, net income, assets, liabilities, equity and a balance check, then one consolidated total per currency. Properties without a books entity and entries with no property show as "Not assigned" (admins), so every ledger line is in exactly one set of books.
+  - Who sees what follows the statements page: admins, property managers for the properties they manage (an entity is marked when only some of its properties are theirs), owners for their own properties. Changing a property's books entity moves its history with it; the ledger itself is never rewritten. Entity tax treatment and filings are marked "needs tax adviser review".
+- ⬜ **Exports to QuickBooks Online and Xero** as files (chart of accounts and journal entries per entity), then live sync once keys are added.
+- ⬜ **Recurring charges review**: every lease's recurring charges in one list, with the next posting date.
+
+Behaviour changes in Phase 4:
+- Properties have a new **books kept by** field (Ownership & value), filled in for existing properties where there is a sole or majority owner. Adding the only owner to a property now also sets it. Money has a new **Books by entity** page, the Money overview has a button to it, and an owner's page has a **Books** button.

@@ -1212,3 +1212,14 @@ td.nowrap { white-space: nowrap; }
 .moveout-card textarea, .moveout-panel textarea { min-height: 4.5rem; }
 .moveout-give summary { cursor: pointer; font-weight: 600; padding: .35rem 0; }
 .moveout-card :is(input, select, textarea):focus-visible, .moveout-panel textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* Books by entity */
+.books-table td.num, .books-table th.num { white-space: nowrap; }
+@media (max-width: 760px) {
+  .books-table thead { display: none; }
+  .books-table tr { display: block; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .books-table td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .2rem 0; }
+  .books-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .85rem; }
+  .books-table td:first-child { display: block; }
+  .books-table td:first-child::before { content: none; }
+}

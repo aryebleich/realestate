@@ -1,0 +1,40 @@
+<%- include('../app/_open') %>
+<div class="app-head"><h1>Books by entity</h1>
+  <a class="btn btn-small btn-ghost" href="?<%= new URLSearchParams({ from, to, format: 'csv' }) %>">Download CSV</a></div>
+<p class="muted">Each LLC or owner keeps its own books: the income, bills and balances of the properties it keeps the books for. Choose who keeps a property's books on the property's form (Ownership &amp; value).</p>
+<form class="inline-search" method="get">
+  <label class="small">From <input type="date" name="from" value="<%= from %>"></label><label class="small">To <input type="date" name="to" value="<%= to %>"></label>
+  <button class="btn btn-small">Show</button>
+</form>
+<% if (!ov.rows.length && !ov.unassigned) { %>
+<section class="panel"><p class="muted">No books yet. Add an owner to a property, or choose "books kept by" on a property's form.</p></section>
+<% } else { %>
+<section class="panel">
+  <div class="table-wrap"><table class="table books-table"><thead><tr><th>Books</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net income</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Equity</th><th>Check</th></tr></thead><tbody>
+  <% const row = (href, label, sub, cur, st) => { %>
+    <tr><td data-label="Books"><a href="<%= href %>?<%= new URLSearchParams({ from, to }) %>"><strong><%= label %></strong></a><br><span class="muted small"><%= sub %></span></td>
+      <td data-label="Income" class="num"><%= money(st.income.total_income_cents, cur) %></td>
+      <td data-label="Expenses" class="num"><%= money(st.income.total_expenses_cents, cur) %></td>
+      <td data-label="Net income" class="num"><strong><%= money(st.income.net_cents, cur) %></strong></td>
+      <td data-label="Assets" class="num"><%= money(st.balance.total_assets_cents, cur) %></td>
+      <td data-label="Liabilities" class="num"><%= money(st.balance.total_liabilities_cents, cur) %></td>
+      <td data-label="Equity" class="num"><%= money(st.balance.total_equity_cents, cur) %></td>
+      <td data-label="Check"><%= st.trial.balanced && st.balance.balances ? '✓ balanced' : '✗ out of balance' %></td></tr>
+  <% } %>
+  <% ov.rows.forEach(x => row('/app/accounting/books/' + x.owner.id, x.owner.name, x.props.length + (x.props.length === 1 ? ' property' : ' properties') + ' · ' + x.currency + (x.partial ? ' · only properties you manage' : ''), x.currency, x.st)) %>
+  <% if (ov.unassigned) row('/app/accounting/books/unassigned', 'Not assigned', ov.unassigned.props.length + (ov.unassigned.props.length === 1 ? ' property' : ' properties') + ' without books' + (ov.unassigned.company ? ', plus company-level entries' : ''), 'USD', ov.unassigned.st) %>
+  </tbody></table></div>
+</section>
+<section class="panel mt">
+  <h2>All books together <span class="muted small">(consolidated, one total per currency)</span></h2>
+  <div class="table-wrap"><table class="table books-table"><thead><tr><th>Currency</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net income</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Equity</th></tr></thead><tbody>
+  <% ov.totals.forEach(t => { %><tr><td data-label="Currency"><strong><%= t.currency %></strong> <span class="muted small">(<%= t.entities %> <%= t.entities === 1 ? 'set' : 'sets' %> of books)</span></td>
+    <td data-label="Income" class="num"><%= money(t.income_cents, t.currency) %></td><td data-label="Expenses" class="num"><%= money(t.expenses_cents, t.currency) %></td>
+    <td data-label="Net income" class="num"><strong><%= money(t.net_cents, t.currency) %></strong></td><td data-label="Assets" class="num"><%= money(t.assets_cents, t.currency) %></td>
+    <td data-label="Liabilities" class="num"><%= money(t.liabilities_cents, t.currency) %></td><td data-label="Equity" class="num"><%= money(t.equity_cents, t.currency) %></td></tr><% }) %>
+  </tbody></table></div>
+  <p class="muted small">Amounts in different currencies are never added together.</p>
+</section>
+<% } %>
+<p class="muted small mt"><%= note %></p>
+<%- include('../app/_close') %>

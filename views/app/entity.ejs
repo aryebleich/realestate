@@ -14,7 +14,7 @@ const occ = t.units ? Math.round(t.occupied / t.units * 1000) / 10 : null;
     <p class="muted"><%= [o.email, o.phone].filter(Boolean).join(' · ') || 'No contact details' %></p>
   </div>
   <div class="page-actions">
-    <% if (sees.accounting) { %><a class="btn btn-ghost btn-small" href="/app/accounting/owner-statement?owner_id=<%= o.id %>">Owner report</a><% } %>
+    <% if (sees.accounting) { %><a class="btn btn-ghost btn-small" href="/app/accounting/owner-statement?owner_id=<%= o.id %>">Owner report</a> <a class="btn btn-ghost btn-small" href="/app/accounting/books/<%= o.id %>">Books</a><% } %>
     <a class="btn btn-ghost btn-small" href="/app/owners/<%= o.id %>?tab=details"><%= canEdit ? 'Edit details' : 'All details' %></a>
   </div>
 </header>

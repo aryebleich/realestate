@@ -1,0 +1,60 @@
+<%- include('../app/_open') %>
+<p class="small"><a href="/app/accounting/books?<%= new URLSearchParams({ from, to }) %>">← Books by entity</a></p>
+<h1><%= name %><%= consolidated ? ' (consolidated)' : '' %></h1>
+<p class="muted"><%= bk.owner ? 'Books in ' + bk.currency + ' for ' : '' %><%= bk.props.length %> <%= bk.props.length === 1 ? 'property' : 'properties' %><%= bk.owner ? '' : ' without a books entity, plus entries that belong to no property' %>.<% if (bk.partial) { %> Only the properties you manage are included.<% } %></p>
+<form class="inline-search" method="get">
+  <label class="small">From <input type="date" name="from" value="<%= from %>"></label><label class="small">To <input type="date" name="to" value="<%= to %>"></label>
+  <% if (bk.hasBelow) { %><label class="small check"><input type="checkbox" name="consolidated" value="1" <%= consolidated ? 'checked' : '' %>> Include the entities below it</label><% } %>
+  <button class="btn btn-small">Show</button>
+</form>
+<% const q = (report) => '?' + new URLSearchParams(Object.assign({ from, to, report, format: 'csv' }, consolidated ? { consolidated: '1' } : {})); %>
+<% const st = bk.st; const neg = (c) => c < 0 ? '−' + money(-c) : money(c); %>
+<% if (consolidated && bk.otherCurrency.length) { %><div class="alert" role="status">Not added (different currency): <%= bk.otherCurrency.map(o => o.name + ' (' + (o.currency || 'USD') + ')').join(', ') %>.</div><% } %>
+<div class="detail-grid">
+<section class="panel">
+  <div class="app-head"><h2>Income statement <span class="muted small"><%= from %> to <%= to %></span></h2><a class="btn btn-small btn-ghost" href="<%= q('pl') %>">CSV</a></div>
+  <div class="table-wrap"><table class="table"><tbody>
+    <tr><th colspan="2">Income</th></tr>
+    <% if (!st.income.income.length) { %><tr><td class="muted">No income</td><td class="num">—</td></tr><% } %>
+    <% st.income.income.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td class="num"><%= neg(r.amount_cents) %></td></tr><% }) %>
+    <tr><td><strong>Total income</strong></td><td class="num"><strong><%= neg(st.income.total_income_cents) %></strong></td></tr>
+    <tr><th colspan="2">Expenses</th></tr>
+    <% if (!st.income.expenses.length) { %><tr><td class="muted">No expenses</td><td class="num">—</td></tr><% } %>
+    <% st.income.expenses.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td class="num"><%= neg(r.amount_cents) %></td></tr><% }) %>
+    <tr><td><strong>Total expenses</strong></td><td class="num"><strong><%= neg(st.income.total_expenses_cents) %></strong></td></tr>
+    <tr><td><strong>Net income</strong></td><td class="num"><strong><%= neg(st.income.net_cents) %></strong></td></tr>
+  </tbody></table></div>
+</section>
+<section class="panel">
+  <% const b = st.balance; %>
+  <div class="app-head"><h2>Balance sheet <span class="muted small">as of <%= to %></span></h2><a class="btn btn-small btn-ghost" href="<%= q('bs') %>">CSV</a></div>
+  <div class="table-wrap"><table class="table"><tbody>
+    <tr><th colspan="2">Assets</th></tr>
+    <% b.assets.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td class="num"><%= neg(r.amount_cents) %></td></tr><% }) %>
+    <tr><td><strong>Total assets</strong></td><td class="num"><strong><%= neg(b.total_assets_cents) %></strong></td></tr>
+    <tr><th colspan="2">Liabilities</th></tr>
+    <% b.liabilities.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td class="num"><%= neg(r.amount_cents) %></td></tr><% }) %>
+    <tr><td><strong>Total liabilities</strong></td><td class="num"><strong><%= neg(b.total_liabilities_cents) %></strong></td></tr>
+    <tr><th colspan="2">Equity</th></tr>
+    <% b.equity.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td class="num"><%= neg(r.amount_cents) %></td></tr><% }) %>
+    <tr><td>Retained earnings (earlier years)</td><td class="num"><%= neg(b.retained_cents) %></td></tr>
+    <tr><td>Earnings this year</td><td class="num"><%= neg(b.current_cents) %></td></tr>
+    <tr><td><strong>Total liabilities and equity</strong> <%= b.balances ? '✓ balances' : '✗ does not balance' %></td><td class="num"><strong><%= neg(b.total_liabilities_cents + b.total_equity_cents) %></strong></td></tr>
+  </tbody></table></div>
+</section>
+</div>
+<section class="panel mt">
+  <div class="app-head"><h2>Trial balance <span class="muted small">as of <%= to %></span></h2>
+    <span class="btn-row"><a class="btn btn-small btn-ghost" href="<%= q('trial') %>">CSV</a> <a class="btn btn-small btn-ghost" href="<%= q('gl') %>">General ledger CSV</a></span></div>
+  <div class="table-wrap"><table class="table books-table"><thead><tr><th>Account</th><th class="num">Debits</th><th class="num">Credits</th></tr></thead><tbody>
+    <% st.trial.rows.forEach(r => { %><tr><td><%= r.code %> <%= r.name %></td><td data-label="Debits" class="num"><%= money(r.debits) %></td><td data-label="Credits" class="num"><%= money(r.credits) %></td></tr><% }) %>
+    <tr><td><strong>Totals</strong> <%= st.trial.balanced ? '✓ balanced' : '✗ out of balance' %></td><td data-label="Debits" class="num"><strong><%= money(st.trial.debits) %></strong></td><td data-label="Credits" class="num"><strong><%= money(st.trial.credits) %></strong></td></tr>
+  </tbody></table></div>
+</section>
+<section class="panel mt">
+  <h2>Properties in these books</h2>
+  <% if (!bk.props.length) { %><p class="muted">None.</p><% } %>
+  <ul class="plain-list"><% bk.props.forEach(p => { %><li><a href="/app/properties/<%= p.id %>"><%= p.name %></a> <span class="muted small"><%= [p.city, p.state].filter(Boolean).join(', ') %><%= consolidated && p.books_owner ? ' · ' + p.books_owner : '' %></span></li><% }) %></ul>
+</section>
+<p class="muted small mt"><%= note %> Changing who keeps a property's books moves its whole history to the new books.</p>
+<%- include('../app/_close') %>

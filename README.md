@@ -424,6 +424,10 @@ Completed move-in and move-out inspections show up in the tenant's portal to rev
 
 Tenants give notice in **My portal → Moving out?**: the date, a forwarding address and, if they like, why. The lease is marked under notice and leasing staff are told. Staff acknowledge it under **Tenants → Move-out notices** (optionally moving the lease end date, with a note to the tenant), which schedules the move-out inspection; either side can record a withdrawal, which puts the lease back. The deposit return is filled in from the notice. Notice periods depend on the lease and local law (needs attorney review). Code: `lib/move-out.js`.
 
+## Books by entity
+
+Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". Code: `lib/books.js`.
+
 ## For landlords page and cost of vacancy
 
 `/solutions` lists the ten problems landlords name most (late rent, empty units, screening, repairs, deposits, turnover, bookkeeping, surprise bills, deadlines, profitability) and where each is handled in the workspace; the list lives in `lib/solutions.js`. Empty units show what they cost: the rent lost since the last lease ended and the cost per day, from the market rent (or the last rent), on the dashboard and the make-ready board.

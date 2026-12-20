@@ -388,6 +388,67 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       budget: pick && ids.includes(pick) ? accounting.budgetVsActual(pick, year) : null,
     });
   });
+  // Separate books per legal entity (lib/books): overview, one entity's statements, CSV exports.
+  const booksDates = (q) => {
+    const B = require('../lib/books');
+    const to = B.isDate(q.to) ? q.to : B.today();
+    const from = B.isDate(q.from) && q.from <= to ? q.from : `${to.slice(0, 4)}-01-01`;
+    return { from, to };
+  };
+  r.get('/accounting/books', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const B = require('../lib/books');
+    const d = booksDates(req.query);
+    const ov = B.overview(req.ax, reports.propertyIdsFor(req.ax), d);
+    if (req.query.format === 'csv') {
+      const rows = [['Books', 'Currency', 'Properties', 'Income', 'Expenses', 'Net income', 'Assets', 'Liabilities', 'Equity']];
+      const line = (name, cur, n, st) => rows.push([name, cur, n, ...[st.income.total_income_cents, st.income.total_expenses_cents, st.income.net_cents, st.balance.total_assets_cents, st.balance.total_liabilities_cents, st.balance.total_equity_cents].map(B.amt)]);
+      for (const x of ov.rows) line(x.owner.name, x.currency, x.props.length, x.st);
+      if (ov.unassigned) line('Not assigned', 'USD', ov.unassigned.props.length, ov.unassigned.st);
+      return res.type('text/csv').set('Content-Disposition', `attachment; filename="books-by-entity-${d.from}-to-${d.to}.csv"`).send(B.csv(rows));
+    }
+    res.render('ops/books', { title: 'Books by entity', ov, ...d, money: B.money, note: B.TAX_NOTE, isAdmin: req.ax.isAdmin });
+  });
+  r.get('/accounting/books/:key(\\d+|unassigned)', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const B = require('../lib/books');
+    const d = booksDates(req.query);
+    const consolidated = req.query.consolidated === '1';
+    const bk = req.params.key === 'unassigned' ? (req.ax.isAdmin ? B.unassignedBooks(d) : null)
+      : B.entityBooks(id(req.params.key), reports.propertyIdsFor(req.ax), { ...d, consolidated });
+    if (!bk) return next();
+    const name = bk.owner ? bk.owner.name : 'Not assigned';
+    const slug = `${bk.owner ? `entity-${bk.owner.id}` : 'unassigned'}${consolidated ? '-consolidated' : ''}`;
+    const report = String(req.query.report || '');
+    if (req.query.format === 'csv' && ['pl', 'bs', 'trial', 'gl'].includes(report)) {
+      const st = bk.st; let rows;
+      if (report === 'pl') {
+        rows = [['Section', 'Account', 'Amount']];
+        for (const r of st.income.income) rows.push(['Income', `${r.code} ${r.name}`, B.amt(r.amount_cents)]);
+        rows.push(['Income', 'Total income', B.amt(st.income.total_income_cents)]);
+        for (const r of st.income.expenses) rows.push(['Expenses', `${r.code} ${r.name}`, B.amt(r.amount_cents)]);
+        rows.push(['Expenses', 'Total expenses', B.amt(st.income.total_expenses_cents)], ['', 'Net income', B.amt(st.income.net_cents)]);
+      } else if (report === 'bs') {
+        const b = st.balance;
+        rows = [['Section', 'Account', 'Amount']];
+        for (const r of b.assets) rows.push(['Assets', `${r.code} ${r.name}`, B.amt(r.amount_cents)]);
+        rows.push(['Assets', 'Total assets', B.amt(b.total_assets_cents)]);
+        for (const r of b.liabilities) rows.push(['Liabilities', `${r.code} ${r.name}`, B.amt(r.amount_cents)]);
+        rows.push(['Liabilities', 'Total liabilities', B.amt(b.total_liabilities_cents)]);
+        for (const r of b.equity) rows.push(['Equity', `${r.code} ${r.name}`, B.amt(r.amount_cents)]);
+        rows.push(['Equity', 'Retained earnings (earlier years)', B.amt(b.retained_cents)], ['Equity', 'Earnings this year', B.amt(b.current_cents)], ['Equity', 'Total equity', B.amt(b.total_equity_cents)]);
+      } else if (report === 'trial') {
+        rows = [['Code', 'Account', 'Type', 'Debits', 'Credits']];
+        for (const r of st.trial.rows) rows.push([r.code, r.name, r.type, B.amt(r.debits), B.amt(r.credits)]);
+        rows.push(['', 'Totals', '', B.amt(st.trial.debits), B.amt(st.trial.credits)]);
+      } else {
+        rows = [['Date', 'Entry', 'Entry memo', 'Source', 'Code', 'Account', 'Property', 'Debit', 'Credit', 'Line memo']];
+        for (const l of B.generalLedger(bk.scope, d)) rows.push([l.entry_date, l.entry_id, l.entry_memo, l.source_type, l.code, l.account, l.property || '', B.amt(l.debit_cents), B.amt(l.credit_cents), l.memo]);
+      }
+      return res.type('text/csv').set('Content-Disposition', `attachment; filename="${slug}-${report}-${d.from}-to-${d.to}.csv"`).send(B.csv(rows));
+    }
+    res.render('ops/books-entity', { title: `Books · ${name}`, bk, name, ...d, consolidated, money: (c) => B.money(c, bk.currency), note: B.TAX_NOTE, key: req.params.key });
+  });
   r.get('/accounting/owner-statement', (req, res, next) => {
     const ownersVisible = R.list(req.ax, 'owners', { per_page: 100 }).data;
     if (!ownersVisible.length) return next('route');
@@ -1328,7 +1389,7 @@ function hubsFor(ax) {
   if (require('../lib/violations').canUseRegister(ax)) out.push(['/app/violations', 'Violations'], ['/app/violations/rules', 'Association rules']);
   if (can('marketing')) out.push(['/app/marketing', 'Marketing']);
   if (can('reports') || owner) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights']);
-  if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/owner-statement', 'Owner statements']);
+  if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/books', 'Books by entity'], ['/app/accounting/owner-statement', 'Owner statements']);
   if (require('../lib/calendar').canUse(ax)) out.push(['/app/calendar', 'Calendar']);
   out.push(['/app/messages', 'Messages'], ['/app/notifications', 'Notifications'], ['/app/approvals', 'Approvals'], ['/app/integrations', 'API & integrations']);
   if (ax.isAdmin) out.push(['/app/settings/team', 'Team & roles'], ['/app/settings/history', 'Change history'], ['/app/settings/backups', 'Backups']);
