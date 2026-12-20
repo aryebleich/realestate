@@ -420,6 +420,10 @@ Each lease has a move-in checklist. The system ticks what it can see for itself 
 
 Completed move-in and move-out inspections show up in the tenant's portal to review and sign, with a note for anything they disagree with. A move-out checklist shows each item's move-in condition beside it. After move-out, **Deposit return** on the lease starts an itemized statement: damaged items from the move-out inspection are offered as deductions, finalizing applies the deposit to what is owed and tells the tenant, and recording the refund takes it out of cash. Every step posts a balanced ledger entry and can be voided. Deduction rules and return deadlines depend on state and city law (needs attorney review).
 
+## Move-out notices
+
+Tenants give notice in **My portal → Moving out?**: the date, a forwarding address and, if they like, why. The lease is marked under notice and leasing staff are told. Staff acknowledge it under **Tenants → Move-out notices** (optionally moving the lease end date, with a note to the tenant), which schedules the move-out inspection; either side can record a withdrawal, which puts the lease back. The deposit return is filled in from the notice. Notice periods depend on the lease and local law (needs attorney review). Code: `lib/move-out.js`.
+
 ## For landlords page and cost of vacancy
 
 `/solutions` lists the ten problems landlords name most (late rent, empty units, screening, repairs, deposits, turnover, bookkeeping, surprise bills, deadlines, profitability) and where each is handled in the workspace; the list lives in `lib/solutions.js`. Empty units show what they cost: the rent lost since the last lease ended and the cost per day, from the market rent (or the last rent), on the dashboard and the make-ready board.

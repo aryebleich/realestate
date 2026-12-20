@@ -16,7 +16,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 // Order and grouping of the workspace navigation.
 const NAV = [
   ['Portfolio', ['properties', 'buildings', 'units', 'floor_plans', 'owners', 'assets']],
-  ['Leasing', ['prospects', 'applications', 'leases', 'lease_renewals', 'residents', 'insurance_policies', 'deposit_statements']],
+  ['Leasing', ['prospects', 'applications', 'leases', 'lease_renewals', 'residents', 'insurance_policies', 'move_out_notices', 'deposit_statements']],
   ['Maintenance', ['work_orders', 'vendors', 'bids', 'pm_schedules', 'inspections', 'turn_tasks']],
   ['Finance', ['payments', 'charges', 'bills', 'projects', 'bank_accounts', 'budgets', 'gl_accounts']],
   ['Communication', ['announcements', 'tasks', 'my_events']],
@@ -556,9 +556,18 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
     if (def.name === 'leases') {
       if (!canMoney || !['active', 'notice', 'ended'].includes(row.status)) return null;
       const mo = store.db.prepare("SELECT id FROM inspections WHERE unit_id = ? AND kind = 'move_out' ORDER BY scheduled_on DESC, id DESC LIMIT 1").get(row.unit_id);
-      return { open: D.forLease(row.id) || null, held: Math.max(0, D.held(row.id)), moveOutId: mo ? mo.id : null };
+      const notice = require('../lib/move-out').openFor(row.id);
+      return { open: D.forLease(row.id) || null, held: Math.max(0, D.held(row.id)), moveOutId: mo ? mo.id : null,
+        moveOutOn: notice ? notice.move_out_on : row.end_date, forwarding: notice ? notice.forwarding_address : null };
     }
     return { canMoney, figures: D.figures(row), suggestions: D.suggestions(row), note: D.LEGAL_NOTE, methods: D.REFUND_METHODS, usd: D.usd };
+  }
+
+  function moveOutInfo(ax, def, row) {
+    const MO = require('../lib/move-out');
+    if (def.name === 'leases') { const n = MO.openFor(row.id); return n ? { notice: n } : null; }
+    if (def.name !== 'move_out_notices') return null;
+    return { facts: MO.facts(row), reasons: MO.REASONS, note: MO.LEGAL_NOTE, canAct: R.manages(ax, def.propertyOf(row), 'leasing') };
   }
 
   function renderDetail(req, res, row, { errors = [], values = null, status = 200 }) {
@@ -584,6 +593,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
       renewal: def.name === 'leases' && R.list(req.ax, 'lease_renewals', { per_page: 1 }).total >= 0 && R.manages(req.ax, def.propertyOf(row), 'leasing')
         ? { open: require('../lib/renewals').forLease(row.id).find((x) => ['draft', 'offered'].includes(x.status)) || null, suggest: require('../lib/renewals').suggest(row) } : null,
       deposit: depositInfo(req.ax, def, row),
+      moveOut: moveOutInfo(req.ax, def, row),
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
       managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
       canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,

@@ -115,6 +115,41 @@
   </ul>
 </section>
 <% } %>
+<% if (resident.moveOuts.length || moveOutMsg || moveOutError) { %>
+<section class="panel mt moveout" id="move-out">
+  <h2>Moving out?</h2>
+  <% if (moveOutMsg) { %><div class="alert alert-success" role="status"><%= moveOutMsg %></div><% } %>
+  <% if (moveOutError) { %><div class="alert alert-error" role="alert"><%= moveOutError %></div><% } %>
+  <% resident.moveOuts.forEach(m => { const n = m.notice; %>
+  <div class="moveout-card">
+    <p><strong><%= m.lease.property_name %> · unit <%= m.lease.unit_number %></strong><%= m.lease.end_date ? ' · lease ends ' + m.lease.end_date : ' · month-to-month' %></p>
+    <% if (n) { %>
+    <dl class="facts-list">
+      <dt>Status</dt><dd><% if (n.status === 'acknowledged') { %><span class="pill pill-active">Confirmed by the office</span><% } else { %><span class="pill pill-pending">Sent: waiting for the office to confirm</span><% } %></dd>
+      <dt>Moving out on</dt><dd><%= n.move_out_on %> <span class="muted small">(<%= m.facts.days %> days' notice, given <%= n.given_on %>)</span></dd>
+      <dt>Forwarding address</dt><dd class="pre-wrap"><%= n.forwarding_address %></dd>
+      <% if (n.staff_note) { %><dt>From the office</dt><dd class="pre-wrap"><%= n.staff_note %></dd><% } %>
+    </dl>
+    <% if (m.facts.early) { %><p class="small">This is before your lease ends on <%= m.facts.leaseEnd %>. Talk to the office about what that means for your rent.</p><% } %>
+    <% if (n.status === 'received') { %><form class="inline-form" method="post" action="/app/portal/move-out/notice/<%= n.id %>/withdraw"><button class="btn btn-small btn-ghost">Withdraw my notice</button></form><% } %>
+    <% } else { %>
+    <details class="moveout-give">
+      <summary>Give notice to move out</summary>
+      <form class="stack-form" method="post" action="/app/portal/move-out/<%= m.lease.id %>">
+        <label>Moving out on <input type="date" name="move_out_on" required<% if (m.lease.end_date) { %> value="<%= m.lease.end_date %>"<% } %>></label>
+        <label>Forwarding address <span class="muted small">(we send your deposit statement here)</span><textarea name="forwarding_address" rows="3" maxlength="1000" required></textarea></label>
+        <label>Why are you moving? (optional) <select name="reason"><option value="">Rather not say</option><% Object.entries(moveOutReasons).forEach(([k, v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select></label>
+        <label>Note to the office (optional) <textarea name="note" rows="2" maxlength="2000"></textarea></label>
+        <label class="check"><input type="checkbox" name="confirm" value="1" required> I am giving notice that I will move out on this date.</label>
+        <div class="btn-row"><button class="btn">Send my notice</button></div>
+      </form>
+    </details>
+    <% } %>
+  </div>
+  <% }) %>
+  <p class="muted small"><%= moveOutNote %></p>
+</section>
+<% } %>
 <% if (resident.letters.length) { %>
 <section class="panel mt" id="letters">
   <h2>Letters about your account</h2>

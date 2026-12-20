@@ -138,7 +138,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅; now: Phase 3, move-out notice from the portal)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, separate books per legal entity (LLC))
 
 ## Phases
 
@@ -149,7 +149,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 0 | Foundation: roles and permissions, navigation, search, two-factor sign-in, audit history, demo data, backups | 🟡 (done except two-factor sign-in, skipped for now) |
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
-| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | 🟡 (existing pipeline, e-sign, renewals, signed condition reports, deposit returns) |
+| 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | ✅ (existing pipeline, e-sign, commercial lease types, renewals, move-in checklist, signed condition reports, move-out notices, deposit returns) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
@@ -315,7 +315,12 @@ In this order, one piece per run:
   - "Mark moved in" records the date, marks the unit occupied once that date has come and sends the tenants a welcome note. If items are missing staff must tick "anyway"; it can be undone.
   - Tenants see "Getting ready to move in" in the portal with their items (pay, add insurance, sign the move-in report); staff items show as "the office is taking care of this".
   - Leasing section only. The page says that requiring renters insurance and the notices due at move-in depend on state and city law (needs attorney review).
-- ⬜ **Move-out notice**: the tenant gives notice in the portal with a forwarding address.
+- ✅ **Move-out notice** (My portal → "Moving out?", Tenants → Move-out notices, and the notice on the lease):
+  - A primary tenant or co-tenant on a current lease gives notice: the move-out date (today or later), a forwarding address (required, for the deposit statement), an optional reason and note, and a ticked confirmation. One open notice per lease.
+  - The lease is marked under notice and the leasing staff at the property (admins when there are none) get a notification and email with the days of notice and whether it is before the lease ends.
+  - Staff **acknowledge** it: optionally set the lease end date to the move-out date, add a note to the tenant, and a move-out inspection is scheduled for that date unless one is already on the schedule. The tenant is told. Staff can also record that the tenant withdrew it; the tenant can withdraw it in the portal until it is acknowledged. Withdrawing puts the lease back to active if it was active before.
+  - The lease's **Deposit return** button fills in the move-out date and forwarding address from the notice.
+  - Leasing section only for staff; tenants see only their own leases. How much notice is required and whether leaving early means rent is still owed depend on the lease and state and city law (needs attorney review), shown on both pages.
 
 Behaviour changes in Phase 3:
 - Finding tenants has a new **Lease renewals** menu item, and the lease page has an **Offer a renewal** button (or the open offer's status) and a Lease renewals list.
@@ -329,3 +334,5 @@ Behaviour changes in Phase 3:
 - The public site has a new **For landlords** page (`/solutions`) with the ten problems above, a header link to it, a footer link and a short list on the homepage. Nothing was removed from those pages.
 - The dashboard shows a line with the rent lost on empty units and their cost per day (admins, staff and owners, only when a unit is empty after a lease ended), and the make-ready board shows the same per unit and in total.
 - Fact lists on phones now cap the label column at 45% so amounts are never pushed off the screen.
+- Tenants has a new **Move-out notices** menu item. The resident portal has a new **Moving out?** box for current leases (new addresses `/app/portal/move-out/...`), and the lease page shows a **Move-out notice** button when one is open. A tenant's notice changes the lease status to notice (withdrawing it changes it back); acknowledging can change the lease end date and schedules a move-out inspection.
+- The lease's **Deposit return** button now fills in the move-out date and forwarding address from an open move-out notice (before, it used the lease end date and no address).

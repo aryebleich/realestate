@@ -1198,3 +1198,17 @@ td.nowrap { white-space: nowrap; }
 .movein-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
 .movein-form .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; }
 @media (max-width: 640px) { .movein-list > li { grid-template-columns: 1.8rem minmax(0, 1fr); } .movein-act { grid-column: 2; } }
+
+/* Move-out notice: portal card and the staff panel */
+.moveout-card + .moveout-card { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.moveout-card form, .moveout-panel form { display: grid; gap: .75rem; margin-top: .9rem; }
+.moveout-card label, .moveout-panel label { display: grid; gap: .3rem; font-size: .92rem; }
+.moveout-card label.check, .moveout-panel label.check { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.45; }
+.moveout-card label.check input, .moveout-panel label.check input { margin-top: .2rem; flex: none; }
+.moveout-card .btn-row, .moveout-panel .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.moveout-card .pre-wrap, .moveout-panel .pre-wrap { white-space: pre-wrap; }
+.moveout-card input:not([type=checkbox]), .moveout-card select, .moveout-card textarea, .moveout-panel textarea {
+  min-height: 2.6rem; padding: .5rem .75rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; max-width: 36rem; }
+.moveout-card textarea, .moveout-panel textarea { min-height: 4.5rem; }
+.moveout-give summary { cursor: pointer; font-weight: 600; padding: .35rem 0; }
+.moveout-card :is(input, select, textarea):focus-visible, .moveout-panel textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }

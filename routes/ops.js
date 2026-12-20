@@ -213,6 +213,14 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     else D.voidStatement(st.id, req.ax.userId);
     depositBack(res, st.id, act === 'finalize' ? 'final' : act);
   }));
+  // Move-out notices (lib/move-out): leasing staff acknowledge or record a withdrawal.
+  r.post('/move_out_notices/:id/:act(acknowledge|withdraw)', wrap((req, res, next) => {
+    const n = R.get(req.ax, 'move_out_notices', id(req.params.id)); if (!n) return next();
+    const MO = require('../lib/move-out');
+    if (req.params.act === 'acknowledge') MO.acknowledge(req.ax, n.id, { set_end_date: req.body.set_end_date === '1', staff_note: req.body.staff_note });
+    else MO.withdraw(req.ax, n.id);
+    res.redirect(303, `/app/move_out_notices/${n.id}?done=${req.params.act}`);
+  }));
   // Move-in checklist (lib/move-in): leasing section; the page reads, managers change.
   const moveInLease = (req, manage) => {
     const found = leaseFor(req);
@@ -1055,6 +1063,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       moveIns: require('../lib/move-in').forResident(ax.userId),
       reports: require('../lib/deposits').reportsForResident(ax.userId),
       deposits: require('../lib/deposits').forResident(ax.userId),
+      moveOuts: require('../lib/move-out').forResident(ax.userId),
       renewals: require('../lib/renewals').openForResident(ax.userId).map((o) => ({ ...o, lease: leases.find((l) => l.id === o.lease_id) })).filter((o) => o.lease),
     } : null;
     const owner = ax.roles.has('owner') ? { owners: db.prepare('SELECT * FROM owners WHERE user_id = ?').all(ax.userId), props: propsList(ownedIds(ax)) } : null;
@@ -1069,7 +1078,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     }
     const woIds = [...(resident ? resident.workOrders : []), ...(vendor ? vendor.jobs : [])].map((w) => w.id);
     const mediaCounts = require('../lib/wo-media').counts(ax, woIds);
-    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '', renewalMsg: ({ accepted: 'Thanks: you accepted the renewal. Your new lease is on its way for e-signature; watch your email for the link.', accepted_draft: 'Thanks: you accepted the renewal. Your property manager will send the new lease for e-signature.', declined: 'Thanks for letting us know. Your property manager will be in touch about moving out.' })[req.query.renewal] || '', renewalError: typeof req.query.renewal_error === 'string' ? req.query.renewal_error.slice(0, 300) : '' });
+    res.render('ops/portal', { title: 'My portal', leases, resident, owner, vendor, mediaCounts, stripe: platform.stripeEnabled(), paid: req.query.paid === '1', cancelled: req.query.cancelled === '1', planRequested: req.query.plan_requested === '1', planError: typeof req.query.plan_error === 'string' ? req.query.plan_error.slice(0, 300) : '', autopayMsg: ({ saved: 'Thanks: your bank account is saved. Autopay turns on as soon as the payment provider confirms it.', cancelled: 'Autopay was not set up.', changed: 'Autopay updated.' })[req.query.autopay] || '', autopayError: typeof req.query.autopay_error === 'string' ? req.query.autopay_error.slice(0, 300) : '', renewalMsg: ({ accepted: 'Thanks: you accepted the renewal. Your new lease is on its way for e-signature; watch your email for the link.', accepted_draft: 'Thanks: you accepted the renewal. Your property manager will send the new lease for e-signature.', declined: 'Thanks for letting us know. Your property manager will be in touch about moving out.' })[req.query.renewal] || '', renewalError: typeof req.query.renewal_error === 'string' ? req.query.renewal_error.slice(0, 300) : '', moveOutMsg: ({ given: 'Thanks: the office has your notice. They will confirm it and schedule a move-out inspection.', withdrawn: 'Your notice was withdrawn. Your lease continues as before.' })[req.query.moveout] || '', moveOutError: typeof req.query.moveout_error === 'string' ? req.query.moveout_error.slice(0, 300) : '', moveOutReasons: require('../lib/move-out').REASONS, moveOutNote: require('../lib/move-out').LEGAL_NOTE });
   });
   // Condition reports the tenant reviews and signs, and their deposit statement (lib/deposits).
   r.get('/portal/inspections/:id', (req, res, next) => {
@@ -1097,6 +1106,20 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     if (!st) return next();
     res.render('ops/portal-deposit', { title: 'Security deposit statement', st, F: D.figures(st), note: D.LEGAL_NOTE });
   });
+  // Notice to move out from the portal (lib/move-out).
+  const moveOutPortal = (fn, done) => (req, res, next) => {
+    const back = (q) => res.redirect(303, `/app/portal?${q}#move-out`);
+    try {
+      if (done === 'given' && req.body.confirm !== '1') return back(`moveout_error=${encodeURIComponent('Tick the box to confirm you are giving notice to move out.')}`);
+      if (!fn(req)) return next();
+      back(`moveout=${done}`);
+    } catch (e) {
+      if (!e.status || e.status >= 500) return next(e);
+      back(`moveout_error=${encodeURIComponent(e.message.slice(0, 300))}`);
+    }
+  };
+  r.post('/portal/move-out/:leaseId', moveOutPortal((req) => require('../lib/move-out').give(req.ax.userId, id(req.params.leaseId), req.body), 'given'));
+  r.post('/portal/move-out/notice/:id/withdraw', moveOutPortal((req) => require('../lib/move-out').tenantWithdraw(req.ax.userId, id(req.params.id)), 'withdrawn'));
   // A tenant answers a lease renewal offer (lib/renewals.tenantAnswer).
   r.post('/portal/renewals/:id/:act(accept|decline)', (req, res, next) => {
     const back = (q) => res.redirect(303, `/app/portal?${q}#renewal`);
