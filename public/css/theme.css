@@ -1256,3 +1256,10 @@ td.nowrap { white-space: nowrap; }
   .rc-table td .rc-v { min-width: 0; overflow-wrap: anywhere; }
   .rc-table td[data-label]::before { flex: none; }
 }
+/* Live accounting sync */
+.live-sync h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; }
+.live-sync .btn-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sync-map select { max-width: 22rem; width: 100%; min-height: 2.3rem; }
+.sync-map tr.sync-missing td:first-child { color: var(--warn-ink, inherit); font-weight: 600; }
+@media (max-width: 760px) { .sync-map td { display: block; } .sync-map thead { display: none; } .sync-map tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--line); } .sync-map .inline-form { display: flex; gap: .4rem; } }
+.live-sync .btn[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }

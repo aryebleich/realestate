@@ -44,7 +44,7 @@ test('QuickBooks files: account types, balanced journals, the property as class'
   assert.deepEqual(chart[0], ['Account Number', 'Account Name', 'Type', 'Detail Type', 'Description']);
   const byName = Object.fromEntries(chart.slice(1).map((r) => [r[1], r]));
   assert.equal(byName['Operating cash'][2], 'Bank');
-  assert.equal(byName['Accounts receivable'][2], 'Accounts receivable (A/R)');
+  assert.equal(byName['Accounts receivable'][2], 'Other Current Assets');
   assert.equal(byName['Rent income'][2], 'Income');
   const { rows, count } = X.journalRows('qbo', s, { from: `${year}-01-01`, to: `${year}-12-31` });
   assert.equal(count, 2);

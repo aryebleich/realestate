@@ -426,7 +426,7 @@ Tenants give notice in **My portal → Moving out?**: the date, a forwarding add
 
 ## Books by entity
 
-Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". **Export to QuickBooks or Xero** downloads files for their import screens (chart of accounts, then journal entries with the property as class or tracking); every export is recorded and exporting the same dates twice needs a tick. Code: `lib/books.js`, `lib/acct-export.js`.
+Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". **Export to QuickBooks or Xero** downloads files for their import screens (chart of accounts, then journal entries with the property as class or tracking); every export is recorded and exporting the same dates twice needs a tick. With `QBO_CLIENT_ID` and `QBO_CLIENT_SECRET` set, the same page can connect the entity's books to a QuickBooks Online company (Intuit's sign-in page; tokens stored encrypted) and send every ledger entry from a start date as a journal entry, once each, by "Sync now" or nightly; accounts are matched by number or name, the rest chosen by hand. Code: `lib/books.js`, `lib/acct-export.js`, `lib/qbo.js`.
 
 ## Recurring charges review
 
@@ -527,6 +527,8 @@ See [.env.example](.env.example).
 | `PLAID_CLIENT_ID` / `PLAID_SECRET` / `PLAID_ENV` | *(none: CSV import only)* / `sandbox` | Live bank feeds through Plaid; `PLAID_ENV=production` for real banks |
 | `APP_SECRET_KEY` | `secret.key` in the data folder | 64 hex characters; encrypts taxpayer numbers for 1099s. Keep it (or the file) with your backups |
 | `BANK_FEED_KEY` | derived from `PLAID_SECRET` | 32-byte key (64 hex characters or base64) that encrypts stored bank feed tokens |
+| `QBO_CLIENT_ID` / `QBO_CLIENT_SECRET` / `QBO_ENV` | *(none: file exports only)* / `sandbox` | Live sync of each entity's books to QuickBooks Online; `QBO_ENV=production` for real companies. The Intuit app's redirect address is `<site>/app/accounting/sync/qbo/callback` |
+| `ACCOUNTING_SYNC_KEY` | derived from `QBO_CLIENT_SECRET` | 32-byte key (64 hex characters or base64) that encrypts stored QuickBooks tokens |
 | `SMS_TIMEZONE` / `SMS_QUIET` | `America/New_York` / `21-8` | Quiet hours for texts (from hour-to hour, local time); `SMS_QUIET=off` turns them off |
 | `TWILIO_WEBHOOK_URL` | `PUBLIC_BASE_URL/webhooks/twilio` | Only if Twilio calls a different address than the public one |
 | `LOB_API_KEY` | *(none: print and mail by hand)* | Physical mail through Lob; a `test_` key mails nothing |

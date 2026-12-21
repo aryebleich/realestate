@@ -30,7 +30,7 @@ function legacyDatabase() {
 test('existing records are assigned to the default owner and nothing is lost', () => {
   const { db, dir } = legacyDatabase();
   const applied = migrate(db, { dataDir: dir, defaultOwnerEmail: 'Owner@Example.com' });
-  assert.deepEqual(applied, ['001_initial.sql', '002_multi_user.js', '003_foundation.js', '004_mls.js', '005_listing_location.js', '006_operations.js', '007_password_accounts.js', '008_landlord_details.js', '009_staff_roles.js', '010_commercial_leases.js', '011_cam_reconciliation.js', '012_percentage_rent.js', '013_insurance_certificates.js', '014_user_favorites.js', '015_custom_fields.js', '016_work_order_media.js', '017_violations.js', '018_owner_contributions.js', '019_chart_of_accounts.js', '020_collections.js', '021_collections_letters.js', '022_autopay.js', '023_sms.js', '024_bank_feeds.js', '025_tax1099.js', '026_tax1099_delivery.js', '027_mail.js', '028_screening_agencies.js', '029_legal_entities.js', '030_loans.js', '031_property_tax_insurance.js', '032_custom_field_lists.js', '033_import_batches.js', '034_calendar_feeds.js', '035_my_events.js', '036_dashboard_prefs.js', '037_lease_renewals.js', '038_move_out_deposits.js', '039_move_ins.js', '040_move_out_notices.js', '041_entity_books.js', '042_accounting_exports.js']);
+  assert.deepEqual(applied, ['001_initial.sql', '002_multi_user.js', '003_foundation.js', '004_mls.js', '005_listing_location.js', '006_operations.js', '007_password_accounts.js', '008_landlord_details.js', '009_staff_roles.js', '010_commercial_leases.js', '011_cam_reconciliation.js', '012_percentage_rent.js', '013_insurance_certificates.js', '014_user_favorites.js', '015_custom_fields.js', '016_work_order_media.js', '017_violations.js', '018_owner_contributions.js', '019_chart_of_accounts.js', '020_collections.js', '021_collections_letters.js', '022_autopay.js', '023_sms.js', '024_bank_feeds.js', '025_tax1099.js', '026_tax1099_delivery.js', '027_mail.js', '028_screening_agencies.js', '029_legal_entities.js', '030_loans.js', '031_property_tax_insurance.js', '032_custom_field_lists.js', '033_import_batches.js', '034_calendar_feeds.js', '035_my_events.js', '036_dashboard_prefs.js', '037_lease_renewals.js', '038_move_out_deposits.js', '039_move_ins.js', '040_move_out_notices.js', '041_entity_books.js', '042_accounting_exports.js', '043_accounting_sync.js']);
 
   const owner = db.prepare('SELECT * FROM users').get();
   assert.equal(owner.email, 'owner@example.com');
@@ -61,6 +61,6 @@ test('a brand-new database migrates without a backup', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'realestate-fresh-'));
   const db = new DatabaseSync(path.join(dir, 'realestate.db'));
   db.exec('PRAGMA foreign_keys = ON');
-  assert.equal(migrate(db, { dataDir: dir }).length, 42);
+  assert.equal(migrate(db, { dataDir: dir }).length, 43);
   assert.equal(fs.existsSync(path.join(dir, 'backups')), false);
 });

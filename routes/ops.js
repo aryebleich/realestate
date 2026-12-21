@@ -450,7 +450,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     const target = X.TARGETS[req.query.target] ? req.query.target : 'qbo';
     res.render('ops/books-export', { title: `Export · ${bk.name}`, bk, ...d, consolidated, key: req.params.key, target, X,
       entryCount: X.entries(bk.scope, d).length, overlaps: X.overlaps(bk.slug, target, d), history: X.history(bk.slug),
-      preview: X.journalRows(target, bk.scope, d).rows.slice(0, 7), money: (c) => require('../lib/books').money(c, bk.currency) });
+      preview: X.journalRows(target, bk.scope, d).rows.slice(0, 7), money: (c) => require('../lib/books').money(c, bk.currency), live: qboLive(req, bk, target, consolidated) });
   });
   r.post('/accounting/books/:key(\\d+|unassigned)/export', (req, res, next) => {
     if (!reports.canReport(req.ax)) return next('route');
@@ -466,6 +466,63 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     } catch (e) {
       if (e.status === 400) return back(e.message);
       next(e);
+    }
+  });
+  // Live sync to QuickBooks Online (lib/qbo): one connection per entity's books.
+  const qboOwner = (req) => {
+    const o = db.prepare('SELECT * FROM owners WHERE id = ?').get(id(req.params.oid));
+    if (!o) return null;
+    const props = db.prepare('SELECT id FROM properties WHERE books_owner_id = ?').all(o.id).map((p) => p.id);
+    const can = req.ax.isAdmin || (props.length > 0 && props.every((pid) => R.manages(req.ax, pid, 'accounting')));
+    return { owner: o, can };
+  };
+  function qboLive(req, bk, target, consolidated) {
+    if (target !== 'qbo' || !bk.owner || consolidated) return null;
+    const Q = require('../lib/qbo');
+    req.params.oid = String(bk.owner.id);
+    const x = qboOwner(req);
+    const c = Q.forOwner(bk.owner.id);
+    const map = c && c.status !== 'linking' ? Q.mapping(c) : [];
+    return { on: Q.enabled(), can: x && x.can, c, counts: c && c.status !== 'linking' ? Q.counts(c) : null, map, unmatched: map.filter((m) => m.used && !m.match).length,
+      remote: c ? Q.remoteAccounts(c).filter((a) => !Q.NOT_OFFERED.has(a.type)) : [], failures: c ? Q.failures(c) : [],
+      msg: typeof req.query.sync_msg === 'string' ? req.query.sync_msg.slice(0, 300) : '', error: typeof req.query.sync_error === 'string' ? req.query.sync_error.slice(0, 300) : '' };
+  }
+  const qboRedirect = () => `${publicBaseUrl}/app/accounting/sync/qbo/callback`;
+  const qboBack = (res, oid, q) => res.redirect(303, `/app/accounting/books/${oid}/export?target=qbo&${q}#live-sync`);
+  r.post('/accounting/books/:oid(\\d+)/qbo/:act(connect|sync|refresh|disconnect|start|map)', async (req, res, next) => {
+    const Q = require('../lib/qbo');
+    const x = qboOwner(req); if (!x) return next();
+    if (!x.can) return res.status(403).send('Only people who manage the money of every property in these books can change the QuickBooks connection.');
+    const act = req.params.act;
+    try {
+      if (act === 'connect') return res.redirect(303, Q.startLink(x.owner.id, { userId: req.ax.userId, redirectUri: qboRedirect() }).url);
+      const c = Q.forOwner(x.owner.id); if (!c) return qboBack(res, x.owner.id, `sync_error=${encodeURIComponent('Connect QuickBooks first.')}`);
+      let msg = '';
+      if (act === 'sync') { const o = await Q.sync(c); msg = `Sent ${o.sent}${o.failed ? `, ${o.failed} failed` : ''}${o.waiting_for_accounts ? `, ${o.waiting_for_accounts} waiting for accounts to be matched` : ''}${o.stopped ? `. ${o.stopped}` : ''}.`; }
+      else if (act === 'refresh') { const o = await Q.refreshAccounts(c); msg = `Read ${o.accounts} QuickBooks accounts; matched ${o.matched} more.`; }
+      else if (act === 'disconnect') { await Q.disconnect(c); msg = 'Disconnected. Entries already sent stay in QuickBooks.'; }
+      else if (act === 'start') { Q.setStart(c, req.body.start_on); msg = 'Start date saved.'; }
+      else { Q.setMatch(c, id(req.body.gl_account_id), req.body.remote_id || ''); msg = 'Account match saved.'; }
+      qboBack(res, x.owner.id, `sync_msg=${encodeURIComponent(msg)}`);
+    } catch (e) {
+      if (!e.status || e.status >= 500 && e.status !== 502) return next(e);
+      qboBack(res, x.owner.id, `sync_error=${encodeURIComponent(String(e.message).slice(0, 300))}`);
+    }
+  });
+  r.get('/accounting/sync/qbo/callback', async (req, res, next) => {
+    const Q = require('../lib/qbo');
+    const pend = typeof req.query.state === 'string' ? db.prepare("SELECT * FROM accounting_connections WHERE provider = 'qbo' AND oauth_state = ?").get(req.query.state) : null;
+    if (!pend) return res.status(400).send('This QuickBooks sign-in has expired or was not started here. Start again from the books page.');
+    req.params.oid = String(pend.owner_id);
+    const x = qboOwner(req);
+    if (!x || !x.can) return res.status(403).send('You cannot connect these books.');
+    if (req.query.error) return qboBack(res, pend.owner_id, `sync_error=${encodeURIComponent('QuickBooks sign-in was cancelled.')}`);
+    try {
+      await Q.finishLink({ state: req.query.state, code: req.query.code, realmId: req.query.realmId, redirectUri: qboRedirect() });
+      qboBack(res, pend.owner_id, `sync_msg=${encodeURIComponent('Connected. Check the account matches, then press Sync now.')}`);
+    } catch (e) {
+      if (!e.status || e.status >= 500 && e.status !== 502) return next(e);
+      qboBack(res, pend.owner_id, `sync_error=${encodeURIComponent(String(e.message).slice(0, 300))}`);
     }
   });
   r.get('/accounting/books/:key(\\d+|unassigned)', (req, res, next) => {
@@ -1314,6 +1371,7 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       stripe: platform.stripeEnabled(), smtp: Boolean(process.env.SMTP_URL), outbox: require('../lib/mailer').pending(),
       texts: { on: require('../lib/sms').enabled(), ...require('../lib/sms').summary() },
       bankFeeds: { on: require('../lib/bankfeed').enabled(), ...require('../lib/bankfeed').summary() },
+      qbo: { on: require('../lib/qbo').enabled(), active: db.prepare("SELECT COUNT(*) AS n FROM accounting_connections WHERE provider = 'qbo' AND status = 'active'").get().n },
       postal: { on: require('../lib/mail').enabled(), ...require('../lib/mail').summary() },
       jobs: req.ax.isAdmin ? jobs.recent(25) : [], publicBaseUrl, events: R.ENUMS.wf_event.concat(['bill.approved', 'bill.paid']),
     });
