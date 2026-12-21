@@ -1,0 +1,37 @@
+<%- include('../app/_open') %>
+<% const qsObj = Object.assign({}, pick ? { property_id: pick } : {}, cat ? { category: cat } : {}, prob ? { problem: prob } : {}); const qs = new URLSearchParams(qsObj).toString(); %>
+<div class="app-head"><h1>Recurring charges</h1><a class="btn btn-small btn-ghost" href="?<%= new URLSearchParams(Object.assign({}, qsObj, { format: 'csv' })) %>">Download CSV</a></div>
+<p class="muted">Rent and every repeating charge on current leases: what was billed last, when it is due next, and the day it posts (<%= RR.POST_DAYS_BEFORE %> days before it is due). Change a charge on its lease's terms page.</p>
+<% if (done) { %><div class="alert alert-success" role="status"><%= done %></div><% } %>
+<form class="inline-search" method="get">
+  <select name="property_id" aria-label="Property"><option value="">All my properties</option><% props.forEach(p => { %><option value="<%= p.id %>" <%= pick === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
+  <select name="category" aria-label="Charge"><option value="">Every charge</option><% cats.forEach(([k, v]) => { %><option value="<%= k %>" <%= cat === k ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <select name="problem" aria-label="Problems"><option value="">With or without problems</option><option value="any" <%= prob === 'any' ? 'selected' : '' %>>Only ones that need a look</option><% Object.entries(RR.PROBLEMS).forEach(([k, v]) => { %><option value="<%= k %>" <%= prob === k ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <button class="btn btn-small">Show</button>
+</form>
+<% const n = Object.values(all.counts).reduce((s, v) => s + v, 0); %>
+<div class="rc-summary">
+  <% if (!n) { %><p class="rc-ok">✓ Nothing needs a look.</p><% } else { %>
+  <p><strong><%= n %></strong> <%= n === 1 ? 'thing needs' : 'things need' %> a look: <% Object.entries(all.counts).forEach(([k, v], i) => { %><%= i ? ', ' : '' %><a href="?<%= new URLSearchParams(Object.assign({}, pick ? { property_id: pick } : {}, { problem: k })) %>"><%= v %> <%= RR.PROBLEMS[k].toLowerCase() %></a><% }) %>.</p>
+  <% } %>
+  <% if (all.totals.length) { %><dl class="rc-totals"><% all.totals.forEach(t => { %><div><dt><%= t.label %> <span class="muted small">(<%= t.count %>)</span></dt><dd class="num"><%= usd(t.monthly_cents) %><span class="muted small"> / month</span></dd></div><% }) %></dl><% } %>
+</div>
+<section class="panel">
+  <% if (!rows.length) { %><p class="muted">No charges match.</p><% } else { %>
+  <div class="table-wrap"><table class="table rc-table"><thead><tr><th>Lease</th><th>Charge</th><th class="num">Amount</th><th>Last billed</th><th>Next due</th><th>Needs a look</th><th></th></tr></thead><tbody>
+  <% rows.forEach(r => { %>
+    <tr class="<%= r.active ? '' : 'rc-off' %>">
+      <td data-label="Lease"><a href="/app/leases/<%= r.lease_id %>/terms"><%= r.property_name %> · <%= r.unit_number %></a><% if (!['active', 'notice'].includes(r.lease_status)) { %> <span class="muted small">(<%= r.lease_status %>)</span><% } %></td>
+      <td data-label="Charge"><span class="rc-v"><strong><%= r.label %></strong><%= r.description ? ' · ' + r.description : '' %><br><span class="muted small"><%= r.frequency %><%= r.end_date ? ' · until ' + r.end_date : '' %><%= r.active ? '' : ' · stopped' %></span></span></td>
+      <td data-label="Amount" class="num"><span class="rc-v"><%= usd(r.amount_cents) %></span></td>
+      <td data-label="Last billed"><span class="rc-v"><%= r.last ? r.last.period : '—' %></span></td>
+      <td data-label="Next due"><span class="rc-v"><% if (r.next) { %><%= r.next.due %><br><span class="muted small">posts <%= r.next.post_on %></span><% } else { %><span class="muted">—</span><% } %></span></td>
+      <td data-label="Needs a look"><span class="rc-v"><% r.problems.forEach(p => { %><span class="pill <%= p === 'ends_soon' ? 'pill-pending' : 'pill-danger' %>"><%= RR.PROBLEMS[p] %></span> <% }) %></span></td>
+      <td><% if (r.recurring_id && canChange.has(r.property_id)) { %><form class="inline-form" method="post" action="/app/accounting/recurring/<%= r.recurring_id %>/<%= r.active ? 'stop' : 'resume' %>"><input type="hidden" name="back" value="?<%= qs %>"><button class="btn btn-small btn-ghost"><%= r.active ? 'Stop' : 'Resume' %></button></form><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody></table></div>
+  <% } %>
+</section>
+<p class="muted small mt">"Late to post" means the posting day has passed and the charge is not on the tenant's account yet: the nightly jobs post charges, so check the lease and charge dates, or bill it by hand on the lease's ledger.</p>
+<%- include('../app/_close') %>

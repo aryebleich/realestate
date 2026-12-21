@@ -1232,3 +1232,27 @@ td.nowrap { white-space: nowrap; }
 .export-dates input { min-height: 2.6rem; padding: .45rem .7rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .export-card label.check { display: flex; gap: .5rem; align-items: flex-start; }
 .export-preview td, .export-preview th { white-space: nowrap; font-size: .85rem; }
+/* Recurring charges review */
+.rc-summary { display: grid; gap: .8rem; margin: 0 0 1rem; }
+.rc-summary p { margin: 0; }
+.rc-ok { color: var(--ok-ink, inherit); font-weight: 600; }
+.rc-totals { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.rc-totals > div { padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.rc-totals dt { font-size: .85rem; }
+.rc-totals dd { margin: .15rem 0 0; font-weight: 700; }
+.rc-table tr.rc-off td { opacity: .6; }
+.rc-table .pill { margin: 0 .2rem .2rem 0; }
+@media (max-width: 760px) {
+  .rc-table thead { display: none; }
+  .rc-table tr { display: block; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .rc-table td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .2rem 0; text-align: right; }
+  .rc-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .85rem; text-align: left; }
+  .rc-table td:first-child { display: block; text-align: left; }
+  .rc-table td:first-child::before, .rc-table td:last-child::before { content: none; }
+  .rc-table td:empty { display: none; }
+}
+@media (max-width: 760px) {
+  .rc-table { min-width: 0; width: 100%; table-layout: auto; }
+  .rc-table td .rc-v { min-width: 0; overflow-wrap: anywhere; }
+  .rc-table td[data-label]::before { flex: none; }
+}

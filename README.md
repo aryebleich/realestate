@@ -428,6 +428,10 @@ Tenants give notice in **My portal → Moving out?**: the date, a forwarding add
 
 Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". **Export to QuickBooks or Xero** downloads files for their import screens (chart of accounts, then journal entries with the property as class or tracking); every export is recorded and exporting the same dates twice needs a tick. Code: `lib/books.js`, `lib/acct-export.js`.
 
+## Recurring charges review
+
+**Money → Recurring charges** lists rent and every recurring charge on current leases with the last period billed, the next due date and the day it posts, the monthly equivalent per kind of charge, and problems to look at (late to post, charges left on ended leases, past their end date, ending soon). Charges can be stopped or resumed from the list; CSV download. Code: `lib/recurring-review.js`.
+
 ## For landlords page and cost of vacancy
 
 `/solutions` lists the ten problems landlords name most (late rent, empty units, screening, repairs, deposits, turnover, bookkeeping, surprise bills, deadlines, profitability) and where each is handled in the workspace; the list lives in `lib/solutions.js`. Empty units show what they cost: the rent lost since the last lease ended and the cost per day, from the market rent (or the last rent), on the dashboard and the make-ready board.

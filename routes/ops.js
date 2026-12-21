@@ -388,6 +388,30 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       budget: pick && ids.includes(pick) ? accounting.budgetVsActual(pick, year) : null,
     });
   });
+  // Recurring charges review (lib/recurring-review): rent and every recurring charge, next posting, problems.
+  r.get('/accounting/recurring', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const RR = require('../lib/recurring-review');
+    const ids = reports.propertyIdsFor(req.ax);
+    const pick = id(req.query.property_id);
+    const sel = pick && ids.includes(pick) ? [pick] : ids;
+    const all = RR.review(sel);
+    const cat = String(req.query.category || '');
+    const prob = RR.PROBLEMS[req.query.problem] ? req.query.problem : (req.query.problem === 'any' ? 'any' : '');
+    const rows = all.rows.filter((r) => (!cat || r.category === cat) && (!prob || (prob === 'any' ? r.problems.length : r.problems.includes(prob))));
+    if (req.query.format === 'csv') return res.type('text/csv').set('Content-Disposition', 'attachment; filename="recurring-charges.csv"').send(require('../lib/books').csv(RR.csvRows(rows)));
+    const canChange = new Set(sel.filter((pid) => R.manages(req.ax, pid, 'leasing') || R.manages(req.ax, pid, 'accounting')));
+    res.render('ops/recurring', { title: 'Recurring charges', RR, all, rows, props: propsList(ids), pick, cat, prob, canChange,
+      cats: [['rent', 'Rent'], ...commercial.CATEGORIES.map((c) => [c, commercial.CATEGORY_LABEL[c]])], done: ({ stop: 'Charge stopped: it will not post again.', resume: 'Charge resumed.' })[req.query.done] || '' });
+  });
+  r.post('/accounting/recurring/:rid/:state(stop|resume)', (req, res, next) => {
+    const rc = db.prepare('SELECT rc.*, u.property_id FROM lease_recurring_charges rc JOIN leases l ON l.id = rc.lease_id JOIN units u ON u.id = l.unit_id WHERE rc.id = ?').get(id(req.params.rid));
+    if (!rc || !reports.propertyIdsFor(req.ax).includes(rc.property_id)) return next();
+    if (!R.manages(req.ax, rc.property_id, 'leasing') && !R.manages(req.ax, rc.property_id, 'accounting')) return res.status(403).send('You cannot change charges at this property.');
+    commercial.setRecurringActive(rc.id, req.params.state === 'resume');
+    const back = typeof req.body.back === 'string' && req.body.back.startsWith('?') ? req.body.back.slice(0, 300) : '';
+    res.redirect(303, `/app/accounting/recurring${back ? `${back}&` : '?'}done=${req.params.state}`);
+  });
   // Separate books per legal entity (lib/books): overview, one entity's statements, CSV exports.
   const booksDates = (q) => {
     const B = require('../lib/books');
@@ -1421,7 +1445,7 @@ function hubsFor(ax) {
   if (require('../lib/violations').canUseRegister(ax)) out.push(['/app/violations', 'Violations'], ['/app/violations/rules', 'Association rules']);
   if (can('marketing')) out.push(['/app/marketing', 'Marketing']);
   if (can('reports') || owner) out.push(['/app/reports', 'Reports'], ['/app/insights', 'Insights']);
-  if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/books', 'Books by entity'], ['/app/accounting/owner-statement', 'Owner statements']);
+  if (can('accounting') || owner) out.push(['/app/accounting/statements', 'Statements'], ['/app/accounting/books', 'Books by entity'], ['/app/accounting/recurring', 'Recurring charges'], ['/app/accounting/owner-statement', 'Owner statements']);
   if (require('../lib/calendar').canUse(ax)) out.push(['/app/calendar', 'Calendar']);
   out.push(['/app/messages', 'Messages'], ['/app/notifications', 'Notifications'], ['/app/approvals', 'Approvals'], ['/app/integrations', 'API & integrations']);
   if (ax.isAdmin) out.push(['/app/settings/team', 'Team & roles'], ['/app/settings/history', 'Change history'], ['/app/settings/backups', 'Backups']);
