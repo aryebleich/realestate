@@ -426,7 +426,7 @@ Tenants give notice in **My portal → Moving out?**: the date, a forwarding add
 
 ## Books by entity
 
-Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". Code: `lib/books.js`.
+Each property's books belong to one owner, usually its LLC (**books kept by** on the property form). **Money → Books by entity** shows each entity's income statement, balance sheet and trial balance in its own currency, with CSV downloads including the general ledger; a holding company can be consolidated with the entities below it in the same currency. Properties without books and entries with no property show as "Not assigned". **Export to QuickBooks or Xero** downloads files for their import screens (chart of accounts, then journal entries with the property as class or tracking); every export is recorded and exporting the same dates twice needs a tick. Code: `lib/books.js`, `lib/acct-export.js`.
 
 ## For landlords page and cost of vacancy
 

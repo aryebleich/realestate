@@ -41,6 +41,7 @@ The owner asked us to make these calls. Each can be revisited.
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
 | Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
 | Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
+| QuickBooks Online and Xero | 🟡 | Files per entity for both import screens: chart of accounts and journal entries with the property as class or tracking, export history and a warning before exporting the same dates twice (new). Live sync is an adapter queued in Phase 4 |
 | Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock, recipient copies (print, posted through the mail adapter or recorded as mailed, portal delivery with the vendor's own e-consent). Filing is by uploading the CSV to the IRS IRIS portal or an e-file service; direct submission from the app is deferred, because no e-file provider API could be checked from here |
 
 ### Commercial & association
@@ -138,7 +139,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, exports to QuickBooks Online and Xero as files)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, recurring charges review)
 
 ## Phases
 
@@ -150,7 +151,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | ✅ (existing pipeline, e-sign, commercial lease types, renewals, move-in checklist, signed condition reports, move-out notices, deposit returns) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation, QuickBooks Online and Xero files) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -347,8 +348,13 @@ In this order, one piece per run:
   - A holding company can be shown with the entities below it (consolidated); entities in another currency are listed but never added.
   - The overview lists every set of books with income, expenses, net income, assets, liabilities, equity and a balance check, then one consolidated total per currency. Properties without a books entity and entries with no property show as "Not assigned" (admins), so every ledger line is in exactly one set of books.
   - Who sees what follows the statements page: admins, property managers for the properties they manage (an entity is marked when only some of its properties are theirs), owners for their own properties. Changing a property's books entity moves its history with it; the ledger itself is never rewritten. Entity tax treatment and filings are marked "needs tax adviser review".
-- ⬜ **Exports to QuickBooks Online and Xero** as files (chart of accounts and journal entries per entity), then live sync once keys are added.
+- ✅ **Exports to QuickBooks Online and Xero as files** ("Export to QuickBooks or Xero" on an entity's books, `/app/accounting/books/<id>/export`):
+  - Two downloads per program: the chart of accounts the books use (QuickBooks: account number, name, type and detail type, sub-accounts as Parent:Child; Xero: code, name, type and tax code, with bank accounts left out to be added in Xero's bank screen), and the journal entries for any dates (one journal per ledger entry, numbered TR-<entry>, with the property as the QuickBooks class or the Xero "Property" tracking option; Xero amounts are signed, debits positive).
+  - A preview of the first lines, and a history of every export of these books. Exporting journal entries for dates already exported to the same program needs a ticked "Export them again", because importing twice counts twice.
+  - Same access as the books (consolidated books export too). The page says to compare with the current import template before the first import, and that Xero reads dates and tax codes by the organisation's region.
 - ⬜ **Recurring charges review**: every lease's recurring charges in one list, with the next posting date.
+- ⬜ **Live sync with QuickBooks Online and Xero**: an adapter that switches on with their keys and sends the same entries, never twice.
 
 Behaviour changes in Phase 4:
 - Properties have a new **books kept by** field (Ownership & value), filled in for existing properties where there is a sole or majority owner. Adding the only owner to a property now also sets it. Money has a new **Books by entity** page, the Money overview has a button to it, and an owner's page has a **Books** button.
+- An entity's books page has a new **Export to QuickBooks or Xero** button and page; exports are recorded in a new export history.

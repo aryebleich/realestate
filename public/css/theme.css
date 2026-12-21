@@ -1223,3 +1223,12 @@ td.nowrap { white-space: nowrap; }
   .books-table td:first-child { display: block; }
   .books-table td:first-child::before { content: none; }
 }
+/* QuickBooks / Xero export */
+.export-tabs { width: fit-content; max-width: 100%; }
+.export-card form { margin-top: .8rem; }
+.export-card .stack-form { display: grid; gap: .75rem; }
+.export-dates { display: flex; flex-wrap: wrap; gap: .75rem; }
+.export-dates label { display: grid; gap: .3rem; font-size: .92rem; }
+.export-dates input { min-height: 2.6rem; padding: .45rem .7rem; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.export-card label.check { display: flex; gap: .5rem; align-items: flex-start; }
+.export-preview td, .export-preview th { white-space: nowrap; font-size: .85rem; }

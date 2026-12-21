@@ -1,0 +1,47 @@
+<%- include('../app/_open') %>
+<% const qs = (extra) => new URLSearchParams(Object.assign({ from, to }, consolidated ? { consolidated: '1' } : {}, extra || {})); %>
+<p class="small"><a href="/app/accounting/books/<%= key %>?<%= qs() %>">← <%= bk.name %></a></p>
+<h1>Export to <%= X.TARGETS[target] %></h1>
+<p class="muted">Files for <%= X.TARGETS[target] %>'s import screens: no account or password needed here. Import the chart of accounts first, then the journal entries. Amounts are in <%= bk.currency %>.</p>
+<% if (typeof query !== 'undefined' && query && query.error) { %><div class="alert alert-error" role="alert"><%= String(query.error).slice(0, 300) %></div><% } %>
+<nav class="prop-tabs export-tabs" aria-label="Accounting program"><% Object.entries(X.TARGETS).forEach(([k, v]) => { %><a<%- k === target ? ' aria-current="page" class="on"' : '' %> href="?<%= qs({ target: k }) %>"><%= v %></a><% }) %></nav>
+<div class="detail-grid">
+<section class="panel export-card">
+  <h2>1. Chart of accounts</h2>
+  <p class="small muted">The accounts these books use<%= target === 'xero' ? '. Bank accounts are left out: add them in Xero\'s bank accounts screen with the same names' : ', with QuickBooks account types (sub-accounts as Parent:Child)' %>.</p>
+  <form method="post" action="/app/accounting/books/<%= key %>/export">
+    <input type="hidden" name="target" value="<%= target %>"><input type="hidden" name="kind" value="accounts">
+    <input type="hidden" name="from" value="<%= from %>"><input type="hidden" name="to" value="<%= to %>"><% if (consolidated) { %><input type="hidden" name="consolidated" value="1"><% } %>
+    <button class="btn">Download chart of accounts</button>
+  </form>
+</section>
+<section class="panel export-card">
+  <h2>2. Journal entries</h2>
+  <form class="stack-form" method="post" action="/app/accounting/books/<%= key %>/export">
+    <input type="hidden" name="target" value="<%= target %>"><input type="hidden" name="kind" value="journal"><% if (consolidated) { %><input type="hidden" name="consolidated" value="1"><% } %>
+    <div class="export-dates"><label>From <input type="date" name="from" value="<%= from %>" required></label><label>To <input type="date" name="to" value="<%= to %>" required></label></div>
+    <p class="small"><strong><%= entryCount %></strong> <%= entryCount === 1 ? 'entry' : 'entries' %> from <%= from %> to <%= to %>, each with its property as <%= target === 'qbo' ? 'the class' : 'the "Property" tracking option' %>.</p>
+    <% if (overlaps.length) { %>
+      <div class="alert" role="status">Already exported to <%= X.TARGETS[target] %>: <%= overlaps.map(o => o.from_date + ' to ' + o.to_date + ' (' + o.created_at.slice(0, 10) + (o.by_name ? ', ' + o.by_name : '') + ')').join('; ') %>. Importing the same entries twice counts them twice.</div>
+      <label class="check"><input type="checkbox" name="again" value="1"> Export them again</label>
+    <% } %>
+    <div class="btn-row"><button class="btn"<%= entryCount ? '' : ' disabled' %>>Download journal entries</button></div>
+  </form>
+</section>
+</div>
+<% if (preview.length > 1) { %>
+<section class="panel mt">
+  <h2>First lines of the journal file</h2>
+  <div class="table-wrap"><table class="table export-preview"><thead><tr><% preview[0].forEach(h => { %><th><%= h %></th><% }) %></tr></thead><tbody>
+    <% preview.slice(1).forEach(r => { %><tr><% r.forEach(c => { %><td><%= c %></td><% }) %></tr><% }) %>
+  </tbody></table></div>
+</section>
+<% } %>
+<section class="panel mt">
+  <h2>Exports of these books</h2>
+  <% if (!history.length) { %><p class="muted">Nothing exported yet.</p><% } else { %>
+  <ul class="plain-list"><% history.forEach(h => { %><li><%= X.TARGETS[h.target] %> · <%= X.KINDS[h.kind] %><%= h.from_date ? ' · ' + h.from_date + ' to ' + h.to_date : '' %> · <%= h.item_count %> <%= h.kind === 'journal' ? 'entries' : 'accounts' %> <span class="muted small"><%= h.created_at %> UTC<%= h.by_name ? ' · ' + h.by_name : '' %></span></li><% }) %></ul>
+  <% } %>
+</section>
+<p class="muted small mt"><%= X.CHECK_NOTE %> Live sync with QuickBooks Online and Xero is coming: it turns on once their keys are added.</p>
+<%- include('../app/_close') %>

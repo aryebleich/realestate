@@ -409,16 +409,48 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
     }
     res.render('ops/books', { title: 'Books by entity', ov, ...d, money: B.money, note: B.TAX_NOTE, isAdmin: req.ax.isAdmin });
   });
+  const loadBook = (req, d, consolidated) => {
+    const B = require('../lib/books');
+    const bk = req.params.key === 'unassigned' ? (req.ax.isAdmin ? B.unassignedBooks(d) : null)
+      : B.entityBooks(id(req.params.key), reports.propertyIdsFor(req.ax), { ...d, consolidated });
+    if (!bk) return null;
+    return Object.assign(bk, { name: bk.owner ? bk.owner.name : 'Not assigned', slug: `${bk.owner ? `entity-${bk.owner.id}` : 'unassigned'}${consolidated ? '-consolidated' : ''}` });
+  };
+  // Files for QuickBooks Online and Xero (lib/acct-export): the page, then a POST that downloads and records the export.
+  r.get('/accounting/books/:key(\\d+|unassigned)/export', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const X = require('../lib/acct-export');
+    const d = booksDates(req.query);
+    const consolidated = req.query.consolidated === '1';
+    const bk = loadBook(req, d, consolidated); if (!bk) return next();
+    const target = X.TARGETS[req.query.target] ? req.query.target : 'qbo';
+    res.render('ops/books-export', { title: `Export · ${bk.name}`, bk, ...d, consolidated, key: req.params.key, target, X,
+      entryCount: X.entries(bk.scope, d).length, overlaps: X.overlaps(bk.slug, target, d), history: X.history(bk.slug),
+      preview: X.journalRows(target, bk.scope, d).rows.slice(0, 7), money: (c) => require('../lib/books').money(c, bk.currency) });
+  });
+  r.post('/accounting/books/:key(\\d+|unassigned)/export', (req, res, next) => {
+    if (!reports.canReport(req.ax)) return next('route');
+    const X = require('../lib/acct-export');
+    const d = booksDates(req.body);
+    const consolidated = req.body.consolidated === '1';
+    const bk = loadBook(req, d, consolidated); if (!bk) return next();
+    const back = (msg) => res.redirect(303, `/app/accounting/books/${req.params.key}/export?${new URLSearchParams({ ...d, target: req.body.target || 'qbo', ...(consolidated ? { consolidated: '1' } : {}), error: msg })}`);
+    if (req.body.kind === 'journal' && X.overlaps(bk.slug, req.body.target, d).length && req.body.again !== '1') return back('Some of these entries were exported before. Tick "Export them again" if you are sure, or change the dates.');
+    try {
+      const out = X.exportFile({ bookKey: bk.slug, name: bk.name, scope: bk.scope, target: req.body.target, kind: req.body.kind, ...d, userId: req.ax.userId });
+      res.type('text/csv').set('Content-Disposition', `attachment; filename="${out.file}"`).send(out.csv);
+    } catch (e) {
+      if (e.status === 400) return back(e.message);
+      next(e);
+    }
+  });
   r.get('/accounting/books/:key(\\d+|unassigned)', (req, res, next) => {
     if (!reports.canReport(req.ax)) return next('route');
     const B = require('../lib/books');
     const d = booksDates(req.query);
     const consolidated = req.query.consolidated === '1';
-    const bk = req.params.key === 'unassigned' ? (req.ax.isAdmin ? B.unassignedBooks(d) : null)
-      : B.entityBooks(id(req.params.key), reports.propertyIdsFor(req.ax), { ...d, consolidated });
-    if (!bk) return next();
-    const name = bk.owner ? bk.owner.name : 'Not assigned';
-    const slug = `${bk.owner ? `entity-${bk.owner.id}` : 'unassigned'}${consolidated ? '-consolidated' : ''}`;
+    const bk = loadBook(req, d, consolidated); if (!bk) return next();
+    const { name, slug } = bk;
     const report = String(req.query.report || '');
     if (req.query.format === 'csv' && ['pl', 'bs', 'trial', 'gl'].includes(report)) {
       const st = bk.st; let rows;
