@@ -160,6 +160,10 @@ How the columns work:
 - Records that already exist are flagged, so the same file is never imported twice.
 - Up to 2,000 rows and 2 MB per file.
 
+## Repair time targets
+
+**Repairs & upkeep → Repair time targets** (`/app/maintenance/sla`) sets how fast repair requests should be answered (a contractor assigned or work started) and finished, by priority: portfolio targets set by admins, and a property's own where its managers want different ones. Every request gets its due times when opened; the page lists late and due-soon jobs and the last 90 days by priority and contractor, and a request's page shows its two targets. A check every 5 minutes notifies admins and the property's staff once when a job misses a target. Legal repair deadlines differ by state and city (needs attorney review). Code: `lib/sla.js`.
+
 ## Work order photos and videos
 
 Each work order has a **Photos & videos** panel, grouped by stage: Reported, Before, During, After.

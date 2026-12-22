@@ -102,6 +102,14 @@
 <% } else if (n === 'vendors') { %>
   <div class="panel subtle actions"><a class="btn btn-small" href="/app/vendors/<%= row.id %>/insurance">Insurance certificates</a></div>
 <% } else if (n === 'work_orders' && staff) { %>
+  <% if (typeof sla !== 'undefined' && sla) { const st = sla.state(row); const pill = { overdue: 'pill-danger', late: 'pill-danger', soon: 'pill-pending', open: '', met: 'pill-active' }; %>
+  <div class="panel subtle sla-box">
+    <strong>Time targets</strong>
+    <% [['Answer', st.respond], ['Finish', st.finish]].forEach(([lbl, p]) => { if (p.status !== 'none') { %><span class="sla-part"><%= lbl %>: <span class="pill <%= pill[p.status] %>"><%= sla.words(p) %></span></span><% } }) %>
+    <% if (st.worst === 'none') { %><span class="muted small">None for this job.</span><% } %>
+    <a class="small" href="/app/maintenance/sla">Targets</a>
+  </div>
+  <% } %>
   <div class="panel subtle actions"><a class="btn btn-small btn-ghost" href="/app/work_orders/<%= row.id %>/bids/compare">Compare bids</a><a class="btn btn-small btn-ghost" href="/app/maintenance#triage">Triage queue</a></div>
 <% } else if (n === 'inspections') { %>
   <div class="panel subtle actions"><a class="btn btn-small" href="/app/inspections/<%= row.id %>/checklist">Open checklist</a></div>

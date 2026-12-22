@@ -134,11 +134,11 @@ h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); }
 
 /* ---------- forms ---------- */
 .form input:not([type=checkbox]):not([type=radio]), .form select, .form textarea,
-.inline-form select, .inline-form input, .inline-search input, .inline-search select, .save-search input, .save-search select, .chat-form input, .renewal-card input:not([type=checkbox]), .roi-input,
+.inline-form select, .inline-form input, .inline-search input, .inline-search select, .save-search input, .save-search select, .chat-form input, .renewal-card input:not([type=checkbox]), .roi-input, .sla-targets input[type=number],
 .cc-filters select, .cc-filters input {
   border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); transition: border-color .2s, box-shadow .2s;
 }
-.form input:focus, .form select:focus, .form textarea:focus, .cc-filters select:focus, .cc-filters input:focus, .inline-form input:focus, .inline-form select:focus, .chat-form input:focus, .renewal-card input:not([type=checkbox]):focus, .inline-search input:focus {
+.form input:focus, .form select:focus, .form textarea:focus, .cc-filters select:focus, .cc-filters input:focus, .inline-form input:focus, .inline-form select:focus, .chat-form input:focus, .renewal-card input:not([type=checkbox]):focus, .inline-search input:focus, .sla-targets input[type=number]:focus {
   outline: none; border-color: var(--brand); box-shadow: var(--ring), 0 0 18px rgba(20, 184, 166, .2);
 }
 .roi-input:focus-within { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
@@ -1263,3 +1263,26 @@ td.nowrap { white-space: nowrap; }
 .sync-map tr.sync-missing td:first-child { color: var(--warn-ink, inherit); font-weight: 600; }
 @media (max-width: 760px) { .sync-map td { display: block; } .sync-map thead { display: none; } .sync-map tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--line); } .sync-map .inline-form { display: flex; gap: .4rem; } }
 .live-sync .btn[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+/* Repair time targets (SLAs) */
+.sla-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .6rem; margin: 0 0 1rem; }
+.sla-card { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.sla-card .num { text-align: left; font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.sla-card.sla-bad { border-color: color-mix(in srgb, var(--danger, #d9534f) 55%, var(--line)); }
+.sla-card.sla-warn { border-color: color-mix(in srgb, var(--warn, #e0a030) 55%, var(--line)); }
+.sla-row-bad td:first-child { box-shadow: inset 3px 0 0 var(--danger, #d9534f); }
+.sla-total td { font-weight: 600; }
+.sla-box { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.sla-part { white-space: nowrap; }
+.sla-targets input[type="number"] { width: 7rem; max-width: 100%; }
+.sla-targets input::placeholder { opacity: .45; }
+@media (max-width: 760px) {
+  .sla-stack { min-width: 0; width: 100%; table-layout: auto; }
+  .sla-stack thead { display: none; }
+  .sla-stack tr { display: block; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .sla-stack td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border: 0; padding: .2rem 0; text-align: right; }
+  .sla-stack td[data-label]::before { content: attr(data-label); flex: none; color: var(--muted); font-size: .85rem; text-align: left; }
+  .sla-stack td:first-child { display: block; text-align: left; font-weight: 600; }
+  .sla-stack td:first-child::before { content: none; }
+  .sla-stack td .rc-v { min-width: 0; overflow-wrap: anywhere; }
+}

@@ -87,6 +87,7 @@ The owner asked us to make these calls. Each can be revisited.
 | Recurring scheduled maintenance | ✅ | Preventive schedules |
 | Custom inspection checklists | ✅ | |
 | Unit turn tracking | ✅ | Make-ready board |
+| Repair time targets (SLAs) | ✅ | Answer and finish targets by priority (portfolio, or a property's own), due times on every repair request, late and due-soon lists, alerts within 5 minutes of a missed target, on-time rates by priority and contractor (new) |
 
 ### Portals & communication
 | Feature | Status | Notes |
@@ -139,7 +140,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅, Phase 4 ✅; now: Phase 5, maintenance)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅, Phase 4 ✅; now: Phase 5, automatic contractor assignment)
 
 ## Phases
 
@@ -152,7 +153,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | ✅ (existing pipeline, e-sign, commercial lease types, renewals, move-in checklist, signed condition reports, move-out notices, deposit returns) |
 | 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | ✅ (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation, QuickBooks Online and Xero files, recurring charges review, live sync with QuickBooks Online and Xero) |
-| 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
+| 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos; repair time targets) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
 | 8 | Communication: templates, text messages, shared inbox, quiet hours | 🟡 (existing messages; text messages with opt-in, quiet hours and STOP) |
@@ -372,3 +373,22 @@ Behaviour changes in Phase 4:
 - Money has a new **Recurring charges** page and a button on the Money overview. Stopping a charge there does the same as on the lease terms page.
 - The QuickBooks chart of accounts file now gives our Accounts receivable and Accounts payable the types Other Current Assets and Other Current Liabilities (before: QuickBooks' own A/R and A/P types), because QuickBooks refuses journal lines on its A/R and A/P accounts without a customer or vendor. A new nightly job `accounting_sync` runs only when QuickBooks or Xero keys are set.
 - The export page's note that Xero live sync was coming is replaced by the Xero live sync section (shown when Xero is chosen). The integrations page lists QuickBooks and Xero sync.
+
+### Phase 5 detail
+
+In this order, one piece per run:
+
+- ✅ **Repair time targets (SLAs)** (Repairs & upkeep → Repair time targets, `/app/maintenance/sla`):
+  - Targets by priority: hours to answer a repair request (assign a contractor or move it past "new") and hours to finish it. Portfolio targets to start with (emergency 1 h / 24 h, high 4 h / 3 days, normal 1 day / 7 days, low 3 days / 14 days), changed by admins; a property can have its own for any priority, changed by people with edit access to repairs there.
+  - Every repair request gets its due times when it is opened (from the form, the portal, scheduled upkeep or an inspection), worked out again if its priority changes. Accepting a bid or assigning a contractor counts as the answer. The clock runs in plain hours, nights and weekends included, and does not stop while a job is on hold.
+  - The page: counts of jobs not answered or not finished in time and due soon (less than a quarter of the time left), open jobs sorted by the next due time with "due in 3 h" / "2 h overdue", and the last 90 days by priority (answered and finished on time, typical times) and by contractor. A repair request's page shows its two targets.
+  - Every 5 minutes, a job that just missed a target notifies admins and the property's assigned staff, once per job and target (emergencies by email and text too, for people who opted in).
+  - Legal repair deadlines (heat, hot water, habitability) differ by state and city: needs attorney review before treating these targets as legal deadlines.
+- ⬜ Automatic contractor assignment by trade, property and workload, with a preferred contractor per property.
+- ⬜ Board view of repair requests by status (kanban), with drag and a button for each move.
+- ⬜ Spending limits: work above a set amount waits for approval before a contractor is told to go ahead.
+- ⬜ Warranties on equipment and finished work, flagged when a new repair is for something still covered.
+
+Behaviour changes in Phase 5:
+- Repair requests have three new times: answered, answer due and finish due. Existing ones got due times from when they were opened; ones already past "new" count as answered when opened, because the real time is not known. Opening a repair request now records its opening time from the same clock as its due times.
+- Repairs & upkeep has a new **Repair time targets** page, a repair request's page shows its targets, and a new 5-minute check sends "repair not answered / finished in time" notifications.

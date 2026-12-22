@@ -594,6 +594,7 @@ module.exports = function workspace({ requireUser, mls, publicBaseUrl, adminEmai
         ? { open: require('../lib/renewals').forLease(row.id).find((x) => ['draft', 'offered'].includes(x.status)) || null, suggest: require('../lib/renewals').suggest(row) } : null,
       deposit: depositInfo(req.ax, def, row),
       moveOut: moveOutInfo(req.ax, def, row),
+      sla: def.name === 'work_orders' ? require('../lib/sla') : null,
       propertyOwners: def.name === 'properties' ? R.propertyOwners(req.ax, row.id) : null,
       managers: def.name === 'properties' && (req.ax.isAdmin || R.manages(req.ax, row.id)) ? R.propertyManagers(row.id) : null,
       canManage: def.propertyOf ? R.manages(req.ax, def.propertyOf(row)) : req.ax.isAdmin,

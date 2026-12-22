@@ -951,6 +951,37 @@ module.exports = function opsRouter({ siteName = 'Terrastone Realty', publicBase
       anomalies: insights.list(ids, { isAdmin: req.ax.isAdmin, kind: 'billing_anomaly' }),
     });
   });
+  // Response and completion targets (lib/sla): open jobs against their targets, how the last 90 days went, the targets.
+  r.get('/maintenance/sla', staffOnly, (req, res) => {
+    const SLA = require('../lib/sla');
+    const ids = managedIds(req.ax);
+    const pick = id(req.query.property_id);
+    const sel = pick && ids.includes(pick) ? [pick] : ids;
+    const jobs = SLA.openJobs(sel);
+    const editable = ids.filter((pid) => R.manages(req.ax, pid, 'maintenance'));
+    const tp = id(req.query.targets_for);
+    const targetsFor = tp && editable.includes(tp) ? tp : null;
+    res.render('ops/sla', { title: 'Repair time targets', SLA, props: propsList(ids), pick, jobs,
+      counts: { respond: jobs.filter((j) => j.sla.respond.status === 'overdue').length, finish: jobs.filter((j) => j.sla.finish.status === 'overdue').length, soon: jobs.filter((j) => j.sla.worst === 'soon').length },
+      perf: SLA.performance(sel), base: SLA.targetsFor(null), canBase: req.ax.isAdmin, editProps: propsList(editable), targetsFor,
+      own: targetsFor ? SLA.targetsFor(targetsFor) : null, overrides: SLA.overrides(ids),
+      saved: typeof req.query.saved === 'string' ? 'Targets saved. New repair requests use them; open ones keep their due times unless their priority changes.' : '',
+      error: typeof req.query.error === 'string' ? req.query.error.slice(0, 400) : '' });
+  });
+  r.post('/maintenance/sla/targets', staffOnly, (req, res) => {
+    const SLA = require('../lib/sla');
+    const pid = req.body.property_id ? id(req.body.property_id) : null;
+    if (pid ? !managedIds(req.ax).includes(pid) || !R.manages(req.ax, pid, 'maintenance') : !req.ax.isAdmin) return res.status(403).send('You cannot change these targets.');
+    const back = (q) => res.redirect(303, `/app/maintenance/sla?${pid ? `targets_for=${pid}&` : ''}${q}#targets`);
+    try {
+      if (pid && req.body.clear === '1') SLA.clearTargets(pid);
+      else SLA.saveTargets(pid, Object.fromEntries(SLA.PRIORITIES.map((p) => [p, { respond_hours: String(req.body[`${p}_respond`] ?? '').trim(), finish_hours: String(req.body[`${p}_finish`] ?? '').trim() }])), req.ax.userId);
+      back('saved=1');
+    } catch (e) {
+      if (e.status !== 400) throw e;
+      back(`error=${encodeURIComponent(e.message)}`);
+    }
+  });
   r.post('/maintenance/triage/:wo', staffOnly, wrap(async (req, res, next) => {
     const wo = R.get(req.ax, 'work_orders', id(req.params.wo));
     if (!wo || !R.manages(req.ax, wo.property_id)) return next();
@@ -1500,7 +1531,7 @@ function hubsFor(ax) {
   if (can('accounting')) out.push(['/app/accounting', 'Accounting'], ['/app/accounting/chart', 'Chart of accounts']);
   if (require('../lib/collections').canUseRegister(ax)) out.push(['/app/collections', 'Collections'], ['/app/autopay', 'Autopay']);
   if (can('leasing')) out.push(['/app/leasing', 'Leasing']);
-  if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance']);
+  if (can('maintenance')) out.push(['/app/maintenance', 'Maintenance'], ['/app/maintenance/sla', 'Repair time targets']);
   if (can('leasing') || can('maintenance')) out.push(['/app/insurance', 'Insurance (COIs)']);
   if (require('../lib/violations').canUseRegister(ax)) out.push(['/app/violations', 'Violations'], ['/app/violations/rules', 'Association rules']);
   if (can('marketing')) out.push(['/app/marketing', 'Marketing']);

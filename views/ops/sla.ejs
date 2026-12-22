@@ -1,0 +1,78 @@
+<%- include('../app/_open') %>
+<% const pill = { overdue: 'pill-danger', late: 'pill-danger', soon: 'pill-pending', open: '', met: 'pill-active', none: '' };
+   const hrs = (h) => h == null ? '—' : h < 48 ? (Math.round(h * 10) / 10) + ' h' : (Math.round(h / 2.4) / 10) + ' d';
+   const pc = (v) => v == null ? '—' : v + '%'; %>
+<div class="app-head"><h1>Repair time targets</h1><a class="btn btn-small btn-ghost" href="/app/maintenance">Repairs overview</a></div>
+<p class="muted">How fast each repair request should be answered (assigned or started) and finished, by priority, and which open ones are late. The clock runs in plain hours, nights and weekends included.</p>
+<% if (saved) { %><div class="alert alert-success" role="status"><%= saved %></div><% } %>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<form class="inline-search" method="get">
+  <select name="property_id" aria-label="Property"><option value="">All my properties</option><% props.forEach(p => { %><option value="<%= p.id %>" <%= pick === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
+  <button class="btn btn-small">Show</button>
+</form>
+<div class="sla-cards">
+  <div class="sla-card <%= counts.respond ? 'sla-bad' : '' %>"><span class="num"><%= counts.respond %></span><span>not answered in time</span></div>
+  <div class="sla-card <%= counts.finish ? 'sla-bad' : '' %>"><span class="num"><%= counts.finish %></span><span>not finished in time</span></div>
+  <div class="sla-card <%= counts.soon ? 'sla-warn' : '' %>"><span class="num"><%= counts.soon %></span><span>due soon</span></div>
+  <div class="sla-card"><span class="num"><%= jobs.length %></span><span>open jobs</span></div>
+</div>
+<section class="panel">
+  <h2>Open repair requests</h2>
+  <% if (!jobs.length) { %><p class="muted">No open repair requests.</p><% } else { %>
+  <div class="table-wrap"><table class="table sla-table sla-stack"><thead><tr><th>Job</th><th>Priority</th><th>Answer</th><th>Finish</th><th>Contractor</th></tr></thead><tbody>
+  <% jobs.forEach(j => { %>
+    <tr class="<%= j.sla.worst === 'overdue' ? 'sla-row-bad' : '' %>">
+      <td data-label="Job"><span class="rc-v"><a href="/app/work_orders/<%= j.id %>"><%= j.title %></a><br><span class="muted small"><%= j.property_name %><%= j.unit_number ? ' · ' + j.unit_number : '' %> · <%= j.status.replace('_', ' ') %></span></span></td>
+      <td data-label="Priority"><span class="rc-v"><%= SLA.LABEL[j.priority] %></span></td>
+      <td data-label="Answer"><span class="rc-v"><% if (j.sla.respond.status !== 'none') { %><span class="pill <%= pill[j.sla.respond.status] %>"><%= SLA.words(j.sla.respond) %></span><% } else { %>—<% } %></span></td>
+      <td data-label="Finish"><span class="rc-v"><% if (j.sla.finish.status !== 'none') { %><span class="pill <%= pill[j.sla.finish.status] %>"><%= SLA.words(j.sla.finish) %></span><% } else { %>—<% } %></span></td>
+      <td data-label="Contractor"><span class="rc-v"><%= j.vendor_name || 'not assigned' %></span></td>
+    </tr>
+  <% }) %>
+  </tbody></table></div>
+  <% } %>
+</section>
+<section class="panel mt">
+  <h2>Last <%= perf.days || 90 %> days</h2>
+  <% if (!perf.byPriority.length) { %><p class="muted">No repair requests opened in this time.</p><% } else { %>
+  <p class="muted small">Jobs opened in the last <%= perf.days %> days (cancelled ones left out). "On time" counts jobs answered or finished, plus open ones already past the target.</p>
+  <div class="table-wrap"><table class="table sla-perf sla-stack"><thead><tr><th>Priority</th><th class="num">Jobs</th><th class="num">Answered on time</th><th class="num">Typical answer</th><th class="num">Finished on time</th><th class="num">Typical finish</th></tr></thead><tbody>
+  <% perf.byPriority.concat([Object.assign({ priority: 'all' }, perf.total)]).forEach(r => { %>
+    <tr class="<%= r.priority === 'all' ? 'sla-total' : '' %>"><td data-label="Priority"><span class="rc-v"><%= r.priority === 'all' ? 'All' : SLA.LABEL[r.priority] %></span></td><td data-label="Jobs" class="num"><span class="rc-v"><%= r.jobs %></span></td><td data-label="Answered on time" class="num"><span class="rc-v"><%= pc(r.respond_pct) %></span></td><td data-label="Typical answer" class="num"><span class="rc-v"><%= hrs(r.respond_median_h) %></span></td><td data-label="Finished on time" class="num"><span class="rc-v"><%= pc(r.finish_pct) %></span></td><td data-label="Typical finish" class="num"><span class="rc-v"><%= hrs(r.finish_median_h) %></span></td></tr>
+  <% }) %>
+  </tbody></table></div>
+  <% if (perf.byVendor.length) { %>
+  <h3 class="mt">By contractor</h3>
+  <div class="table-wrap"><table class="table sla-perf sla-stack"><thead><tr><th>Contractor</th><th class="num">Jobs</th><th class="num">Finished on time</th><th class="num">Typical finish</th><th class="num">Late now</th></tr></thead><tbody>
+  <% perf.byVendor.forEach(v => { %><tr><td data-label="Contractor"><span class="rc-v"><a href="/app/vendors/<%= v.vendor_id %>"><%= v.vendor_name %></a></span></td><td data-label="Jobs" class="num"><span class="rc-v"><%= v.jobs %></span></td><td data-label="Finished on time" class="num"><span class="rc-v"><%= pc(v.finish_pct) %></span></td><td data-label="Typical finish" class="num"><span class="rc-v"><%= hrs(v.finish_median_h) %></span></td><td data-label="Late now" class="num"><span class="rc-v"><%= v.overdue %></span></td></tr><% }) %>
+  </tbody></table></div>
+  <% } %>
+  <% } %>
+</section>
+<section class="panel mt" id="targets">
+  <h2>Targets</h2>
+  <% const table = (t, editable, propertyId) => { %>
+    <form method="post" action="/app/maintenance/sla/targets" class="sla-targets">
+      <% if (propertyId) { %><input type="hidden" name="property_id" value="<%= propertyId %>"><% } %>
+      <div class="table-wrap"><table class="table sla-stack"><thead><tr><th>Priority</th><th>Answer within (hours)</th><th>Finish within (hours)</th></tr></thead><tbody>
+      <% SLA.PRIORITIES.forEach(p => { const v = t[p] || {}; const shown = propertyId && !v.own ? {} : v; %>
+        <tr><td data-label="Priority"><span class="rc-v"><%= SLA.LABEL[p] %></span></td>
+          <td data-label="Answer within (hours)"><% if (editable) { %><input type="number" min="1" max="2160" step="1" name="<%= p %>_respond" value="<%= shown.respond_hours ?? '' %>" placeholder="<%= propertyId ? base[p].respond_hours : '' %>" aria-label="<%= SLA.LABEL[p] %>: answer within hours"<%= propertyId ? '' : ' required' %>><% } else { %><span class="rc-v"><%= v.respond_hours %></span><% } %></td>
+          <td data-label="Finish within (hours)"><% if (editable) { %><input type="number" min="1" max="8760" step="1" name="<%= p %>_finish" value="<%= shown.finish_hours ?? '' %>" placeholder="<%= propertyId ? base[p].finish_hours : '' %>" aria-label="<%= SLA.LABEL[p] %>: finish within hours"<%= propertyId ? '' : ' required' %>><% } else { %><span class="rc-v"><%= v.finish_hours %></span><% } %></td></tr>
+      <% }) %>
+      </tbody></table></div>
+      <% if (editable) { %><div class="btn-row"><button class="btn btn-small">Save targets</button><% if (propertyId) { %><button class="btn btn-small btn-ghost" name="clear" value="1">Use the portfolio targets</button><% } %></div><% } %>
+    </form>
+  <% }; %>
+  <h3>Portfolio</h3>
+  <% table(base, canBase, null); %>
+  <% if (!canBase) { %><p class="muted small">Only admins change the portfolio targets.</p><% } %>
+  <h3 class="mt">A property's own targets</h3>
+  <% if (overrides.length) { %><p class="small">Own targets: <% overrides.forEach((o, i) => { %><%= i ? ', ' : '' %><a href="?targets_for=<%= o.id %>#targets"><%= o.name %></a><% }) %>.</p><% } %>
+  <% if (editProps.length) { %>
+  <form class="inline-search" method="get" action="#targets"><select name="targets_for" aria-label="Property"><option value="">Choose a property</option><% editProps.forEach(p => { %><option value="<%= p.id %>" <%= targetsFor === p.id ? 'selected' : '' %>><%= p.name %></option><% }) %></select><button class="btn btn-small btn-ghost">Open</button></form>
+  <% if (targetsFor) { %><p class="muted small">Leave a priority empty to use the portfolio's numbers (shown faded).</p><% table(own, true, targetsFor); %><% } %>
+  <% } else { %><p class="muted small">Changing a property's targets needs edit access to repairs at that property.</p><% } %>
+</section>
+<p class="muted small mt">Targets are your own service promises. Laws on how fast some repairs must be made (heat, hot water, leaks, habitability) differ by state and city: needs attorney review before using these numbers as legal deadlines.</p>
+<%- include('../app/_close') %>
