@@ -41,7 +41,7 @@ The owner asked us to make these calls. Each can be revisited.
 | PDF invoice scanning to draft bills | ✅ | Needs the AI key |
 | Rent forecasting, delinquency tracking, analytics | 🟡 | Delinquency scores, aging, KPI dashboard, vacancy forecast; rent revenue forecast queued |
 | Real-time customizable reports | ✅ | Report writer, saved and scheduled reports, CSV |
-| QuickBooks Online and Xero | 🟡 | Files per entity for both import screens: chart of accounts and journal entries with the property as class or tracking, export history and a warning before exporting the same dates twice (new). Live sync with QuickBooks Online (adapter: QBO_CLIENT_ID and QBO_CLIENT_SECRET) (new); live sync with Xero queued |
+| QuickBooks Online and Xero | ✅ | Files per entity for both import screens: chart of accounts and journal entries with the property as class or tracking, export history and a warning before exporting the same dates twice (new). Live sync with QuickBooks Online (adapter: QBO_CLIENT_ID and QBO_CLIENT_SECRET) and with Xero (adapter: XERO_CLIENT_ID and XERO_CLIENT_SECRET) (new) |
 | Online 1099 e-filing | 🟡 | 1099-NEC preparation ✅: payers per LLC, vendor tax details from the W-9 (numbers encrypted), yearly filing with missing-detail checks, e-file CSV export, filing record and lock, recipient copies (print, posted through the mail adapter or recorded as mailed, portal delivery with the vendor's own e-consent). Filing is by uploading the CSV to the IRS IRIS portal or an e-file service; direct submission from the app is deferred, because no e-file provider API could be checked from here |
 
 ### Commercial & association
@@ -139,7 +139,7 @@ The scheduled runs take the first unfinished item:
 9. ✅ Tenant debt collection: collections status, payment plans, demand letters marked for attorney review, collection agency referral and export, settlements, tenant-requested plans
 10. ✅ Audit history page, 100-property demo data, backups. Two-factor sign-in is skipped for now at the owner's request
 11. ✅ Adapters: Stripe ACH and autopay (done); text messages through Twilio (done); live bank feeds through Plaid (done); 1099 filing preparation, e-file export and recipient copies (done; direct e-file submission deferred, CSV upload to IRS IRIS covers filing); physical mail through Lob (done); screening agencies, screening requests and complete adverse action notices (done; direct provider results deferred until a partner agreement)
-12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅; now: Phase 4, live sync with Xero)
+12. 🟡 Then the phases below, in order (Phase 1 ✅, Phase 2 ✅, Phase 3 ✅, Phase 4 ✅; now: Phase 5, maintenance)
 
 ## Phases
 
@@ -151,7 +151,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started.
 | 1 | Properties and units: types, LLCs, loans, policies, tax records, custom fields, import, property tabs, unit page | ✅ (property overview, rent roll, custom fields, unit page, property tabs, legal entities, loans, property tax, insurance policies, custom fields in lists and export, CSV import) |
 | 2 | Dashboard and calendar | ✅ (calendar, subscription link, personal events, next 7 days on the dashboard, dashboard choices) |
 | 3 | Leasing: pipeline, commercial lease types, renewals, move-in and move-out | ✅ (existing pipeline, e-sign, commercial lease types, renewals, move-in checklist, signed condition reports, move-out notices, deposit returns) |
-| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | 🟡 (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation, QuickBooks Online and Xero files, recurring charges review, live sync with QuickBooks Online) |
+| 4 | Rent and accounting: recurring charges, autopay, plans, deposits, CAM, books per LLC, exports | ✅ (existing ledger, CAM, owner contributions, cash flow, custom chart of accounts, collections with letters, agency referral, settlements and payment plans, ACH autopay, live bank feeds, 1099 filing preparation, letters posted through Lob, separate books per LLC with consolidation, QuickBooks Online and Xero files, recurring charges review, live sync with QuickBooks Online and Xero) |
 | 5 | Maintenance: SLAs, auto-assignment, kanban, media, approval limits, warranties | 🟡 (existing work orders, PM, photos and videos) |
 | 6 | Inspections and compliance certificates, offline | 🟡 (existing checklists) |
 | 7 | Tenant, vendor and owner portals | 🟡 (existing portal) |
@@ -357,14 +357,18 @@ In this order, one piece per run:
   - Problems to look at: late to post (the posting day passed and it is not billed), a charge still on after its lease ended, a charge past its own end date, and charges ending within 60 days. Counts link to a filtered list.
   - Monthly equivalent per kind of charge (quarterly and yearly charges spread over the months). Filters by property, charge and problem; CSV download.
   - Stop and Resume a charge from the list (people who manage leasing or money at that property); everyone else who can see the property's money only reads. Lease links open the lease's terms page.
-- 🟡 **Live sync with QuickBooks Online and Xero** (on an entity's export page, "Live sync"):
+- ✅ **Live sync with QuickBooks Online and Xero** (on an entity's export page, "Live sync"):
   - ✅ QuickBooks Online, an adapter that switches on with `QBO_CLIENT_ID` and `QBO_CLIENT_SECRET` (`QBO_ENV=production` for real companies). One connection per entity's books, made on Intuit's own sign-in page (accounting scope only, a one-time state checked on return) by someone who manages the money of every property in those books. Tokens are stored encrypted in their own table (key from `ACCOUNTING_SYNC_KEY`, or derived from the client secret), renewed as they expire, revoked and forgotten on Disconnect.
   - Our accounts are matched to the company's by number, then by name; the rest are chosen from a list. QuickBooks' own Accounts Receivable and Accounts Payable accounts are not offered, because QuickBooks needs a customer or vendor on each of their lines: receivables and payables go to an Other Current Assets / Other Current Liabilities account.
   - "Sync now" and a nightly job (`accounting_sync`) send every ledger entry of the books from a start date (fixed once anything is sent) as one QuickBooks journal entry (TR-<entry>, the property in each line's description). Each is recorded when sent and carries a request id, so it is never sent twice; entries that use an unmatched account wait; entries QuickBooks refuses are listed with its reason and tried again on the next sync. If QuickBooks asks for the sign-in again, the page shows Reconnect and whoever connected it is notified. Logs show counts only.
-  - ⬜ Xero next, in the same way.
+  - ✅ Xero, the same way, an adapter that switches on with `XERO_CLIENT_ID` and `XERO_CLIENT_SECRET` (`XERO_SCOPES` to change the scopes asked for). Xero does not name the organisation on return, so the one just chosen is read from Xero's list of connections; reconnecting to a different organisation is refused until the books are disconnected. Each ledger entry becomes one posted manual journal (signed amounts, no tax) sent with an idempotency key. Xero's own Accounts Receivable and Accounts Payable and accounts without a code are not offered. Xero allows about 60 calls a minute, so a sync sends up to 50 entries and stops at the limit without marking anything failed; the rest go next time.
+  - Both programs share one flow (`lib/acct-sync.js`); an entity's books can be connected to either or both.
+
+What is done in Phase 4: everything listed in its row. Partly done: none. Missing: nothing planned; the live syncs have only been tried against fakes of QuickBooks and Xero, so the first real connection of each should be checked by hand.
 
 Behaviour changes in Phase 4:
 - Properties have a new **books kept by** field (Ownership & value), filled in for existing properties where there is a sole or majority owner. Adding the only owner to a property now also sets it. Money has a new **Books by entity** page, the Money overview has a button to it, and an owner's page has a **Books** button.
 - An entity's books page has a new **Export to QuickBooks or Xero** button and page; exports are recorded in a new export history.
 - Money has a new **Recurring charges** page and a button on the Money overview. Stopping a charge there does the same as on the lease terms page.
-- The QuickBooks chart of accounts file now gives our Accounts receivable and Accounts payable the types Other Current Assets and Other Current Liabilities (before: QuickBooks' own A/R and A/P types), because QuickBooks refuses journal lines on its A/R and A/P accounts without a customer or vendor. A new nightly job `accounting_sync` runs only when QuickBooks keys are set.
+- The QuickBooks chart of accounts file now gives our Accounts receivable and Accounts payable the types Other Current Assets and Other Current Liabilities (before: QuickBooks' own A/R and A/P types), because QuickBooks refuses journal lines on its A/R and A/P accounts without a customer or vendor. A new nightly job `accounting_sync` runs only when QuickBooks or Xero keys are set.
+- The export page's note that Xero live sync was coming is replaced by the Xero live sync section (shown when Xero is chosen). The integrations page lists QuickBooks and Xero sync.

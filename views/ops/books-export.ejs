@@ -29,20 +29,20 @@
   </form>
 </section>
 </div>
-<% if (typeof live !== 'undefined' && live) { const c = live.c; %>
+<% if (typeof live !== 'undefined' && live) { const c = live.c; const P = live.P; %>
 <section class="panel mt live-sync" id="live-sync">
-  <h2>Live sync with QuickBooks Online</h2>
+  <h2>Live sync with <%= P.product %></h2>
   <% if (live.msg) { %><div class="alert alert-success" role="status"><%= live.msg %></div><% } %>
   <% if (live.error) { %><div class="alert alert-error" role="alert"><%= live.error %></div><% } %>
   <% if (!live.on) { %>
-    <p class="muted">Not set up on this server. It turns on when QBO_CLIENT_ID and QBO_CLIENT_SECRET are added; the files above work without it.</p>
+    <p class="muted">Not set up on this server. It turns on when <%= P.envId %> and <%= P.envSecret %> are added; the files above work without it.</p>
   <% } else if (!c || c.status === 'linking') { %>
-    <p>Send these books to QuickBooks as they happen: each ledger entry becomes one QuickBooks journal entry, sent once.</p>
-    <% if (live.can) { %><form method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/connect"><button class="btn">Connect QuickBooks</button></form>
+    <p>Send these books to <%= P.label %> as they happen: each ledger entry becomes one <%= P.id === 'xero' ? 'manual journal' : 'journal entry' %> there, sent once.</p>
+    <% if (live.can) { %><form method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/connect"><button class="btn">Connect <%= P.label %></button></form>
     <% } else { %><p class="muted small">Only someone who manages the money of every property in these books can connect them.</p><% } %>
   <% } else { const n = live.counts; %>
     <dl class="facts-list">
-      <dt>Company</dt><dd><%= c.company_name || 'QuickBooks company' %> <% if (c.status === 'active') { %><span class="pill pill-active">Connected</span><% } else { %><span class="pill pill-danger">Sign in again</span><% } %></dd>
+      <dt>Company</dt><dd><%= c.company_name || (P.label + ' company') %> <% if (c.status === 'active') { %><span class="pill pill-active">Connected</span><% } else { %><span class="pill pill-danger">Sign in again</span><% } %></dd>
       <dt>Sends entries from</dt><dd><%= c.start_on %></dd>
       <dt>Sent</dt><dd><%= n.sent %> of <%= n.total %><%= n.waiting ? ' · ' + n.waiting + ' waiting' : '' %><%= n.failed ? ' · ' + n.failed + ' failed' : '' %></dd>
       <dt>Last sync</dt><dd><%= c.last_sync_at ? c.last_sync_at + ' UTC' : 'not yet' %></dd>
@@ -50,23 +50,23 @@
     <% if (c.last_error) { %><p class="small danger"><%= c.last_error %></p><% } %>
     <% if (live.can) { %>
     <div class="btn-row">
-      <% if (c.status === 'active') { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/sync"><button class="btn"<%= live.unmatched ? ' disabled' : '' %>>Sync now</button></form>
-      <form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/refresh"><button class="btn btn-ghost">Read QuickBooks accounts again</button></form>
-      <% } else { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/connect"><button class="btn">Reconnect</button></form><% } %>
-      <form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/disconnect"><button class="btn btn-ghost">Disconnect</button></form>
+      <% if (c.status === 'active') { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/sync"><button class="btn"<%= live.unmatched ? ' disabled' : '' %>>Sync now</button></form>
+      <form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/refresh"><button class="btn btn-ghost">Read <%= P.label %> accounts again</button></form>
+      <% } else { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/connect"><button class="btn">Reconnect</button></form><% } %>
+      <form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/disconnect"><button class="btn btn-ghost">Disconnect</button></form>
     </div>
-    <% if (!n.sent) { %><form class="inline-form mt" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/start"><label class="small">Send entries dated from <input type="date" name="start_on" value="<%= c.start_on %>" required></label> <button class="btn btn-small btn-ghost">Save</button></form><% } %>
+    <% if (!n.sent) { %><form class="inline-form mt" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/start"><label class="small">Send entries dated from <input type="date" name="start_on" value="<%= c.start_on %>" required></label> <button class="btn btn-small btn-ghost">Save</button></form><% } %>
     <% } %>
     <h3 class="mt">Account matches <span class="muted small"><%= live.unmatched ? live.unmatched + ' still to match: entries using them wait' : 'all matched' %></span></h3>
-    <div class="table-wrap"><table class="table sync-map"><thead><tr><th>Our account</th><th>QuickBooks account</th></tr></thead><tbody>
-    <% live.map.forEach(m => { %><tr class="<%= m.used && !m.match ? 'sync-missing' : '' %>"><td data-label="Our account"><%= m.account.code %> <%= m.account.name %></td><td data-label="QuickBooks account">
-      <% if (live.can) { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/qbo/map"><input type="hidden" name="gl_account_id" value="<%= m.account.id %>">
-        <select name="remote_id" aria-label="QuickBooks account for <%= m.account.name %>"><option value="">Not matched</option><% live.remote.forEach(a => { %><option value="<%= a.id %>" <%= m.match && m.match.remote_id === a.id ? 'selected' : '' %>><%= a.number ? a.number + ' ' : '' %><%= a.name %> (<%= a.type %>)</option><% }) %></select>
+    <div class="table-wrap"><table class="table sync-map"><thead><tr><th>Our account</th><th><%= P.label %> account</th></tr></thead><tbody>
+    <% live.map.forEach(m => { %><tr class="<%= m.used && !m.match ? 'sync-missing' : '' %>"><td data-label="Our account"><%= m.account.code %> <%= m.account.name %></td><td data-label="<%= P.label %> account">
+      <% if (live.can) { %><form class="inline-form" method="post" action="/app/accounting/books/<%= bk.owner.id %>/<%= P.id %>/map"><input type="hidden" name="gl_account_id" value="<%= m.account.id %>">
+        <select name="remote_id" aria-label="<%= P.label %> account for <%= m.account.name %>"><option value="">Not matched</option><% live.remote.forEach(a => { %><option value="<%= a.id %>" <%= m.match && m.match.remote_id === a.id ? 'selected' : '' %>><%= a.number ? a.number + ' ' : '' %><%= a.name %> (<%= a.type %>)</option><% }) %></select>
         <button class="btn btn-small btn-ghost">Save</button></form>
       <% } else { %><%= m.match ? m.match.remote_name : 'Not matched' %><% } %></td></tr><% }) %>
     </tbody></table></div>
-    <p class="muted small">QuickBooks needs a customer or vendor on every line of its own Accounts Receivable and Accounts Payable accounts, so those are not offered: match our receivables and payables to an Other Current Assets / Other Current Liabilities account there.</p>
-    <% if (live.failures.length) { %><h3>Not accepted by QuickBooks</h3><ul class="plain-list small"><% live.failures.forEach(f => { %><li>Entry #<%= f.entry_id %> · <%= f.entry_date %> · <%= f.memo %>: <span class="danger"><%= f.error %></span></li><% }) %></ul><p class="muted small">Sync now tries these again.</p><% } %>
+    <% if (P.id === 'qbo') { %><p class="muted small">QuickBooks needs a customer or vendor on every line of its own Accounts Receivable and Accounts Payable accounts, so those are not offered: match our receivables and payables to an Other Current Assets / Other Current Liabilities account there.</p><% } else { %><p class="muted small">Xero's own Accounts Receivable and Accounts Payable are not offered, so contact balances there stay right, and accounts without a code cannot take a manual journal: match our receivables and payables to other current asset / liability accounts there. Xero allows about 60 calls a minute, so a sync sends up to 50 entries; the rest go at the next sync or overnight.</p><% } %>
+    <% if (live.failures.length) { %><h3>Not accepted by <%= P.label %></h3><ul class="plain-list small"><% live.failures.forEach(f => { %><li>Entry #<%= f.entry_id %> · <%= f.entry_date %> · <%= f.memo %>: <span class="danger"><%= f.error %></span></li><% }) %></ul><p class="muted small">Sync now tries these again.</p><% } %>
   <% } %>
 </section>
 <% } %>
@@ -84,5 +84,5 @@
   <ul class="plain-list"><% history.forEach(h => { %><li><%= X.TARGETS[h.target] %> · <%= X.KINDS[h.kind] %><%= h.from_date ? ' · ' + h.from_date + ' to ' + h.to_date : '' %> · <%= h.item_count %> <%= h.kind === 'journal' ? 'entries' : 'accounts' %> <span class="muted small"><%= h.created_at %> UTC<%= h.by_name ? ' · ' + h.by_name : '' %></span></li><% }) %></ul>
   <% } %>
 </section>
-<p class="muted small mt"><%= X.CHECK_NOTE %> Live sync with Xero is coming; it turns on once its keys are added.</p>
+<p class="muted small mt"><%= X.CHECK_NOTE %></p>
 <%- include('../app/_close') %>
